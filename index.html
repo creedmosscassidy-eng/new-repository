@@ -1169,11 +1169,20 @@ function renderStatic() {
   // soft block shadows cast toward bottom-right
   const [sc, sx] = mkCanvas(CW, CH);
   sx.fillStyle = '#000';
-  for (let r = -1; r <= ROWS; r++) for (let c = -1; c <= COLS; c++) if (isSolidKind(cellKind(c, r))) {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isSolidKind(cellKind(c, r))) {
     rr(sx, OX + c * CELL + 7, OY + r * CELL + 9, CELL, CELL, 8); sx.fill();
   }
   fctx.globalAlpha = 0.2; fctx.drawImage(sc, 0, 0, CW, CH); fctx.globalAlpha = 0.12;
   fctx.drawImage(sc, 3, 3, CW, CH); fctx.globalAlpha = 1;
+  // the wooden frame is one long rectangle, so it casts straight bands (light from the top-left):
+  // along the inside of the top plank and the left plank, fading out across the sand
+  const band = (x0, y0, x1, y1) => { const g = fctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(50,30,10,.34)'); g.addColorStop(0.55, 'rgba(50,30,10,.14)'); g.addColorStop(1, 'rgba(50,30,10,0)'); return g; };
+  fctx.fillStyle = band(0, OY, 0, OY + 16); fctx.fillRect(OX, OY, W, 16);
+  fctx.fillStyle = band(OX, 0, OX + 12, 0); fctx.fillRect(OX, OY, 12, H);
+  // a faint contact shade where the sand meets the right and bottom planks (they're lit, so no cast shadow)
+  fctx.fillStyle = band(OX + W, 0, OX + W - 4, 0); fctx.fillRect(OX + W - 4, OY, 4, H);
+  fctx.fillStyle = band(0, OY + H, 0, OY + H - 4); fctx.fillRect(OX, OY + H - 4, W, 4);
   // block rows (drawn interleaved with tanks for depth)
   rowCanvases = [];
   for (let r = -1; r <= ROWS; r++) {
@@ -2289,7 +2298,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.14 (29 Nov 2026)';
+const GAME_VERSION = '1.15 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
