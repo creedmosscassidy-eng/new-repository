@@ -2495,8 +2495,17 @@ function mpStartRound() {
   mpBroadcast({ t: 'rd', rd: mp.round, g: encodeGrid(), gv: gridVersion, sp, bo: mp.bestOf, wins: list.map(p => [p.pid, p.wins]) });
   mpSetPhase('countdown', 3);
 }
+// Round/match over: every shot fizzles and every mine is defused (no blast), so nothing lingers.
+function mpClearShots() {
+  for (const b of bullets) if (!b.dead) puff(b.x, b.y, 5, '#efe7da', 40, 0.35, 3, { z: 10, grow: 6 });
+  for (const m of mines) if (!m.dead) puff(m.x, m.y, 8, '#e9e1d4', 30, 0.6, 5, { z: 4, grow: 8 });
+  bullets = []; mines = [];
+  mp.cBullets = new Map(); mp.cMines = new Map();   // clients: forget them too, so their removal isn't shown as an explosion
+}
+const MP_SHOTS_OVER = new Set(['roundEnd', 'matchEnd', 'lobby']);
 function mpSetPhase(ph, t = 0) {
   const prev = mp.phase; mp.phase = ph; mp.phaseT = t;
+  if (MP_SHOTS_OVER.has(ph)) mpClearShots();          // before the snapshot, so clients get empty lists
   if (mp.role === 'host') mpBroadcast(mpSnapshot());
   mpPhaseChanged(prev, ph);
 }
@@ -2558,7 +2567,7 @@ function mpHostTick(dt, now) {
       }
       separateTanks();
     }
-    updateBullets(dt); updateMines(dt);    // shots keep flying after the round ends, but can't score
+    updateBullets(dt); updateMines(dt);    // (both lists are emptied when the round ends)
     if (mp.phase === 'fight') {
       const alive = [...mp.players.values()].filter(p => p.tank && p.tank.alive).map(p => p.pid);
       const res = MP_MODES[mp.mode].roundResult(alive);
@@ -2776,6 +2785,7 @@ function mpTick(dt) {
   mpHudTick();
 }
 function mpPhaseChanged(prev, ph) {
+  if (mp.role === 'client' && MP_SHOTS_OVER.has(ph)) mpClearShots();   // clients learn the phase from the host's snapshot
   const lobbyShown = ph === 'lobby';
   $('mpLobby').classList.toggle('hidden', !lobbyShown);
   $('mpHud').classList.toggle('hidden', lobbyShown);
