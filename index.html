@@ -147,6 +147,40 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #ndbg .kv span:nth-child(odd){color:#8a7560}
 #ndbg .kv span:nth-child(even){font-weight:600;font-variant-numeric:tabular-nums}
 #foot{font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+/* ---------- leaderboard: beside the board when there's room, otherwise a trophy button opens it ---------- */
+#lbSide{position:fixed;width:230px;overflow:auto;z-index:5}
+.lbCard{background:var(--card);color:var(--cardInk);border-radius:18px;padding:12px 12px 14px;box-shadow:0 6px 0 #b99b74,0 16px 40px #0008;text-align:left}
+.lbTitle{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px;color:#c0392b;margin:0 0 8px}
+.lbTitle svg,.lbOpen svg{width:20px;height:20px;flex:none}
+.lbTitle .x{margin-left:auto;font-size:18px;line-height:1;padding:4px 10px;border-radius:999px;background:#e3d2b6;color:#5c4f42;box-shadow:0 2px 0 #b99b74}
+.lbCard table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.lbCard th{font-weight:700;padding:2px 3px 6px;text-align:center;vertical-align:bottom}
+.lbCard th .h{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+.lbCard th .n{max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbCard td{padding:3px;text-align:center;font-weight:600}
+.lbCard td:first-child{text-align:left}
+.lbCard .nmCell{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.lbCard .tk{width:22px;height:18px;flex:none}
+.lbCard tr.big td{font-size:16px;font-weight:700;padding:5px 3px}
+.lbCard tr.big.k td:not(:first-child){color:#2f8a4a}
+.lbCard tr.big.d td:not(:first-child){color:#c0392b}
+.lbCard tr.big td:first-child{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a08770}
+.lbCard tr.sep td{padding:0}
+.lbCard tr.sep div{height:2px;background:#e3d2b6;border-radius:2px;margin:5px 0}
+.lbCard tr.t:nth-child(even) td{background:#fff9ee}
+.lbCard .zero{color:#cdb99b}
+.lbCard td.lead{background:#ffe9a8!important;border-radius:6px}
+.lbCard .none{font-size:13px;color:#a08770;text-align:center;padding:6px 0 2px}
+#lbModal{z-index:30}
+#lbModal .lbCard{width:min(320px,100%);max-height:100%;overflow:auto}
+button.lbOpen{display:inline-flex;align-items:center;gap:5px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0;background:#ffcf4a;color:#4a2f0c;box-shadow:0 3px 0 #a8761a,0 6px 14px #0005}
+#mpHud button.lbOpen{background:#ffcf4a;color:#4a2f0c}
+/* on touch screens the trophy sits with Mine and Pause instead, so the top bar doesn't grow and shrink the board */
+body.touchPlay #hud .lbOpen,body.touchPlay #mpHud .lbOpen{display:none!important}
+#tLb{background:#ffcf4a;color:#4a2f0c;box-shadow:0 4px 0 #a8761a;height:50px;justify-content:center}
+#tLb svg{width:24px;height:24px}
+/* narrow upright phones: four round buttons leave no room for the driving hint, so it goes (it fades after the first touch anyway) */
+@media (max-width:520px){body.touchPlay .touchBtns{gap:8px}body.touchPlay #tLb{height:42px}body.touchPlay #tLb svg{width:20px;height:20px}body.touchPlay #touchHint{display:none}}
 #foot button,#mdbg button{font-size:13px;padding:3px 10px;border-radius:8px;box-shadow:0 2px 0 #a8761a}
 #mdbg{position:fixed;top:12px;right:12px;width:330px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--card);color:var(--cardInk);border-radius:16px;padding:12px 14px;box-shadow:0 6px 0 #b99b74,0 18px 40px #0009;font-size:13px;z-index:50;display:flex;flex-direction:column;gap:6px}
 #mdbg .mhead{display:flex;align-items:center;gap:8px}
@@ -190,11 +224,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="pill">Enemies<b id="hEnemies">0</b></div>
   <div class="pill">Score<b id="hScore">0</b></div>
   <div class="pill">Best<b id="hBest">0</b></div>
+  <button class="pill lbOpen hidden" title="Leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="lbl">Leaderboard</span></button>
   <button id="menuBtn" class="pill hidden" title="Back to the title screen (Q)" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
 </div>
 <div id="mpHud" class="hidden">
   <div class="chips" id="mpChips"></div>
-  <div class="chips"><div class="pchip" id="mpRoundInfo"></div><button id="mpPauseBtn" title="Pause the game for everyone (P)">Pause</button><button id="mpNetBtn" title="Network debug (F4)">Net</button><button id="mpLeaveBtn" class="ghostBtn">Leave</button></div>
+  <div class="chips"><div class="pchip" id="mpRoundInfo"></div><button class="lbOpen hidden" title="Leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="lbl">Leaderboard</span></button><button id="mpPauseBtn" title="Pause the game for everyone (P)">Pause</button><button id="mpNetBtn" title="Network debug (F4)">Net</button><button id="mpLeaveBtn" class="ghostBtn">Leave</button></div>
 </div>
 <div id="wrap">
   <canvas id="game"></canvas>
@@ -306,6 +341,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <p id="lbStatus" class="mpMsg"></p>
   </div></div>
 
+  <div id="lbModal" class="overlay hidden"><div class="lbCard" id="lbModalCard"></div></div>
   <div id="toast" class="hidden"></div>
   <div id="mpFeed"></div>
   <div id="mpSpec" class="hidden">Eliminated &mdash; spectating. You're back in next round.</div>
@@ -323,11 +359,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
   <div class="touchBtns">
     <button id="tMine" aria-label="Drop a mine">Mine</button>
+    <button id="tLb" class="lbOpen hidden" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg></button>
     <button id="tPause" aria-label="Pause">II</button>
     <button id="tFull" aria-label="Full screen" title="Full screen">&#x26F6;</button>
   </div>
 </div>
-<div id="foot"><span>An original toy-tank battle game &middot; New tanks join at missions 2, 5, 8, 10, 12, 15, 20 and 25 &middot; Missions 11+ are generated</span><button id="mdbgBtn">&#9835; Music debug</button><button id="tdbgBtn">&#9881; Tank debug</button><button id="footFull">&#x26F6; Full screen (F)</button></div>
+<div id="lbSide" class="hidden"><div class="lbCard" id="lbSideCard"></div></div>
+<div id="foot"><button id="footFull">&#x26F6; Full screen (F)</button></div>
 <div id="mdbg" class="hidden">
   <div class="mhead"><b>&#9835; Music debug</b><span id="mClock"></span><button id="mClose" title="Close">&times;</button></div>
   <div id="mTotal"></div>
@@ -902,6 +940,7 @@ let labMode = false, labKind = 'music', freezeAI = false, godMode = false, gameS
 const LAB_MAP = ['......................','......................','...##............##...','......................','......................','......................','.P....................','......................','......................','......................','...##............##...','......................','......................'];
 const DEV_ORDER = DIFFICULTY_ORDER; // Sentry, Rover, Lancer, Sapper, Hornet, Bastion, Keeper, Phantom, Warden
 const DEV_MAP = ['......................','......................','....##..........##....','....#............#....','......................','..........xx..........','.P........xx.......E..','..........xx..........','......................','....#............#....','....##..........##....','......................','......................'];
+let runKills = {}, runDeaths = 0;   // leaderboard tally for the whole run (kills by tank name)
 let state = 'title', stateT = 0, paused = false, spawnList = [], playerSpawn = null, kills = {}, shake = 0, gameTime = 0;
 let wallsDirty = true;
 
@@ -1272,11 +1311,11 @@ function killTank(t, by) {
   if (!t.isPlayer) TankMusic.enemyDestroyed(t.cfg.music);
   tankDeathFx(t);
   if (t.isPlayer) {
-    state = 'dying'; stateT = 1.8; TankMusic.stop(0.8); diedThisMission = true;
+    state = 'dying'; stateT = 1.8; TankMusic.stop(0.8); diedThisMission = true; runDeaths++;
     // every shot still in the air fizzles out (the loop in updateBullets skips dead ones)
     for (const b of bullets) if (!b.dead) { b.dead = true; puff(b.x, b.y, 4, '#efe7da', 30, 0.35, 3, { z: 10, grow: 5 }); }
   }
-  else { t.spawn.dead = true; score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; }
+  else { t.spawn.dead = true; score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; runKills[t.cfg.name] = (runKills[t.cfg.name] || 0) + 1; }
 }
 
 function mineBlastFx(x, y) {
@@ -1868,7 +1907,7 @@ function begin(mode, startMission = 1) {
   devMode = mode === 'dev'; labMode = mode === 'lab' || mode === 'tanklab'; labKind = mode === 'tanklab' ? 'tank' : 'music';
   selectMode = mode === 'select';
   freezeAI = mode === 'lab'; godMode = labMode;
-  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false);
+  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; lbClose();
   ['title', 'over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
   loadMission(startMission, true);
   if (mode === 'lab') showDebug(true);
@@ -1883,7 +1922,7 @@ $('againBtn').onclick = () => begin(lastMode);
 function returnToMenu() {
   TankMusic.stop(0.5);
   setPaused(false);
-  devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false;
+  devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
   loadMission(1, true); state = 'title';        // mission 1 as the title backdrop
   showDebug(false); showTankDebug(false);
   ['over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
@@ -1940,7 +1979,6 @@ $('mTable').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 $('mFreeze').onchange = e => { freezeAI = e.target.checked; };
 $('mGod').onchange = e => { godMode = e.target.checked; };
 $('mClose').onclick = () => showDebug(false);
-$('mdbgBtn').onclick = () => showDebug();
 function syncDebugToggles() { $('mFreeze').checked = $('tFreeze').checked = freezeAI; $('mGod').checked = $('tGod').checked = godMode; $('tStealth').checked = showStealth; $('tOverlay').checked = aiOverlay; }
 $('mFreeze').addEventListener('change', syncDebugToggles); $('mGod').addEventListener('change', syncDebugToggles);
 
@@ -1952,7 +1990,6 @@ $('tGod').onchange = e => { godMode = e.target.checked; syncDebugToggles(); };
 $('tStealth').onchange = e => { showStealth = e.target.checked; };
 $('tOverlay').onchange = e => { aiOverlay = e.target.checked; };
 $('tClose').onclick = () => showTankDebug(false);
-$('tdbgBtn').onclick = () => showTankDebug();
 function showTankDebug(force) { const el = $('tdbg'), show = force === undefined ? el.classList.contains('hidden') : force; el.classList.toggle('hidden', !show); if (show) { syncDebugToggles(); renderTankDebug(); } }
 const cellLabel = p => p ? `(${Math.floor(p.x / CELL)}, ${Math.floor(p.y / CELL)})` : '—';
 function specialStatus(t) {
@@ -2316,7 +2353,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.17 (29 Nov 2026)';
+const GAME_VERSION = '1.18 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -2352,7 +2389,7 @@ const MP_MODES = {
 const mp = {
   active: false, role: null, code: '', transport: '', mode: 'lts', phase: 'lobby', phaseT: 0, fightT: 0,
   players: new Map(), localPid: 0, nextPid: 1, bestOf: 3, round: 0, matchSeed: 0,
-  feed: [], feedSeq: 0, lastFeedSeen: 0, roundWinner: 0, matchWinner: 0, pendingEnd: -1,
+  feed: [], feedSeq: 0, lastFeedSeen: 0, roundWinner: 0, matchWinner: 0, pendingEnd: -1, lb: {},
   snapAcc: 0, inputAcc: 0, pingAcc: 0, lobbyAcc: 0, tick: 0, lastGv: -1, lastSnapAt: 0,
   fireCount: 0, mineCount: 0, lastMsgAt: 0, rtt: 0, corr: null, predErr: 0,
   stats: { in: 0, out: 0, inRate: 0, outRate: 0, lastIn: 0, lastOut: 0, at: 0 },
@@ -2592,7 +2629,7 @@ function mpResetWorld() {
 function mpEnter(role) {
   Object.assign(mp, { active: true, role, phase: 'lobby', phaseT: 0, players: new Map(), localPid: 0, nextPid: 1, round: 0, feed: [], feedSeq: 0, lastFeedSeen: 0,
     mode: 'lts', mission: 1, redos: COOP_START_REDOS, coopScore: 0, coopResult: '', coopSpawn: null, coopDeaths: 0, coopNextFresh: true, paused: false,
-    roundWinner: 0, matchWinner: 0, pendingEnd: -1, tick: 0, fireCount: 0, mineCount: 0, rtt: 0, corr: null, lobby: null, exiting: false, endShown: false, reconnecting: 0 });
+    roundWinner: 0, matchWinner: 0, pendingEnd: -1, lb: {}, tick: 0, fireCount: 0, mineCount: 0, rtt: 0, corr: null, lobby: null, exiting: false, endShown: false, reconnecting: 0 });
   mp.lastMsgAt = mpNow();
   state = 'mp'; gameStarted = false; paused = false; TankMusic.stop(0.4);
   showDebug(false); showTankDebug(false);
@@ -2893,7 +2930,7 @@ function mpAddBot() {
 const mpMinPlayers = () => mp.mode === 'coop' ? 1 : 2;
 function mpStartMatch() {
   if (mp.role !== 'host' || mp.players.size < mpMinPlayers()) return;
-  mp.matchSeed = (Math.random() * 1e9) | 0; mp.round = 0; mp.feed = []; mp.matchWinner = 0; mp.endShown = false;
+  mp.matchSeed = (Math.random() * 1e9) | 0; mp.round = 0; mp.feed = []; mp.lb = {}; mp.matchWinner = 0; mp.endShown = false;
   for (const p of mp.players.values()) p.wins = 0;
   if (mp.mode === 'coop') { mp.mission = 1; mp.redos = COOP_START_REDOS; mp.coopScore = 0; mp.coopNextFresh = true; mp.coopResult = ''; }
   mpStartRound();
@@ -2988,6 +3025,10 @@ function mpSetPhase(ph, t = 0) {
 }
 function mpOnKill(t, by) {
   const k = by && by.pid ? by : null;
+  // leaderboard: { pid: { d: deaths, k: { tankName or 'Players': kills } } }
+  const lbRec = pid => mp.lb[pid] || (mp.lb[pid] = { d: 0, k: {} });
+  if (t.human) lbRec(t.pid).d++;
+  if (k && k.human && k !== t) { const r = lbRec(k.pid), n = t.human ? 'Players' : t.cfg.name; r.k[n] = (r.k[n] || 0) + 1; }
   if (mp.mode === 'coop') {
     if (t.human) mp.coopDeaths++;
     else if (t.enemy) { if (t.spawn) t.spawn.dead = true; mp.coopScore += t.cfg.score || 0; }
@@ -3025,7 +3066,7 @@ function mpSnapshot() {
     tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil)]),
     bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
-    fe: mp.feed.slice(-8) };
+    fe: mp.feed.slice(-8), lb: mp.lb };
   if (gridVersion !== mp.lastGv) { s.g = encodeGrid(); mp.lastGv = gridVersion; }
   return s;
 }
@@ -3194,6 +3235,7 @@ function mpApplyGrid(gs, gv) {
 function mpClientSnap(s) {
   const now = mpNow(); mp.lastSnapAt = now; mp.tick = s.k;
   mp.wins = new Map((s.w || []).map(([p, w]) => [p, w]));
+  if (s.lb && typeof s.lb === 'object') mp.lb = s.lb;
   const pz = !!s.pz;
   if (pz !== mp.paused) { mp.paused = pz; if (pz) TankMusic.pause(); else TankMusic.resume(); }
   mp.phaseT = +s.pt || 0; mp.round = s.rd | 0; mp.roundWinner = s.rw | 0; mp.matchWinner = s.mw | 0; mp.bestOf = s.bo | 0 || mp.bestOf;
@@ -3712,11 +3754,71 @@ $('nClose').onclick = () => mpShowNetDebug(false);
 
 loadMission(1, true); state = 'title';
 
+// ---------- Leaderboard ----------
+// Kills (by tank type) and deaths for each player. Single player: the whole run, until you go back to the menu.
+// Multiplayer: the whole match, counted by the host and sent in every snapshot.
+const LB_TROPHY = document.querySelector('.lbOpen svg').outerHTML;
+const lbTankIcon = c => `<svg class="tk" viewBox="0 0 22 18" aria-hidden="true"><rect x="1" y="11" width="20" height="6" rx="3" fill="#3b3b3b"/><rect x="2.5" y="5" width="17" height="8" rx="2.5" fill="${c}" stroke="#0003"/><rect x="11" y="6.2" width="10" height="2.6" rx="1.3" fill="${c}" stroke="#0004" stroke-width=".8"/><circle cx="10" cy="7.5" r="4" fill="${c}" stroke="#0004"/><ellipse cx="9" cy="6" rx="1.6" ry="1" fill="#fff8"/></svg>`;
+const lbEsc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function lbRows() {
+  if (!mp.active) return [{ name: 'You', color: PLAYER.color, d: runDeaths, k: runKills }];
+  return mpPlayers().map(p => { const r = mp.lb[p.pid] || {}; return { name: p.pid === mp.localPid ? 'You' : p.name, color: mpColor(p.slot), d: r.d | 0, k: r.k || {} }; });
+}
+function lbHtml(rows, closeBtn) {
+  const kinds = [...Object.values(TYPES).map(t => [t.name, t.color]), ['Players', '#fff4df']].filter(([n]) => rows.some(r => r.k[n]));
+  const total = r => Object.values(r.k).reduce((a, b) => a + (b | 0), 0);
+  const many = rows.length > 1;
+  let h = `<div class="lbTitle">${LB_TROPHY}Leaderboard${closeBtn ? '<button class="x" aria-label="Close leaderboard">&times;</button>' : ''}</div><table><thead><tr><th></th>`;
+  h += rows.map(r => `<th><span class="h"><span class="dot" style="background:${r.color}"></span><span class="n">${lbEsc(r.name)}</span></span></th>`).join('');
+  h += `</tr></thead><tbody><tr class="big k"><td>Kills</td>${rows.map(r => `<td>${total(r)}</td>`).join('')}</tr>`;
+  h += `<tr class="big d"><td>Deaths</td>${rows.map(r => `<td>${r.d}</td>`).join('')}</tr>`;
+  h += `<tr class="sep"><td colspan="${rows.length + 1}"><div></div></td></tr>`;
+  for (const [n, c] of kinds) {
+    const best = Math.max(...rows.map(r => r.k[n] | 0));
+    h += `<tr class="t"><td><span class="nmCell">${lbTankIcon(c)}${n}</span></td>` + rows.map(r => { const v = r.k[n] | 0; return `<td class="${v ? '' : 'zero'}${many && v && v === best ? ' lead' : ''}">${v || '–'}</td>`; }).join('') + '</tr>';
+  }
+  h += '</tbody></table>';
+  if (!kinds.length) h += '<div class="none">No tanks destroyed yet</div>';
+  return h;
+}
+let lbKey = '', lbSideKey = '', lbPausedIt = false;
+const lbModalOpen = () => !$('lbModal').classList.contains('hidden');
+function lbOpen() {
+  if (lbModalOpen()) return lbClose();
+  if (!mp.active && state === 'play' && !paused) { setPaused(true); lbPausedIt = true; }   // single player: the game waits while you read
+  lbKey = ''; $('lbModal').classList.remove('hidden');
+}
+function lbClose() {
+  $('lbModal').classList.add('hidden');
+  if (lbPausedIt && !mp.active && paused) setPaused(false);
+  lbPausedIt = false;
+}
+document.querySelectorAll('.lbOpen').forEach(b => b.addEventListener('click', e => { e.currentTarget.blur(); lbOpen(); }));
+$('lbModal').addEventListener('click', e => { if (e.target.id === 'lbModal' || e.target.closest('.x')) lbClose(); });
+function lbTick() {
+  const inGame = mp.active ? mp.phase !== 'lobby' : gameStarted;
+  const fs = isFullscreen(), touchPlay = document.body.classList.contains('touchPlay');
+  const r = $('wrap').getBoundingClientRect();
+  // beside the board on a computer when the window has room for it; full screen hides it so the board can grow
+  const side = inGame && !fs && !touchPlay && r.right + 14 + 230 + 12 <= innerWidth;
+  const btn = inGame && !side && (!fs || isTouch);
+  document.querySelectorAll('.lbOpen').forEach(b => b.classList.toggle('hidden', !btn));
+  if ((!inGame || side || (fs && !isTouch)) && lbModalOpen()) lbClose();
+  const sideEl = $('lbSide'); sideEl.classList.toggle('hidden', !side);
+  const rows = lbRows(), key = JSON.stringify(rows);
+  if (side) {
+    const pos = `${Math.round(r.right + 14)}|${Math.round(r.top)}|${Math.round(r.height)}`;
+    if (pos !== lbSideKey) { lbSideKey = pos; sideEl.style.left = `${Math.round(r.right + 14)}px`; sideEl.style.top = `${Math.round(r.top)}px`; sideEl.style.maxHeight = `${Math.round(r.height)}px`; }
+    if (key !== sideEl.dataset.key) { sideEl.dataset.key = key; $('lbSideCard').innerHTML = lbHtml(rows, false); }
+  }
+  if (lbModalOpen() && key !== lbKey) { lbKey = key; $('lbModalCard').innerHTML = lbHtml(rows, true); }
+}
+
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   if (!paused && state !== 'title' && state !== 'over') update(dt);
-  draw(); hud(); touchUiTick();
+  draw(); hud(); touchUiTick(); lbTick();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
