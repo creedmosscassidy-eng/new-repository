@@ -926,27 +926,38 @@ function loadMission(n, fresh) {
 const BLOCK_COLORS = ['#e0574f', '#3d86d1', '#f0b93a', '#56ae6c', '#f08a3c', '#8d6fd0'];
 const RIM = '#c9a77c';
 let matTexture = null;
+// Sandbox floor: warm sand with fine grains, wind ripples and a few pebbles (generated once)
 function buildMatTexture() {
   const [c, x] = mkCanvas(W, H);
   const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#f3e4c4'); g.addColorStop(1, '#e8d3ab');
+  g.addColorStop(0, '#efd6a2'); g.addColorStop(0.55, '#e6c890'); g.addColorStop(1, '#dbbb80');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  // woven canvas texture
-  const R = mulberry32(7);
-  for (let i = 0; i < 9000; i++) {
-    const px = R() * W, py = R() * H, l = R();
-    x.fillStyle = l < 0.5 ? `rgba(120,90,50,${0.05 + R() * 0.06})` : `rgba(255,255,255,${0.08 + R() * 0.1})`;
-    x.fillRect(px, py, 1 + R() * 2.5, 1);
+  const R = mulberry32(11);
+  // soft ripples: a shadowed crest with a sunlit edge just above it
+  for (let i = 0; i < 30; i++) {
+    const y0 = R() * H, amp = 2 + R() * 4, f = 0.008 + R() * 0.014, ph = R() * 6.28, w = 1.5 + R() * 2;
+    for (const [dy, col] of [[0, `rgba(160,118,60,${0.06 + R() * 0.05})`], [-2, `rgba(255,244,214,${0.1 + R() * 0.08})`]]) {
+      x.strokeStyle = col; x.lineWidth = w; x.beginPath();
+      for (let px = -10; px <= W + 10; px += 8) { const py = y0 + dy + Math.sin(px * f + ph) * amp; px === -10 ? x.moveTo(px, py) : x.lineTo(px, py); }
+      x.stroke();
+    }
   }
-  x.strokeStyle = 'rgba(140,105,60,.05)'; x.lineWidth = 1;
-  for (let i = 0; i < W; i += 3) { x.beginPath(); x.moveTo(i + .5, 0); x.lineTo(i + .5, H); x.stroke(); }
-  // printed play-mat details: soft tile squares + stitched border
-  x.fillStyle = 'rgba(160,120,70,.06)';
-  for (let r = 0; r < ROWS; r += 2) for (let cc = (r / 2) % 2 ? 2 : 0; cc < COLS; cc += 4) x.fillRect(cc * CELL, r * CELL, CELL * 2, CELL * 2);
-  x.setLineDash([7, 6]); x.strokeStyle = 'rgba(160,80,50,.45)'; x.lineWidth = 2;
-  rr(x, 10, 10, W - 20, H - 20, 14); x.stroke(); x.setLineDash([]);
-  const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(70,40,10,.22)');
+  // grains: darker, lighter, and a few dark specks
+  for (let i = 0; i < 30000; i++) {
+    const px = R() * W, py = R() * H, t = R(), s = R() < 0.88 ? 1 : 1.7;
+    x.fillStyle = t < 0.45 ? `rgba(140,100,48,${0.1 + R() * 0.18})` : t < 0.88 ? `rgba(255,249,228,${0.14 + R() * 0.26})` : `rgba(95,72,44,${0.14 + R() * 0.2})`;
+    x.fillRect(px, py, s, s);
+  }
+  // pebbles
+  for (let i = 0; i < 46; i++) {
+    const px = R() * W, py = R() * H, r = 1.2 + R() * 2.2, tone = R() < 0.5 ? '#b59a78' : '#9c8a74';
+    x.fillStyle = 'rgba(90,60,25,.25)'; x.beginPath(); x.ellipse(px + 0.8, py + 1, r, r * 0.8, 0, 0, 6.283); x.fill();
+    x.fillStyle = tone; x.beginPath(); x.ellipse(px, py, r, r * 0.8, R() * 3, 0, 6.283); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(px - r * 0.3, py - r * 0.3, r * 0.35, 0, 6.283); x.fill();
+  }
+  // sand is a little shaded where it meets the wooden frame
+  const v = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.66);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(110,70,25,.2)');
   x.fillStyle = v; x.fillRect(0, 0, W, H);
   return c;
 }
@@ -954,7 +965,7 @@ const cellKind = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? 9 : grid
 const isSolidKind = k => k === 1 || k === 2 || k === 9;
 function blockColor(c, r, k) { if (k === 9) return RIM; return BLOCK_COLORS[((c * 7 + r * 13) % BLOCK_COLORS.length + BLOCK_COLORS.length) % BLOCK_COLORS.length]; }
 
-function drawBlock(x, y, color, kind, frontVisible) {
+function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   // x,y: local top-left of the top face. Front face spans y+CELL..y+CELL+HB
   const g = 1; // gap between toy blocks
   if (kind === 2) {
@@ -975,36 +986,82 @@ function drawBlock(x, y, color, kind, frontVisible) {
     x_.strokeStyle = '#8a5d30'; x_.lineWidth = 2; rr(x_, x + g + 1, y + g + 1, CELL - 2 * g - 2, CELL - 2 * g - 2, 3); x_.stroke();
     return;
   }
+  if (kind === 9) { drawFramePlank(x, y, frontVisible, horiz, seed); return; }
+  // ---- toy building brick: glossy plastic, 2x2 studs on top ----
   if (frontVisible) {
     const fg = x_.createLinearGradient(0, y + CELL, 0, y + CELL + HB);
-    fg.addColorStop(0, shade(color, -0.25)); fg.addColorStop(1, shade(color, -0.5));
-    x_.fillStyle = fg; rr(x_, x + g, y + CELL - 8, CELL - 2 * g, HB + 8, 6); x_.fill();
-    x_.fillStyle = 'rgba(255,255,255,.12)'; x_.fillRect(x + g + 3, y + CELL + 2, CELL - 2 * g - 6, 2);
+    fg.addColorStop(0, shade(color, -0.18)); fg.addColorStop(1, shade(color, -0.42));
+    x_.fillStyle = fg; x_.fillRect(x + g, y + CELL - 3, CELL - 2 * g, HB + 3);
+    x_.fillStyle = 'rgba(255,255,255,.18)'; x_.fillRect(x + g, y + CELL - 3, CELL - 2 * g, 1.5);        // moulded top edge
+    x_.fillStyle = 'rgba(0,0,0,.14)'; x_.fillRect(x + g, y + CELL + HB - 3, CELL - 2 * g, 3);           // base lip
   }
-  const tg = x_.createLinearGradient(x, y, x + CELL * 0.6, y + CELL);
-  tg.addColorStop(0, shade(color, 0.28)); tg.addColorStop(1, shade(color, -0.05));
-  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 6); x_.fill();
-  // raised inset panel, like a painted wooden toy block
-  x_.strokeStyle = shade(color, -0.22); x_.lineWidth = 2; rr(x_, x + 7, y + 7, CELL - 14, CELL - 14, 4); x_.stroke();
-  x_.strokeStyle = 'rgba(255,255,255,.35)'; x_.lineWidth = 1; rr(x_, x + 8.5, y + 8.5, CELL - 17, CELL - 17, 3); x_.stroke();
-  x_.fillStyle = 'rgba(255,255,255,.35)'; rr(x_, x + 3, y + 2.5, CELL - 6, 3, 1.5); x_.fill();
-  if (kind === 9) { x_.fillStyle = 'rgba(120,80,40,.15)'; for (let i = 0; i < 3; i++) x_.fillRect(x + 4, y + 12 + i * 8, CELL - 8, 1); }
+  const tg = x_.createLinearGradient(x, y, x + CELL * 0.7, y + CELL);
+  tg.addColorStop(0, shade(color, 0.2)); tg.addColorStop(1, shade(color, -0.06));
+  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 2); x_.fill();
+  x_.fillStyle = 'rgba(255,255,255,.32)'; x_.fillRect(x + g, y + g, CELL - 2 * g, 2); x_.fillRect(x + g, y + g, 2, CELL - 2 * g);
+  x_.fillStyle = 'rgba(0,0,0,.12)'; x_.fillRect(x + g, y + CELL - g - 2, CELL - 2 * g, 2); x_.fillRect(x + CELL - g - 2, y + g, 2, CELL - 2 * g);
+  for (const sy of [y + 11, y + 28]) for (const sx of [x + 11, x + 29]) {
+    x_.fillStyle = 'rgba(0,0,0,.2)'; x_.beginPath(); x_.ellipse(sx + 1.6, sy + 2.6, 6.4, 5.8, 0, 0, 6.283); x_.fill();       // stud shadow
+    x_.fillStyle = shade(color, -0.22); x_.beginPath(); x_.arc(sx, sy + 1.6, 6.2, 0, 6.283); x_.fill();                      // stud side
+    const sg = x_.createRadialGradient(sx - 2, sy - 2.2, 0.5, sx, sy, 6.4); sg.addColorStop(0, shade(color, 0.45)); sg.addColorStop(1, shade(color, 0.02));
+    x_.fillStyle = sg; x_.beginPath(); x_.arc(sx, sy, 6, 0, 6.283); x_.fill();                                              // stud top
+    x_.strokeStyle = 'rgba(255,255,255,.5)'; x_.lineWidth = 1.2; x_.beginPath(); x_.arc(sx, sy, 4.2, Math.PI * 1.05, Math.PI * 1.6); x_.stroke();
+  }
+}
+// ---- wooden sandbox frame: planks with grain, seams and nail heads ----
+function drawFramePlank(x, y, frontVisible, horiz, seed) {
+  const R = mulberry32(seed), base = '#b47b46';
+  if (frontVisible) {
+    const fg = x_.createLinearGradient(0, y + CELL, 0, y + CELL + HB);
+    fg.addColorStop(0, '#8f5d31'); fg.addColorStop(1, '#6e4524');
+    x_.fillStyle = fg; x_.fillRect(x, y + CELL, CELL, HB);
+    x_.strokeStyle = 'rgba(60,35,15,.3)'; x_.lineWidth = 1;
+    for (let i = 0; i < 3; i++) { const yy = y + CELL + 5 + i * 6 + R() * 2; x_.beginPath(); x_.moveTo(x, yy); x_.lineTo(x + CELL, yy + R() - 0.5); x_.stroke(); }
+  }
+  const tg = horiz ? x_.createLinearGradient(0, y, 0, y + CELL) : x_.createLinearGradient(x, 0, x + CELL, 0);
+  tg.addColorStop(0, shade(base, 0.18)); tg.addColorStop(1, shade(base, -0.08));
+  x_.fillStyle = tg; x_.fillRect(x, y, CELL, CELL);
+  // grain runs along the plank
+  x_.lineWidth = 1;
+  for (let i = 0; i < 7; i++) {
+    const off = 3 + i * 5.3 + R() * 2, wob = R() * 1.6, col = R() < 0.5 ? 'rgba(110,65,30,.28)' : 'rgba(255,225,180,.18)';
+    x_.strokeStyle = col; x_.beginPath();
+    if (horiz) { x_.moveTo(x, y + off); x_.bezierCurveTo(x + 13, y + off + wob, x + 27, y + off - wob, x + CELL, y + off); }
+    else { x_.moveTo(x + off, y); x_.bezierCurveTo(x + off + wob, y + 13, x + off - wob, y + 27, x + off, y + CELL); }
+    x_.stroke();
+  }
+  if (R() < 0.18) {   // a knot
+    const kx = x + 8 + R() * 24, ky = y + 8 + R() * 24;
+    x_.fillStyle = 'rgba(95,55,25,.45)'; x_.beginPath(); x_.ellipse(kx, ky, horiz ? 4 : 2.4, horiz ? 2.4 : 4, 0, 0, 6.283); x_.fill();
+  }
+  if (seed % 3 === 0) {   // plank seam + a pair of nails
+    x_.fillStyle = 'rgba(70,40,15,.45)';
+    if (horiz) x_.fillRect(x, y, 1.5, CELL); else x_.fillRect(x, y, CELL, 1.5);
+    for (const [nx, ny] of horiz ? [[x + 5, y + 10], [x + 5, y + 30]] : [[x + 10, y + 5], [x + 30, y + 5]]) {
+      x_.fillStyle = '#5b5b5b'; x_.beginPath(); x_.arc(nx, ny, 1.8, 0, 6.283); x_.fill();
+      x_.fillStyle = 'rgba(255,255,255,.5)'; x_.beginPath(); x_.arc(nx - 0.5, ny - 0.5, 0.7, 0, 6.283); x_.fill();
+    }
+  }
 }
 let x_ = null; // current drawing context for drawBlock
 
 function renderStatic() {
   if (!matTexture) matTexture = buildMatTexture();
   fctx.clearRect(0, 0, CW, CH);
-  fctx.fillStyle = '#6b4a2e'; fctx.fillRect(0, 0, CW, CH);
+  fctx.fillStyle = '#7a5230'; fctx.fillRect(0, 0, CW, CH);
   fctx.drawImage(matTexture, OX, OY, W, H);
-  // holes in the mat
+  // holes dug in the sand: a raised lip of thrown sand around a deep, shaded pit
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === 3) {
     const x = OX + c * CELL + 20, y = OY + r * CELL + 20;
-    fctx.fillStyle = 'rgba(255,255,255,.45)'; fctx.beginPath(); fctx.ellipse(x, y + 2, 17, 16, 0, 0, Math.PI * 2); fctx.fill();
-    const g = fctx.createRadialGradient(x, y - 5, 2, x, y, 17);
-    g.addColorStop(0, '#120c07'); g.addColorStop(0.75, '#2b1d12'); g.addColorStop(1, '#6a4b2d');
+    const lip = fctx.createRadialGradient(x, y, 12, x, y, 21);
+    lip.addColorStop(0, 'rgba(255,242,210,.55)'); lip.addColorStop(1, 'rgba(255,242,210,0)');
+    fctx.fillStyle = lip; fctx.beginPath(); fctx.ellipse(x, y + 1, 21, 20, 0, 0, Math.PI * 2); fctx.fill();
+    const g = fctx.createRadialGradient(x + 2, y + 3, 1, x, y, 16.5);
+    g.addColorStop(0, '#3e2812'); g.addColorStop(0.55, '#6b4a26'); g.addColorStop(1, '#b38b55');
     fctx.fillStyle = g; fctx.beginPath(); fctx.ellipse(x, y, 16.5, 15.5, 0, 0, Math.PI * 2); fctx.fill();
-    fctx.fillStyle = 'rgba(0,0,0,.35)'; fctx.beginPath(); fctx.ellipse(x, y - 4, 14, 9, 0, Math.PI, Math.PI * 2); fctx.fill();
+    fctx.fillStyle = 'rgba(40,25,10,.4)'; fctx.beginPath(); fctx.ellipse(x, y - 4, 14, 9, 0, Math.PI, Math.PI * 2); fctx.fill();   // shadowed back wall
+    const R = mulberry32(r * 97 + c);
+    for (let i = 0; i < 40; i++) { const a = R() * 6.283, d = R() * 15; fctx.fillStyle = R() < 0.5 ? 'rgba(255,240,205,.25)' : 'rgba(60,40,15,.25)'; fctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.95, 1, 1); }
   }
   // soft block shadows cast toward bottom-right
   const [sc, sx] = mkCanvas(CW, CH);
@@ -1020,7 +1077,8 @@ function renderStatic() {
     const [rc, rx] = mkCanvas(CW, CELL + HB); x_ = rx;
     for (let c = -1; c <= COLS; c++) {
       const k = cellKind(c, r); if (!isSolidKind(k)) continue;
-      drawBlock((c + 1) * CELL, 0, blockColor(c, r, k), k, !isSolidKind(cellKind(c, r + 1)) || r === ROWS);
+      drawBlock((c + 1) * CELL, 0, blockColor(c, r, k), k, !isSolidKind(cellKind(c, r + 1)) || r === ROWS,
+        r === -1 || r === ROWS, (c + 2) * 31 + (r + 2) * 7);   // frame planks run along the edge they belong to
     }
     rowCanvases.push(rc);
   }
@@ -1036,10 +1094,14 @@ function puff(x, y, n, color, spd = 60, life = 0.5, size = 3, opts = {}) {
   }
 }
 function ring(x, y, R) { parts.push({ x, y, z: 0, vx: 0, vy: 0, vz: 0, life: 0.35, max: 0.35, size: R, ring: true }); }
+// a blast crater in the sand: a raised ring of thrown sand around a scorched dip
 function scorch(x, y, R) {
-  const g = dctx.createRadialGradient(x, y, 2, x, y, R);
-  g.addColorStop(0, 'rgba(60,35,15,.55)'); g.addColorStop(0.6, 'rgba(60,35,15,.25)'); g.addColorStop(1, 'rgba(60,35,15,0)');
-  dctx.fillStyle = g; dctx.beginPath(); dctx.ellipse(x, y, R, R * 0.9, 0, 0, 6.283); dctx.fill();
+  const rim = dctx.createRadialGradient(x, y, R * 0.5, x, y, R * 1.05);
+  rim.addColorStop(0, 'rgba(255,240,205,0)'); rim.addColorStop(0.72, 'rgba(255,240,205,.4)'); rim.addColorStop(1, 'rgba(255,240,205,0)');
+  dctx.fillStyle = rim; dctx.beginPath(); dctx.ellipse(x, y, R * 1.05, R * 0.95, 0, 0, 6.283); dctx.fill();
+  const g = dctx.createRadialGradient(x - R * 0.12, y - R * 0.18, 1, x, y, R * 0.78);
+  g.addColorStop(0, 'rgba(55,35,15,.55)'); g.addColorStop(0.6, 'rgba(105,70,32,.3)'); g.addColorStop(1, 'rgba(105,70,32,0)');
+  dctx.fillStyle = g; dctx.beginPath(); dctx.ellipse(x, y, R * 0.78, R * 0.7, 0, 0, 6.283); dctx.fill();
 }
 
 // ---------- Combat ----------
@@ -1151,7 +1213,7 @@ function updateBullets(dt) {
         killTank(t, b.owner); break;
       }
       if (b.dead) break;
-      for (const m of mines) if (!m.dead && Math.hypot(m.x - b.x, m.y - b.y) < 11) { b.dead = true; m.fuse = Math.min(m.fuse, m.age); break; }
+      for (const m of mines) if (!m.dead && mineHit(m, b)) { b.dead = true; m.fuse = Math.min(m.fuse, m.age); break; }
     }
     if (!b.dead) {
       if (b.rocket) { if (rand() < 0.9) parts.push({ x: b.x, y: b.y, z: 10, vx: (rand() - .5) * 10, vy: (rand() - .5) * 10, vz: 0, life: 0.5, max: 0.5, color: '#efe9e0', size: 3, grow: 7, trail: true }); }
@@ -1208,12 +1270,25 @@ function drive(t, dx, dy, dt) {
   t.trackPhase = (t.trackPhase + (rev ? -moved : moved)) % 1000;
   treadMarks(t, moved);
 }
+// A shot hits a mine where they LOOK like they touch: shots are drawn floating ~11px above their shadow,
+// and the mine's dome sits ~4px above its base, so compare the drawn positions (plus the ground check).
+const MINE_HIT_R = 14;
+function mineHit(m, b) {
+  if (Math.hypot(m.x - b.x, m.y - b.y) < MINE_HIT_R) return true;              // shadows overlap
+  return Math.hypot(m.x - b.x, (m.y - 4) - (b.y - 11)) < MINE_HIT_R;            // drawn shapes overlap
+}
 function treadMarks(t, moved) {
   t.trackAcc += moved;
   if (t.trackAcc > 7) {
     t.trackAcc = 0;
-    dctx.save(); dctx.translate(t.x, t.y); dctx.rotate(t.body); dctx.fillStyle = t.cfg.stealth ? 'rgba(110,80,45,.26)' : 'rgba(110,80,45,.2)';
-    rr(dctx, -2, -15, 4, 7, 2); dctx.fill(); rr(dctx, -2, 8, 4, 7, 2); dctx.fill(); dctx.restore();
+    // little divots pressed into the sand: a shaded dip with a sunlit lip of pushed-up sand
+    const a = t.cfg.stealth ? 0.3 : 0.22;
+    dctx.save(); dctx.translate(t.x, t.y); dctx.rotate(t.body);
+    for (const ty of [-11.5, 11.5]) {
+      dctx.fillStyle = `rgba(255,246,220,${a * 1.1})`; dctx.beginPath(); dctx.ellipse(1.3, ty + 0.9, 2.8, 4.2, 0, 0, 6.283); dctx.fill();
+      dctx.fillStyle = `rgba(112,78,36,${a})`; dctx.beginPath(); dctx.ellipse(0, ty, 2.5, 3.8, 0, 0, 6.283); dctx.fill();
+    }
+    dctx.restore();
   }
 }
 
