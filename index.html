@@ -993,28 +993,33 @@ const RIM = '#c9a77c';
 let matTexture = null;
 // Sandbox floor: warm sand with fine grains, wind ripples and a few pebbles (generated once)
 function buildMatTexture() {
+  // sandbox floor: big soft dunes of light and shadow, with ripple bands on their slopes
   const [c, x] = mkCanvas(W, H);
-  const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#efd6a2'); g.addColorStop(0.55, '#e6c890'); g.addColorStop(1, '#dbbb80');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const R = mulberry32(11);
-  // soft ripples: a shadowed crest with a sunlit edge just above it
-  for (let i = 0; i < 30; i++) {
-    const y0 = R() * H, amp = 2 + R() * 4, f = 0.008 + R() * 0.014, ph = R() * 6.28, w = 1.5 + R() * 2;
-    for (const [dy, col] of [[0, `rgba(160,118,60,${0.06 + R() * 0.05})`], [-2, `rgba(255,244,214,${0.1 + R() * 0.08})`]]) {
-      x.strokeStyle = col; x.lineWidth = w; x.beginPath();
-      for (let px = -10; px <= W + 10; px += 8) { const py = y0 + dy + Math.sin(px * f + ph) * amp; px === -10 ? x.moveTo(px, py) : x.lineTo(px, py); }
+  x.fillStyle = '#e8cb93'; x.fillRect(0, 0, W, H);
+  const R = mulberry32(51);
+  for (let i = 0; i < 14; i++) {
+    const cy = R() * H, cx = R() * W, rx = 160 + R() * 200, ry = 50 + R() * 50, a = (R() - 0.5) * 0.6;
+    x.save(); x.translate(cx, cy); x.rotate(a);
+    const lg = x.createLinearGradient(0, -ry, 0, ry);
+    lg.addColorStop(0, 'rgba(255,246,220,.28)'); lg.addColorStop(0.5, 'rgba(255,246,220,0)');
+    lg.addColorStop(0.55, 'rgba(150,105,50,0)'); lg.addColorStop(1, 'rgba(150,105,50,.22)');
+    x.fillStyle = lg; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 6.283); x.fill();
+    x.lineWidth = 1.2;
+    for (let k = 0; k < 7; k++) {   // ripple band on the shaded slope
+      const yy = ry * 0.1 + k * 5; x.strokeStyle = 'rgba(150,105,50,.18)'; x.beginPath();
+      for (let px = -rx * 0.8; px <= rx * 0.8; px += 6) { const py = yy + Math.sin(px * 0.05 + k) * 1.5; px === -rx * 0.8 ? x.moveTo(px, py) : x.lineTo(px, py); }
       x.stroke();
     }
+    x.restore();
   }
   // grains: darker, lighter, and a few dark specks
-  for (let i = 0; i < 30000; i++) {
+  for (let i = 0; i < 24000; i++) {
     const px = R() * W, py = R() * H, t = R(), s = R() < 0.88 ? 1 : 1.7;
     x.fillStyle = t < 0.45 ? `rgba(140,100,48,${0.1 + R() * 0.18})` : t < 0.88 ? `rgba(255,249,228,${0.14 + R() * 0.26})` : `rgba(95,72,44,${0.14 + R() * 0.2})`;
     x.fillRect(px, py, s, s);
   }
   // pebbles
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 20; i++) {
     const px = R() * W, py = R() * H, r = 1.2 + R() * 2.2, tone = R() < 0.5 ? '#b59a78' : '#9c8a74';
     x.fillStyle = 'rgba(90,60,25,.25)'; x.beginPath(); x.ellipse(px + 0.8, py + 1, r, r * 0.8, 0, 0, 6.283); x.fill();
     x.fillStyle = tone; x.beginPath(); x.ellipse(px, py, r, r * 0.8, R() * 3, 0, 6.283); x.fill();
@@ -2284,7 +2289,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.13 (29 Nov 2026)';
+const GAME_VERSION = '1.14 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
