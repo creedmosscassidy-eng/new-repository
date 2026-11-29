@@ -169,9 +169,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="menuRow">
           <button id="startBtn">Start</button>
           <button id="devBtn" title="One mission per enemy tank, easiest to hardest" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Showcase</button>
-          <button id="mpBtn" title="2–4 player online battles: host a game or join with a room code" style="background:#c0392b;color:#fff;box-shadow:0 5px 0 #7d241a">Multiplayer</button>
-          <button id="lvlBtn" title="Practise any mission on its own, outside the campaign" style="background:#56ae6c;color:#fff;box-shadow:0 5px 0 #367a49">Level Select</button>
-        </div>
+          <button id="mpBtn" title="2–4 player online battles: host a game or join with a room code" style="background:#c0392b;color:#fff;box-shadow:0 5px 0 #7d241a">Multiplayer</button>        </div>
       </div>
       <div class="menuDivider"></div>
       <div class="menuGroup">
@@ -179,6 +177,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="menuRow">
           <button id="labBtn" class="devTool" title="Empty arena with the music debug panel: spawn and destroy tanks to hear the soundtrack change" style="background:#2f86e0;color:#fff;box-shadow:0 5px 0 #1b5a9e">Music Lab</button>
           <button id="tankLabBtn" class="devTool" title="Empty arena with the Tank debug panel open: spawn any tank, watch its AI, tweak its stats. You can't be destroyed." style="background:#56ae6c;color:#fff;box-shadow:0 5px 0 #367a49">Tank Lab</button>
+          <button id="lvlBtn" class="devTool" title="Practise any mission on its own, outside the campaign" style="background:#8d6fd0;color:#fff;box-shadow:0 5px 0 #5f4596">Level Select</button>
         </div>
       </div>
     </div>
@@ -901,7 +900,8 @@ function genLevel(n) {
 
 function makeTank(x, y, cfg, isPlayer, spawn) {
   return { x, y, vx: 0, vy: 0, r: 15, body: isPlayer ? 0 : Math.PI, turret: isPlayer ? 0 : Math.PI, cfg, isPlayer, spawn, alive: true,
-    fireCd: 0.8 + rand() * 1.2, mineCd: 2 + rand() * 3, path: [], thinkT: rand() * 0.5, aimT: rand() * 0.6, aim: null,
+    // enemies wait a random moment before their first shot; the player can fire as soon as the mission starts
+    fireCd: isPlayer ? 0 : 0.8 + rand() * 1.2, mineCd: 2 + rand() * 3, path: [], thinkT: rand() * 0.5, aimT: rand() * 0.6, aim: null,
     idle: Math.PI, idleT: 0, trackAcc: 0, trackPhase: 0, reveal: 0, recoil: 0 };
 }
 
