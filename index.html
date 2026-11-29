@@ -1047,56 +1047,54 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
     x_.strokeStyle = 'rgba(255,255,255,.5)'; x_.lineWidth = 1.2; x_.beginPath(); x_.arc(sx, sy, 4.2, Math.PI * 1.05, Math.PI * 1.6); x_.stroke();
   }
 }
-// ---- breakable block: a bucket-moulded sandcastle tower of packed WET sand ----
+// ---- breakable block: a square-bucket sandcastle keep of packed WET sand ----
 // Deliberately darker and more orange than the dry floor, with a firm outline, so it reads clearly.
 function drawSandTower(x, y, frontVisible, seed) {
-  const R = mulberry32(seed * 13 + 5);
+  const R = mulberry32(seed * 17 + 3);
   const WET = '#cb8c48', WET_DARK = '#9c6430', WET_LIGHT = '#e0aa66', EDGE = 'rgba(85,45,12,.8)';
-  const cx = x + CELL / 2, top = y + CELL / 2, rad = 17.5, ry = rad * 0.9, base = y + CELL + HB - 5;
-  // the round, bucket-moulded side of the tower (a cylinder seen from slightly above)
-  const sg = x_.createLinearGradient(cx - rad, 0, cx + rad, 0);
-  sg.addColorStop(0, WET_DARK); sg.addColorStop(0.35, WET); sg.addColorStop(0.7, WET); sg.addColorStop(1, WET_DARK);
-  x_.fillStyle = sg; x_.beginPath();
-  x_.moveTo(cx - rad, top); x_.lineTo(cx - rad - 1.5, base); x_.ellipse(cx, base, rad + 1.5, 5, 0, Math.PI, 0, true); x_.lineTo(cx + rad, top); x_.closePath(); x_.fill();
-  x_.strokeStyle = EDGE; x_.lineWidth = 1.4; x_.stroke();
-  for (const ringY of [top + 9, top + 17, top + 25].filter(v => v < base - 2)) {   // horizontal bucket rings
-    x_.strokeStyle = 'rgba(255,228,185,.35)'; x_.lineWidth = 1.5; x_.beginPath(); x_.ellipse(cx, ringY, rad - 0.5, 4, 0, 0.15, Math.PI - 0.15); x_.stroke();
-    x_.strokeStyle = 'rgba(80,42,12,.35)'; x_.lineWidth = 1; x_.beginPath(); x_.ellipse(cx, ringY + 1.6, rad - 0.5, 4, 0, 0.15, Math.PI - 0.15); x_.stroke();
-  }
-  // top: a round rim with a hollow middle
-  const tg = x_.createRadialGradient(cx - 6, top - 6, 2, cx, top, rad);
+  const m = 2, L = x + m, Rt = x + CELL - m, T = y + m, B = y + CELL - m, gx = x + CELL / 2, gb = B + HB;
+  // front wall with an arched gate and trowel lines
+  const fg = x_.createLinearGradient(0, B, 0, B + HB);
+  fg.addColorStop(0, WET); fg.addColorStop(1, WET_DARK);
+  x_.fillStyle = fg; x_.fillRect(L, B - 2, Rt - L, HB + 2);
+  x_.strokeStyle = EDGE; x_.lineWidth = 1.4; x_.strokeRect(L, B - 2, Rt - L, HB + 2);
+  x_.fillStyle = '#6e421b'; x_.beginPath();
+  x_.moveTo(gx - 6, gb); x_.lineTo(gx - 6, gb - 10); x_.arc(gx, gb - 10, 6, Math.PI, 0); x_.lineTo(gx + 6, gb); x_.closePath(); x_.fill();
+  x_.strokeStyle = 'rgba(80,42,12,.3)'; x_.lineWidth = 1;
+  for (const yy of [B + 6, B + 13]) { x_.beginPath(); x_.moveTo(L + 1, yy); x_.lineTo(gx - 8, yy); x_.moveTo(gx + 8, yy); x_.lineTo(Rt - 1, yy); x_.stroke(); }
+  // top with a sunken courtyard
+  const tg = x_.createLinearGradient(L, T, Rt, B);
   tg.addColorStop(0, WET_LIGHT); tg.addColorStop(1, WET);
-  x_.fillStyle = tg; x_.beginPath(); x_.ellipse(cx, top, rad, ry, 0, 0, 6.283); x_.fill();
-  x_.strokeStyle = EDGE; x_.lineWidth = 1.6; x_.stroke();
-  const ig = x_.createLinearGradient(0, top - 8, 0, top + 8);
-  ig.addColorStop(0, '#6e421b'); ig.addColorStop(1, '#a8703a');
-  x_.fillStyle = ig; x_.beginPath(); x_.ellipse(cx, top, 9.5, 8.5, 0, 0, 6.283); x_.fill();
-  // ring of battlements around the rim
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * 6.283 + 0.39, mx = cx + Math.cos(a) * (rad - 4), my = top + Math.sin(a) * (ry - 4);
-    x_.fillStyle = 'rgba(70,38,10,.35)'; x_.beginPath(); x_.ellipse(mx + 0.8, my + 1.6, 4.3, 3.9, 0, 0, 6.283); x_.fill();
-    x_.fillStyle = WET_LIGHT; x_.beginPath(); x_.ellipse(mx, my, 4.2, 3.8, 0, 0, 6.283); x_.fill();
-    x_.strokeStyle = EDGE; x_.lineWidth = 0.9; x_.stroke();
-    x_.fillStyle = 'rgba(255,238,200,.6)'; x_.fillRect(mx - 2, my - 2.6, 3, 1.2);
-  }
+  x_.fillStyle = tg; x_.fillRect(L, T, Rt - L, B - T);
+  x_.strokeStyle = EDGE; x_.lineWidth = 1.6; x_.strokeRect(L, T, Rt - L, B - T);
+  x_.fillStyle = '#8a5528'; x_.fillRect(L + 8, T + 8, Rt - L - 16, B - T - 16);
+  x_.fillStyle = 'rgba(60,30,8,.35)'; x_.fillRect(L + 8, T + 8, Rt - L - 16, 3);
+  // battlements along all four walls
+  const merlon = (mx, my) => {
+    x_.fillStyle = 'rgba(70,38,10,.35)'; x_.fillRect(mx + 1, my + 2, 6, 6);
+    x_.fillStyle = WET_LIGHT; x_.fillRect(mx, my, 6, 6);
+    x_.strokeStyle = EDGE; x_.lineWidth = 0.9; x_.strokeRect(mx, my, 6, 6);
+    x_.fillStyle = 'rgba(255,238,200,.6)'; x_.fillRect(mx + 1, my + 1, 4, 1);
+  };
+  for (const p of [0, 1, 2, 3]) { const t = L + 1 + p * 8.6; merlon(t, T + 1); merlon(t, B - 7); }
+  for (const p of [1, 2]) { const t = T + 1 + p * 8.6; merlon(L + 1, t); merlon(Rt - 7, t); }
   // packed-sand grain
   for (let i = 0; i < 30; i++) {
-    const a = R() * 6.283, d = R() * rad;
     x_.fillStyle = R() < 0.5 ? 'rgba(255,232,190,.4)' : 'rgba(80,42,12,.3)';
-    x_.fillRect(cx + Math.cos(a) * d, top + Math.sin(a) * d * 0.9 + (R() < 0.4 ? 14 : 0), 1, 1);
+    x_.fillRect(L + R() * (Rt - L), T + R() * (B - T + HB), 1, 1);
   }
-  // decorations on some towers: a paper flag or a seashell
+  // decorations on some keeps: a paper flag in the courtyard or a seashell on the wall
   const deco = R();
-  if (deco < 0.25) {
-    const fx = cx, fy = top + 2;
+  if (deco < 0.3) {
+    const fx = gx, fy = y + CELL / 2 + 3;
     x_.strokeStyle = '#6b4a2e'; x_.lineWidth = 1.4; x_.beginPath(); x_.moveTo(fx, fy); x_.lineTo(fx, fy - 16); x_.stroke();
     x_.fillStyle = ['#e0574f', '#3d86d1', '#f0b93a', '#56ae6c'][Math.floor(R() * 4)];
     x_.beginPath(); x_.moveTo(fx, fy - 16); x_.lineTo(fx + 9, fy - 13); x_.lineTo(fx, fy - 10); x_.closePath(); x_.fill();
-  } else if (deco < 0.42) {
-    const sx = cx + (R() - 0.5) * 4, sy = top + 1;
-    x_.fillStyle = '#f3d6c8'; x_.beginPath(); x_.moveTo(sx, sy + 3); x_.arc(sx, sy, 5, Math.PI * 1.05, Math.PI * 1.95); x_.closePath(); x_.fill();
+  } else if (deco < 0.45) {
+    const sx = L + 7 + R() * 4, sy = B + 9;
+    x_.fillStyle = '#f3d6c8'; x_.beginPath(); x_.moveTo(sx, sy + 3); x_.arc(sx, sy, 4.5, Math.PI * 1.05, Math.PI * 1.95); x_.closePath(); x_.fill();
     x_.strokeStyle = 'rgba(170,100,80,.7)'; x_.lineWidth = 0.8;
-    for (let k = -2; k <= 2; k++) { x_.beginPath(); x_.moveTo(sx, sy + 3); x_.lineTo(sx + k * 2.2, sy - 4.2); x_.stroke(); }
+    for (let k = -2; k <= 2; k++) { x_.beginPath(); x_.moveTo(sx, sy + 3); x_.lineTo(sx + k * 2, sy - 3.8); x_.stroke(); }
   }
 }
 // ---- wooden sandbox frame: planks with grain, seams and nail heads ----
@@ -2260,7 +2258,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.11 (29 Nov 2026)';
+const GAME_VERSION = '1.12 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
