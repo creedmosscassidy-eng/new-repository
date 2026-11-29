@@ -1438,6 +1438,14 @@ function simulateShot(t, ang, bounces, target) {
     const ny = y + vy; if (bulletSolid(x, ny)) { if (b <= 0) return null; b--; vy = -vy; bounced = true; } else y = ny;
     len += S;
     if (target && Math.hypot(target.x - x, target.y - y) < 17) return { hit: 'player', len };
+    // a mine in the way goes off where the shot meets it: never set one off next to yourself or a teammate
+    // (tanks used to drop a mine mid-fight and shoot straight through it); catching the player in it is fair game
+    for (const m of mines) {
+      if (Math.hypot(m.x - x, m.y - y) > MINE_HIT_R + 4) continue;
+      if (Math.hypot(t.x - m.x, t.y - m.y) < MINE_R + t.r + 8) return { hit: 'self', len };
+      if (tanks.some(o => o.alive && o !== t && !o.isPlayer && isEnemySide(o) === isEnemySide(t) && Math.hypot(o.x - m.x, o.y - m.y) < MINE_R + o.r)) return { hit: 'ally', len };
+      return player.alive && Math.hypot(player.x - m.x, player.y - m.y) < MINE_R ? { hit: 'player', len } : null;
+    }
     for (const o of tanks) {
       if (!o.alive) continue;
       if (o === t) { if (len >= 40 && Math.hypot(o.x - x, o.y - y) < o.r + 4) return { hit: 'self', len }; continue; }
@@ -2308,7 +2316,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.16 (29 Nov 2026)';
+const GAME_VERSION = '1.17 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
