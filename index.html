@@ -987,24 +987,7 @@ function blockColor(c, r, k) { if (k === 9) return RIM; return BLOCK_COLORS[((c 
 function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   // x,y: local top-left of the top face. Front face spans y+CELL..y+CELL+HB
   const g = 1; // gap between toy blocks
-  if (kind === 2) {
-    const h = HB;
-    if (frontVisible) {
-      const fg = x0 => { const gr = x0.createLinearGradient(0, y + CELL, 0, y + CELL + h); gr.addColorStop(0, '#a87842'); gr.addColorStop(1, '#7d5530'); return gr; };
-      x_.fillStyle = fg(x_); x_.fillRect(x + g, y + CELL - 2, CELL - 2 * g, h + 2);
-      x_.fillStyle = 'rgba(0,0,0,.12)'; x_.fillRect(x + g, y + CELL + h * 0.45, CELL - 2 * g, 2);
-      x_.fillStyle = '#e7d3a6'; x_.fillRect(x + CELL / 2 - 5, y + CELL, 10, h);
-    }
-    const tg = x_.createLinearGradient(x, y, x + CELL, y + CELL); tg.addColorStop(0, '#dcae72'); tg.addColorStop(1, '#bf8a4f');
-    x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 3); x_.fill();
-    x_.strokeStyle = 'rgba(90,55,20,.45)'; x_.lineWidth = 1;
-    x_.beginPath(); x_.moveTo(x + g + 2, y + CELL / 2); x_.lineTo(x + CELL - g - 2, y + CELL / 2); x_.stroke();
-    x_.fillStyle = 'rgba(240,225,190,.9)'; x_.fillRect(x + CELL / 2 - 5, y + g, 10, CELL - 2 * g);
-    x_.fillStyle = 'rgba(255,255,255,.35)'; x_.fillRect(x + CELL / 2 - 5, y + g, 3, CELL - 2 * g);
-    x_.fillStyle = 'rgba(255,255,255,.25)'; x_.fillRect(x + g, y + g, CELL - 2 * g, 2);
-    x_.strokeStyle = '#8a5d30'; x_.lineWidth = 2; rr(x_, x + g + 1, y + g + 1, CELL - 2 * g - 2, CELL - 2 * g - 2, 3); x_.stroke();
-    return;
-  }
+  if (kind === 2) { drawSandTower(x, y, frontVisible, seed); return; }
   if (kind === 9) { drawFramePlank(x, y, frontVisible, horiz, seed); return; }
   // ---- toy building brick: glossy plastic, 2x2 studs on top ----
   if (frontVisible) {
@@ -1025,6 +1008,58 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
     const sg = x_.createRadialGradient(sx - 2, sy - 2.2, 0.5, sx, sy, 6.4); sg.addColorStop(0, shade(color, 0.45)); sg.addColorStop(1, shade(color, 0.02));
     x_.fillStyle = sg; x_.beginPath(); x_.arc(sx, sy, 6, 0, 6.283); x_.fill();                                              // stud top
     x_.strokeStyle = 'rgba(255,255,255,.5)'; x_.lineWidth = 1.2; x_.beginPath(); x_.arc(sx, sy, 4.2, Math.PI * 1.05, Math.PI * 1.6); x_.stroke();
+  }
+}
+// ---- breakable block: a bucket-moulded sandcastle tower of packed WET sand ----
+// Deliberately darker and more orange than the dry floor, with a firm outline, so it reads clearly.
+function drawSandTower(x, y, frontVisible, seed) {
+  const R = mulberry32(seed * 13 + 5);
+  const WET = '#cb8c48', WET_DARK = '#9c6430', WET_LIGHT = '#e0aa66', EDGE = 'rgba(85,45,12,.8)';
+  const cx = x + CELL / 2, top = y + CELL / 2, rad = 17.5, ry = rad * 0.9, base = y + CELL + HB - 5;
+  // the round, bucket-moulded side of the tower (a cylinder seen from slightly above)
+  const sg = x_.createLinearGradient(cx - rad, 0, cx + rad, 0);
+  sg.addColorStop(0, WET_DARK); sg.addColorStop(0.35, WET); sg.addColorStop(0.7, WET); sg.addColorStop(1, WET_DARK);
+  x_.fillStyle = sg; x_.beginPath();
+  x_.moveTo(cx - rad, top); x_.lineTo(cx - rad - 1.5, base); x_.ellipse(cx, base, rad + 1.5, 5, 0, Math.PI, 0, true); x_.lineTo(cx + rad, top); x_.closePath(); x_.fill();
+  x_.strokeStyle = EDGE; x_.lineWidth = 1.4; x_.stroke();
+  for (const ringY of [top + 9, top + 17, top + 25].filter(v => v < base - 2)) {   // horizontal bucket rings
+    x_.strokeStyle = 'rgba(255,228,185,.35)'; x_.lineWidth = 1.5; x_.beginPath(); x_.ellipse(cx, ringY, rad - 0.5, 4, 0, 0.15, Math.PI - 0.15); x_.stroke();
+    x_.strokeStyle = 'rgba(80,42,12,.35)'; x_.lineWidth = 1; x_.beginPath(); x_.ellipse(cx, ringY + 1.6, rad - 0.5, 4, 0, 0.15, Math.PI - 0.15); x_.stroke();
+  }
+  // top: a round rim with a hollow middle
+  const tg = x_.createRadialGradient(cx - 6, top - 6, 2, cx, top, rad);
+  tg.addColorStop(0, WET_LIGHT); tg.addColorStop(1, WET);
+  x_.fillStyle = tg; x_.beginPath(); x_.ellipse(cx, top, rad, ry, 0, 0, 6.283); x_.fill();
+  x_.strokeStyle = EDGE; x_.lineWidth = 1.6; x_.stroke();
+  const ig = x_.createLinearGradient(0, top - 8, 0, top + 8);
+  ig.addColorStop(0, '#6e421b'); ig.addColorStop(1, '#a8703a');
+  x_.fillStyle = ig; x_.beginPath(); x_.ellipse(cx, top, 9.5, 8.5, 0, 0, 6.283); x_.fill();
+  // ring of battlements around the rim
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.283 + 0.39, mx = cx + Math.cos(a) * (rad - 4), my = top + Math.sin(a) * (ry - 4);
+    x_.fillStyle = 'rgba(70,38,10,.35)'; x_.beginPath(); x_.ellipse(mx + 0.8, my + 1.6, 4.3, 3.9, 0, 0, 6.283); x_.fill();
+    x_.fillStyle = WET_LIGHT; x_.beginPath(); x_.ellipse(mx, my, 4.2, 3.8, 0, 0, 6.283); x_.fill();
+    x_.strokeStyle = EDGE; x_.lineWidth = 0.9; x_.stroke();
+    x_.fillStyle = 'rgba(255,238,200,.6)'; x_.fillRect(mx - 2, my - 2.6, 3, 1.2);
+  }
+  // packed-sand grain
+  for (let i = 0; i < 30; i++) {
+    const a = R() * 6.283, d = R() * rad;
+    x_.fillStyle = R() < 0.5 ? 'rgba(255,232,190,.4)' : 'rgba(80,42,12,.3)';
+    x_.fillRect(cx + Math.cos(a) * d, top + Math.sin(a) * d * 0.9 + (R() < 0.4 ? 14 : 0), 1, 1);
+  }
+  // decorations on some towers: a paper flag or a seashell
+  const deco = R();
+  if (deco < 0.25) {
+    const fx = cx, fy = top + 2;
+    x_.strokeStyle = '#6b4a2e'; x_.lineWidth = 1.4; x_.beginPath(); x_.moveTo(fx, fy); x_.lineTo(fx, fy - 16); x_.stroke();
+    x_.fillStyle = ['#e0574f', '#3d86d1', '#f0b93a', '#56ae6c'][Math.floor(R() * 4)];
+    x_.beginPath(); x_.moveTo(fx, fy - 16); x_.lineTo(fx + 9, fy - 13); x_.lineTo(fx, fy - 10); x_.closePath(); x_.fill();
+  } else if (deco < 0.42) {
+    const sx = cx + (R() - 0.5) * 4, sy = top + 1;
+    x_.fillStyle = '#f3d6c8'; x_.beginPath(); x_.moveTo(sx, sy + 3); x_.arc(sx, sy, 5, Math.PI * 1.05, Math.PI * 1.95); x_.closePath(); x_.fill();
+    x_.strokeStyle = 'rgba(170,100,80,.7)'; x_.lineWidth = 0.8;
+    for (let k = -2; k <= 2; k++) { x_.beginPath(); x_.moveTo(sx, sy + 3); x_.lineTo(sx + k * 2.2, sy - 4.2); x_.stroke(); }
   }
 }
 // ---- wooden sandbox frame: planks with grain, seams and nail heads ----
@@ -1192,7 +1227,9 @@ function mineBlastFx(x, y) {
   scorch(x, y, MINE_R * 0.75); boom(0.4, 0.9);
 }
 function crateDebrisFx(cx, cy) {
-  for (let i = 0; i < 10; i++) { const a = rand() * 6.283, s = 60 + rand() * 100; parts.push({ x: cx, y: cy, z: 16, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: 100 + rand() * 140, grav: true, life: 1, max: 1, color: rand() < 0.5 ? '#c9935a' : '#e7d3a6', size: 4 + rand() * 3, chip: true, rot: rand() * 6 }); }
+  // a sandcastle tower bursting: clumps of wet sand and a puff of dry sand dust
+  for (let i = 0; i < 12; i++) { const a = rand() * 6.283, s = 50 + rand() * 100; parts.push({ x: cx, y: cy, z: 16, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: 90 + rand() * 140, grav: true, life: 1, max: 1, color: rand() < 0.5 ? '#b9814a' : '#d29a5c', size: 3 + rand() * 4, chip: true, rot: rand() * 6 }); }
+  puff(cx, cy, 10, '#e6c890', 70, 0.9, 6, { z: 14, grow: 12, vz: 20 });
 }
 function explode(x, y, owner) {
   mineBlastFx(x, y);
