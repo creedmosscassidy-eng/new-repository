@@ -16,4 +16,4 @@ new_sqlite_classes = ["Room"]
 # Comma-separated list of web origins allowed to connect, e.g.
 # "https://yourname.github.io,https://ricochet.example.com,null"
 # ("null" = the game opened as a local file). Empty = allow any origin.
-ALLOWED_ORIGINS = ""
+ALLOWED_ORIGINS = "https://creedmosscassidy-eng.github.io,null,http://localhost:8765,http://127.0.0.1:8765"

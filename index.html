@@ -1910,7 +1910,7 @@ const PEER_PREFIX = 'ricochet-brigade-v1-';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // Relay server (see relay/README.md). After `npx wrangler deploy`, paste its address here with wss://.
 // For testing, add ?relay=ws://localhost:8787 to the page address to override it.
-const RELAY_URL_DEFAULT = '';
+const RELAY_URL_DEFAULT = 'wss://ricochet-relay.metank.workers.dev';
 const RELAY_URL = (() => {
   let u = ''; try { u = new URLSearchParams(location.search).get('relay') || ''; } catch (e) {}
   u = (u || RELAY_URL_DEFAULT).trim().replace(/^http(s?):\/\//i, 'ws$1://').replace(/\/+$/, '');
