@@ -18,7 +18,11 @@ within about 10 minutes.
 ## Rules
 
 - **Never push to `main`.** Work on a branch (`git checkout -b short-description`), push it, and open a pull
-  request. The repo owner reviews and merges.
+  request.
+- **Contributors may merge their own pull requests**; there's no need to wait for the owner. Merge only when the
+  person you're working with asks, and only after the branch has the latest `main` merged in with conflicts
+  resolved, `GAME_VERSION` is bumped, and the checks under "Testing a change" pass. Merged changes go live within
+  about 10 minutes, so say what you tested in the pull request before merging.
 - **Keep pull requests small and focused.** Everything is in one file, so big or long-lived branches cause
   merge conflicts. Before opening a PR, merge the latest `main` into the branch and resolve any conflicts.
 - **Bump `GAME_VERSION`** (near `MP_VERSION` in `index.html`) in every change that will be merged, e.g.
