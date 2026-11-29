@@ -1,0 +1,95 @@
+# Ricochet Brigade
+
+A toy-tank battle game that runs in the browser. Bounce shots off walls, drop mines, and clear missions
+against nine enemy tank types, or battle 2–4 friends online.
+
+## Play
+
+Open `index.html` in Chrome, Edge or Firefox. That's the whole game: one file, no install.
+
+| Control | Action |
+|---|---|
+| W A S D / arrow keys | Drive |
+| Mouse | Aim |
+| Click | Fire (5 shots out at once, 1 bounce each) |
+| Space / right-click | Drop a mine (2 at once) |
+| P / Esc | Pause |
+| M | Mute |
+
+**Title screen**
+- **Start**: the campaign. New enemy types join at missions 2, 5, 8, 10, 12, 15, 20 and 25; missions 11+ are generated.
+- **Showcase**: one mission per enemy tank, easiest to hardest.
+- **Multiplayer**: host a game and share the 4-letter code, or join one. Last tank standing, best of 3/5/7.
+- **Dev tools**: Music Lab and Tank Lab, empty arenas with debug panels (F2 music, F3 tanks, F4 network).
+
+## How multiplayer connects
+
+The host's browser runs the match. Other players send their controls and receive updates, through
+(in order of preference):
+
+1. **Same browser**: other windows of the same browser on the same computer (for testing).
+2. **Relay server** (`relay/`): a small Cloudflare Worker that forwards messages over a normal web
+   connection, so it works through firewalls and home routers. Set its address in `RELAY_URL_DEFAULT`
+   in `index.html`.
+3. **Direct peer-to-peer** (PeerJS): a fallback that works on many, but not all, networks.
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The game. Everything (code, art, music) is in this one file. **This is the file to edit.** |
+| `relay/` | The multiplayer relay server (Cloudflare Worker + Durable Objects). See `relay/README.md`. |
+| `artifact.html`, `build-artifact.ps1` | An experimental copy for publishing on claude.ai. Not used by the website. |
+
+## Run it locally
+
+The game alone: open `index.html`, or serve the folder (some browsers restrict files opened directly):
+
+```
+npx serve .          # or: python -m http.server 8765
+```
+
+With the relay, for testing multiplayer:
+
+```
+cd relay
+npm install
+npx wrangler dev     # relay on http://localhost:8787
+```
+
+Then open the game at `http://localhost:8765/?relay=ws://localhost:8787` in two windows. Host in one,
+join with the code in the other. Add `&online=1` on the joining window to skip the same-browser
+shortcut and force the relay path.
+
+Useful address options:
+
+| Option | Effect |
+|---|---|
+| `?relay=ws://localhost:8787` | Use this relay instead of `RELAY_URL_DEFAULT` |
+| `?online=1` | When joining, skip the same-browser connection |
+
+## Deploy
+
+**The site** (static, just `index.html`):
+- **GitHub Pages**: repo Settings → Pages → Deploy from a branch → `main`, folder `/ (root)`.
+  The game is then at `https://<user>.github.io/<repo>/`.
+- **Cloudflare Pages**: Workers & Pages → Create → Pages → connect the GitHub repo. No build command,
+  output directory `/`.
+
+**The relay**: see `relay/README.md` (`npx wrangler login`, then `npx wrangler deploy`), then put its
+`wss://` address in `RELAY_URL_DEFAULT` in `index.html`, commit, and push.
+
+## Contributing
+
+1. Get access to the GitHub repo (the owner adds you under Settings → Collaborators), then clone it.
+2. Make a branch: `git checkout -b my-change`.
+3. Edit `index.html` (or files in `relay/`), and test locally as above. Check single-player still works
+   and, for multiplayer changes, a host + client match through the relay.
+4. Commit, push the branch, and open a pull request.
+
+Code layout inside `index.html`: the music engine is the first `<script>`; the game script follows, in
+sections marked with `// ----------` comments (tank roster, missions, combat, enemy AI, input, game flow,
+rendering, multiplayer). Enemy behaviour is driven by the `TYPES` table, so most balance changes are
+just numbers there (or tune them live in Tank Lab).
+
+If multiplayer messages change in a way older copies can't understand, bump `MP_VERSION`.

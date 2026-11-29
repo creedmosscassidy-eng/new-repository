@@ -1,0 +1,19 @@
+name = "ricochet-relay"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+
+# One Durable Object per 4-letter room code
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# SQLite-backed Durable Objects work on the Workers free plan
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[vars]
+# Comma-separated list of web origins allowed to connect, e.g.
+# "https://yourname.github.io,https://ricochet.example.com,null"
+# ("null" = the game opened as a local file). Empty = allow any origin.
+ALLOWED_ORIGINS = ""
