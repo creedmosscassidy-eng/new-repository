@@ -1,4 +1,4 @@
-# Ricochet Brigade relay
+# Me Tanks relay
 
 A small WebSocket relay that passes multiplayer messages between players, so games connect through any
 firewall or router. The host's browser still runs the match; the relay only forwards messages.

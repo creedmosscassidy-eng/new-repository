@@ -1,4 +1,4 @@
-# Ricochet Brigade
+# Me Tanks
 
 A toy-tank battle game that runs in the browser. Bounce shots off walls, drop mines, and clear missions
 against nine enemy tank types, or battle 2–4 friends online.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ricochet Brigade</title>
+<title>Me Tanks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -141,7 +141,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="wrap">
   <canvas id="game"></canvas>
   <div id="title" class="overlay"><div class="card">
-    <h1>RICOCHET <span>BRIGADE</span></h1>
+    <h1>ME <span>TANKS</span></h1>
     <p>Clear each mission by knocking out every enemy toy tank. Shots bounce off blocks, mines blast through them, and one hit ends any tank &mdash; including yours.</p>
     <div class="keys">
       <kbd>W A S D / Arrows</kbd><span>Drive</span>
@@ -222,8 +222,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="lbCount" style="font-weight:700"></div>
     <ul id="lbPlayers"></ul>
     <label class="field">Your name <input id="lbName" maxlength="14" autocomplete="off"></label>
+    <div id="lbModeInfo" style="font-weight:600;color:#6b5440"></div>
     <div id="lbHostCtl" class="field">
-      <label class="field">Rounds <select id="lbBestOf"><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option></select></label>
+      <label class="field">Mode <select id="lbMode"><option value="lts">Battle (last tank standing)</option><option value="coop">Co-op campaign</option></select></label>
+      <label class="field" id="lbBestOfWrap">Rounds <select id="lbBestOf"><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option></select></label>
       <button id="lbBot" class="ghostBtn" style="font-size:14px;padding:6px 12px" title="Adds a simple computer player for testing">+ Test bot</button>
     </div>
     <div class="menuRow">
@@ -281,7 +283,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <script>
 /* ===== Adaptive soundtrack (formerly music.js) ===== */
 // =============================================================================
-// Ricochet Brigade - adaptive layered soundtrack ("the living orchestra")
+// Me Tanks - adaptive layered soundtrack ("the living orchestra")
 //
 // Architecture (each piece is independent and replaceable):
 //   1. MUSIC config  - tempo, key, chord loop, and one entry per instrument layer.
@@ -672,6 +674,10 @@ const FONT = 'Fredoka, "Trebuchet MS", system-ui, sans-serif';
 
 // ---------- Tank roster (original designs) ----------
 const PLAYER = { name: 'You', color: '#2f86e0', speed: 115, turnRate: 9, bulletSpeed: 210, bounces: 1, maxBullets: 5, mines: 2 };
+// Global pace: applies to every tank and every shot (yours and enemies'), in every mode.
+// 1 = original speed. Lower = easier to follow on busy later missions.
+const TANK_SPEED_SCALE = 0.9, SHOT_SPEED_SCALE = 0.87;
+const shotSpeed = c => c.bulletSpeed * SHOT_SPEED_SCALE;
 // Every enemy runs the same AI (updateEnemy); only this data differs. Edit numbers here (or live in the
 // Tank debug panel) without touching the AI code.
 //   Movement  speed (px/s, 0 = stationary), move: patrol | defensive | keepaway | wander | aggressive | hunter,
@@ -695,7 +701,7 @@ const TYPES = {
   3: { name: 'Lancer',  archetype: 'Rocket tank',           unlock: 5,  color: '#d64fb0', score: 250,
        speed: 40,  move: 'keepaway', rethink: 2.5,
        weapon: 'rocket', bulletSpeed: 380, bounces: 0, maxBullets: 1, fireRate: 1.9,
-       turret: 2.6, aim: 0.3, rays: 0, spread: 0.02, lead: true, dodge: true },
+       turret: 2.6, aim: 0.3, rays: 0, spread: 0.02, lead: false, dodge: true },   // aims where you ARE (fast rockets + prediction was too hard this early)
   4: { name: 'Sapper',  archetype: 'Mine layer',            unlock: 8,  color: '#8cc43c', score: 200,
        speed: 135, move: 'wander', rethink: 1.4,
        weapon: 'bullet', bulletSpeed: 165, bounces: 1, maxBullets: 1, fireRate: 3.2,
@@ -1018,12 +1024,14 @@ const ownBullets = t => bullets.reduce((n, b) => n + (b.owner === t && !b.dead ?
 const ownMines = t => mines.reduce((n, m) => n + (m.owner === t && !m.dead ? 1 : 0), 0);
 
 let entitySeq = 0;      // ids for bullets/mines (used by multiplayer sync)
+const friendlyStats = { straight: 0, ricochet: 0, mine: 0 };   // enemy-on-enemy kills, for tuning (see __rb.friendlyStats)
+const isEnemySide = t => !!t && !t.isPlayer && !t.human;
 let gridVersion = 0;    // bumps whenever a crate is destroyed
 function fire(t) {
   const c = t.cfg, a = t.turret, mx = t.x + Math.cos(a) * (t.r + 11), my = t.y + Math.sin(a) * (t.r + 11);
   t.reveal = 1; t.recoil = 1;
   if (bulletSolid(mx, my)) { puff(mx, my, 6, '#e8e0d0', 40, 0.3, 4, { z: 14, grow: 6 }); beep(140, 0.08, 'triangle', 0.04); return; }
-  bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * c.bulletSpeed, vy: Math.sin(a) * c.bulletSpeed, bounces: c.bounces, owner: t, rocket: !!c.rocket, age: 0, dead: false });
+  bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * shotSpeed(c), vy: Math.sin(a) * shotSpeed(c), bounces: c.bounces, owner: t, rocket: !!c.rocket, age: 0, dead: false });
   puff(mx, my, 5, '#fff0b0', 80, 0.15, 3, { z: 15, glow: true });
   puff(mx, my, 4, '#f4efe6', 25, 0.45, 4, { z: 15, grow: 10 });
   if (c.rocket) beep(900, 0.18, 'sawtooth', 0.035, 200); else beep(t.isPlayer ? 520 : 380, 0.07, 'square', 0.035, 180);
@@ -1083,7 +1091,10 @@ function crateDebrisFx(cx, cy) {
 }
 function explode(x, y, owner) {
   mineBlastFx(x, y);
-  for (const t of tanks) if (t.alive && Math.hypot(t.x - x, t.y - y) < MINE_R + t.r * 0.4) killTank(t, owner);
+  for (const t of tanks) if (t.alive && Math.hypot(t.x - x, t.y - y) < MINE_R + t.r * 0.4) {
+    if (!t.isPlayer && !t.human && owner && !owner.isPlayer && !owner.human) friendlyStats.mine++;
+    killTank(t, owner);
+  }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === 2) {
     const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
     if (Math.hypot(cx - x, cy - y) < MINE_R + 12) { grid[r][c] = 0; wallsDirty = true; gridVersion++; crateDebrisFx(cx, cy); }
@@ -1110,7 +1121,11 @@ function updateBullets(dt) {
       const ny = b.y + (b.vy > 0 ? sy : -sy);
       if (bulletSolid(b.x, ny)) { b.vy = -b.vy; bounce(b); } else b.y = ny;
       if (b.dead) break;
-      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3) { b.dead = true; killTank(t, b.owner); break; }
+      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3) {
+        b.dead = true;
+        if (!t.isPlayer && !t.human && b.owner && !b.owner.isPlayer && !b.owner.human) friendlyStats[b.bounces < b.owner.cfg.bounces ? 'ricochet' : 'straight']++;
+        killTank(t, b.owner); break;
+      }
       if (b.dead) break;
       for (const m of mines) if (!m.dead && Math.hypot(m.x - b.x, m.y - b.y) < 11) { b.dead = true; m.fuse = Math.min(m.fuse, m.age); break; }
     }
@@ -1129,7 +1144,9 @@ function updateMines(dt) {
   for (const m of mines) {
     if (m.dead) continue;
     m.age += dt;
-    if (m.age > 0.8) for (const t of tanks) if (t.alive && t !== m.owner && Math.hypot(t.x - m.x, t.y - m.y) < 36) { if (m.fuse > m.age + 0.3) { m.fuse = m.age + 0.3; beep(1200, 0.08, 'square', 0.03); } }
+    // proximity trigger: any tank but the owner, except that enemy tanks don't set off enemy mines
+    // (an enemy mine still goes off when its fuse runs out, which can catch a careless ally)
+    if (m.age > 0.8) for (const t of tanks) if (t.alive && t !== m.owner && !(isEnemySide(t) && isEnemySide(m.owner)) && Math.hypot(t.x - m.x, t.y - m.y) < 36) { if (m.fuse > m.age + 0.3) { m.fuse = m.age + 0.3; beep(1200, 0.08, 'square', 0.03); } }
     if (m.age >= m.fuse) { m.dead = true; explode(m.x, m.y, m.owner); }
   }
   mines = mines.filter(m => !m.dead);
@@ -1150,7 +1167,7 @@ function collideGrid(t) {
 }
 
 function drive(t, dx, dy, dt) {
-  const sp = t.cfg.speed; let rev = false;
+  const sp = t.cfg.speed * TANK_SPEED_SCALE; let rev = false;
   if (sp > 0 && (dx || dy)) {
     const want = Math.atan2(dy, dx);
     let diff = angDiff(want, t.body);
@@ -1190,19 +1207,28 @@ function separateTanks() {
 }
 
 // ---------- Enemy AI ----------
+// How enemies treat their allies when planning a shot:
+//  - before the shot's first bounce they keep a margin around allies, allowing for where a moving ally is heading
+//  - after a ricochet they do NOT look for allies, so bank shots can still hit a teammate by accident
+//  - they never take a shot that would come back into themselves
+const ALLY_MARGIN = 12;          // extra px of clearance around allies on the first straight leg
+const CARELESS_CHANCE = 0.08;    // share of shots that skip the ally check entirely (a little friendly fire)
+// Returns {hit: 'player' | 'ally' | 'self', len} for the first thing the shot would reach, or null.
 function simulateShot(t, ang, bounces, target) {
-  let x = t.x, y = t.y; const S = 6; let vx = Math.cos(ang) * S, vy = Math.sin(ang) * S, b = bounces, len = 0;
+  let x = t.x, y = t.y; const S = 6; let vx = Math.cos(ang) * S, vy = Math.sin(ang) * S, b = bounces, len = 0, bounced = false;
+  const spd = t.cfg && t.cfg.bulletSpeed ? shotSpeed(t.cfg) : 200;
   for (let i = 0; i < 380; i++) {
-    const nx = x + vx; if (bulletSolid(nx, y)) { if (b <= 0) return null; b--; vx = -vx; } else x = nx;
-    const ny = y + vy; if (bulletSolid(x, ny)) { if (b <= 0) return null; b--; vy = -vy; } else y = ny;
+    const nx = x + vx; if (bulletSolid(nx, y)) { if (b <= 0) return null; b--; vx = -vx; bounced = true; } else x = nx;
+    const ny = y + vy; if (bulletSolid(x, ny)) { if (b <= 0) return null; b--; vy = -vy; bounced = true; } else y = ny;
     len += S;
     if (target && Math.hypot(target.x - x, target.y - y) < 17) return { hit: 'player', len };
     for (const o of tanks) {
       if (!o.alive) continue;
-      if (Math.hypot(o.x - x, o.y - y) < o.r + 4) {
-        if (o === t && len < 40) continue;
-        return { hit: o.isPlayer ? 'player' : 'ally', len };
-      }
+      if (o === t) { if (len >= 40 && Math.hypot(o.x - x, o.y - y) < o.r + 4) return { hit: 'self', len }; continue; }
+      if (o.isPlayer) { if (Math.hypot(o.x - x, o.y - y) < o.r + 4) return { hit: 'player', len }; continue; }
+      if (bounced) continue;                                   // allies are only checked before the first ricochet
+      const tt = len / spd, ax = o.x + (o.vx || 0) * tt, ay = o.y + (o.vy || 0) * tt;
+      if (Math.hypot(ax - x, ay - y) < o.r + 4 + ALLY_MARGIN) return { hit: 'ally', len };
     }
   }
   return null;
@@ -1215,7 +1241,7 @@ function findShot(t) {
   const c = t.cfg;
   if (c.aimChance !== undefined && rand() > c.aimChance) { t.aimMode = 'distracted'; t.aimPoint = null; return null; }
   let tx = player.x, ty = player.y;
-  if (c.lead) { const tt = Math.hypot(tx - t.x, ty - t.y) / c.bulletSpeed; tx = clamp(tx + player.vx * tt, 0, W); ty = clamp(ty + player.vy * tt, 0, H); }
+  if (c.lead) { const tt = Math.hypot(tx - t.x, ty - t.y) / shotSpeed(c); tx = clamp(tx + player.vx * tt, 0, W); ty = clamp(ty + player.vy * tt, 0, H); }
   t.aimPoint = { x: tx, y: ty };
   const a0 = Math.atan2(ty - t.y, tx - t.x);
   const s0 = simulateShot(t, a0, 0, c.lead ? { x: tx, y: ty } : null);
@@ -1223,7 +1249,7 @@ function findShot(t) {
   if (c.bounces > 0 && c.rays > 0) {
     // predictive tanks aim bank shots at where you will be when the (longer) ricochet path arrives
     let pt = null;
-    if (c.lead) { const tt = Math.hypot(player.x - t.x, player.y - t.y) * 1.6 / c.bulletSpeed; pt = { x: clamp(player.x + player.vx * tt, 0, W), y: clamp(player.y + player.vy * tt, 0, H) }; }
+    if (c.lead) { const tt = Math.hypot(player.x - t.x, player.y - t.y) * 1.6 / shotSpeed(c); pt = { x: clamp(player.x + player.vx * tt, 0, W), y: clamp(player.y + player.vy * tt, 0, H) }; }
     let bestA = null, bestL = 1e9; const off = rand() * Math.PI * 2;
     for (let k = 0; k < c.rays; k++) {
       const a = off + k * Math.PI * 2 / c.rays, s = simulateShot(t, a, c.bounces, pt);
@@ -1237,7 +1263,7 @@ function findShot(t) {
 
 // Keeper: aim to meet an incoming player bullet head-on
 function findIntercept(t) {
-  const s = t.cfg.bulletSpeed; let best = null, bestT = 1e9;
+  const s = shotSpeed(t.cfg); let best = null, bestT = 1e9;
   for (const b of bullets) {
     if (!b.owner.isPlayer || b.age < 0.15) continue;          // short reaction delay
     const dx = t.x - b.x, dy = t.y - b.y, v2 = b.vx * b.vx + b.vy * b.vy;
@@ -1411,7 +1437,8 @@ function updateEnemy(t, dt) {
     if (t.mineCd <= 0) {
       t.mineCd = 0.6;                       // conditions not right: check again shortly
       const pd = dist(t, player);
-      const can = ownMines(t) < c.mines && pd > 85 && !mines.some(m => dist(m, t) < 100) && !inMineDanger(t);
+      const allyNear = tanks.some(o => o !== t && o.alive && isEnemySide(o) && dist(o, t) < MINE_R + 30);   // don't mine next to a teammate
+      const can = ownMines(t) < c.mines && pd > 85 && !allyNear && !mines.some(m => dist(m, t) < 100) && !inMineDanger(t);
       const want = c.mineStyle === 'strategic' ? (isChokepoint(t) || pd < 260 || rand() < 0.12)   // block routes / zone the player
                  : c.mineStyle === 'pressure'  ? pd < 230                                          // drop them on the chase
                  : rand() < 0.35;
@@ -1433,7 +1460,8 @@ function updateEnemy(t, dt) {
   const ready = intercepting ? t.interceptCd <= 0 : t.fireCd <= 0;
   if (t.aim !== null && Math.abs(angDiff(want, t.turret)) < (intercepting ? 0.08 : 0.05) && ready && ownBullets(t) < c.maxBullets && player.alive) {
     const s = simulateShot(t, t.turret, c.bounces, null);
-    if (!s || s.hit !== 'ally') {
+    const blocked = s && (s.hit === 'self' || (s.hit === 'ally' && rand() >= CARELESS_CHANCE));
+    if (!blocked) {
       fire(t);
       if (intercepting) { t.interceptCd = 0.9; t.fireCd = Math.max(t.fireCd, 0.6); }
       else { t.fireCd = c.fireRate * (0.7 + rand() * 0.6); if (c.burst && c.maxBullets > 1 && rand() < c.burst) t.fireCd *= 0.3; }
@@ -1695,7 +1723,7 @@ function drawTank(t) {
   // Phantom: completely invisible until it fires or lays a mine, then fades back out
   // Phantom: visible during the mission intro, invisible once play starts. Only its tracks, shots and mines show.
   // (Frozen in the lab, or with "Show stealth tanks" on in Tank debug, it is drawn see-through.)
-  if (c.stealth && state === 'play') { if (freezeAI || showStealth) alpha = 0.35; else return; }
+  if (c.stealth && (state === 'play' || (mp.active && mp.phase === 'fight'))) { if (freezeAI || showStealth) alpha = 0.35; else return; }
   ctx.save(); ctx.globalAlpha = alpha;
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
@@ -1902,7 +1930,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 1, MP_MAX = 4;
+const MP_VERSION = 2, MP_MAX = 4;
+// Co-op campaign: the team shares redos instead of spare tanks
+const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
 const MP_COLORS = ['#2f86e0', '#d9433b', '#3fae4f', '#f2c230'];
 const MP_COLOR_NAMES = ['Blue', 'Red', 'Green', 'Yellow'];
 const MP_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';           // no I, L, O: easy to read aloud
@@ -2174,6 +2204,7 @@ function mpResetWorld() {
 // ---------------------------------------------------------------- enter / exit multiplayer
 function mpEnter(role) {
   Object.assign(mp, { active: true, role, phase: 'lobby', phaseT: 0, players: new Map(), localPid: 0, nextPid: 1, round: 0, feed: [], feedSeq: 0, lastFeedSeen: 0,
+    mode: 'lts', mission: 1, redos: COOP_START_REDOS, coopScore: 0, coopResult: '', coopSpawn: null, coopDeaths: 0, coopNextFresh: true,
     roundWinner: 0, matchWinner: 0, pendingEnd: -1, tick: 0, fireCount: 0, mineCount: 0, rtt: 0, corr: null, lobby: null, exiting: false, endShown: false, reconnecting: 0 });
   mp.lastMsgAt = mpNow();
   state = 'mp'; gameStarted = false; paused = false; TankMusic.stop(0.4);
@@ -2309,8 +2340,8 @@ async function roomHostOpen(code) {
 function roomHostOut(o, peer) {
   const h = mp.roomHost; if (!h || !o) return; const st = h.state;
   switch (o.t) {
-    case 'lobby': st.lobby = { code: o.code, bo: o.bo, phase: o.phase, players: o.players }; if (o.phase === 'lobby') { st.rd = null; st.s = null; st.end = null; } break;
-    case 'rd': st.rd = { rd: o.rd, g: o.g, gv: o.gv, sp: o.sp, bo: o.bo, wins: o.wins }; st.end = null; break;
+    case 'lobby': st.lobby = { code: o.code, bo: o.bo, md: o.md, phase: o.phase, players: o.players }; if (o.phase === 'lobby') { st.rd = null; st.s = null; st.end = null; } break;
+    case 'rd': st.rd = { rd: o.rd, md: o.md, mi: o.mi, rx: o.rx, en: o.en, g: o.g, gv: o.gv, sp: o.sp, bo: o.bo, wins: o.wins }; st.end = null; break;
     case 's': { const s = { ...o }; if (s.g) { st.rd = { ...(st.rd || {}), g: s.g, gv: s.gv }; delete s.g; } s.fe = (s.fe || []).slice(-4); st.s = s; break; }
     case 'end': st.end = { w: o.w, sc: o.sc }; break;
     case 'welcome': if (peer) st.wel[peer] = o.pid; break;
@@ -2463,7 +2494,7 @@ function mpDropPlayer(pid, why) {
   mpBroadcastLobby(); mpRenderLobby();
 }
 function mpLobbyPayload() {
-  return { t: 'lobby', code: mp.code, bo: mp.bestOf, phase: mp.phase, transport: mp.transport,
+  return { t: 'lobby', code: mp.code, bo: mp.bestOf, md: mp.mode, phase: mp.phase, transport: mp.transport,
     players: [...mp.players.values()].sort((a, b) => a.slot - b.slot).map(p => ({ pid: p.pid, name: p.name, slot: p.slot, host: !!p.local, bot: p.bot, ping: p.ping, wins: p.wins })) };
 }
 function mpBroadcastLobby() { if (mp.role !== 'host') return; const l = mpLobbyPayload(); mpBroadcast(l); if (mp.roomHost) roomHostOut(l); }
@@ -2472,13 +2503,72 @@ function mpAddBot() {
   const n = [...mp.players.values()].filter(p => p.bot).length + 1;
   mpAddPlayer({ name: 'Test bot ' + n, bot: true }); mpBroadcastLobby(); mpRenderLobby();
 }
+const mpMinPlayers = () => mp.mode === 'coop' ? 1 : 2;
 function mpStartMatch() {
-  if (mp.role !== 'host' || mp.players.size < 2) return;
+  if (mp.role !== 'host' || mp.players.size < mpMinPlayers()) return;
   mp.matchSeed = (Math.random() * 1e9) | 0; mp.round = 0; mp.feed = []; mp.matchWinner = 0; mp.endShown = false;
   for (const p of mp.players.values()) p.wins = 0;
+  if (mp.mode === 'coop') { mp.mission = 1; mp.redos = COOP_START_REDOS; mp.coopScore = 0; mp.coopNextFresh = true; mp.coopResult = ''; }
   mpStartRound();
 }
+
+// ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
+function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n); }
+// open squares nearest the mission's player start, one per player
+function coopSpawnCells(px, py, n) {
+  const sc = clamp(Math.floor(px / CELL), 0, COLS - 1), sr = clamp(Math.floor(py / CELL), 0, ROWS - 1);
+  const seen = new Set([sr * COLS + sc]), q = [[sc, sr]], out = [];
+  while (q.length && out.length < n) {
+    const [c, r] = q.shift(); if (grid[r][c] === 0) out.push([c, r]);
+    for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const nc = c + dc, nr = r + dr; if (tankBlockCell(nc, nr)) continue; const k = nr * COLS + nc; if (!seen.has(k)) { seen.add(k); q.push([nc, nr]); } }
+  }
+  while (out.length < n) out.push([sc, sr]);
+  return out;
+}
+function mpStartCoopMission(fresh) {
+  const def = missionDef(mp.mission);
+  if (fresh || !mp.coopSpawn) { mp.coopSpawn = def.enemies.map(e => ({ ...e, dead: false })); mp.coopDeaths = 0; }   // a redo keeps destroyed tanks destroyed
+  grid = def.grid; wallsDirty = true; gridVersion++; mp.lastGv = gridVersion;
+  mpResetWorld();
+  const list = [...mp.players.values()].sort((a, b) => a.slot - b.slot), cells = coopSpawnCells(def.player.x, def.player.y, list.length);
+  const sp = [], en = [];
+  list.forEach((p, i) => {
+    const [c, r] = cells[i], t = mpMakeTank(p.pid, p.slot, p.name, c * CELL + CELL / 2, r * CELL + CELL / 2);
+    t.isPlayer = true; t.body = t.turret = 0;          // enemy AI targets anything marked isPlayer
+    p.tank = t; tanks.push(t); mp.tankById.set(p.pid, t); p.firesDone = p.input.f; p.minesDone = p.input.m;
+    sp.push([p.pid, p.slot, p.name, t.x, t.y, 0]);
+  });
+  let id = 0;
+  for (const s of mp.coopSpawn) {
+    if (s.dead) continue;
+    const t = makeTank(s.x, s.y, TYPES[s.type], false, s);
+    t.pid = -(++id); t.enemy = true; t.name = t.cfg.name;
+    tanks.push(t); mp.tankById.set(t.pid, t); en.push([t.pid, s.type, t.x, t.y, r2(t.body)]);
+  }
+  player = mp.tankById.get(mp.localPid) || null;
+  mp.round = mp.mission; mp.roundWinner = 0; mp.pendingEnd = -1; mp.coopResult = '';
+  mpBroadcast({ t: 'rd', md: 'coop', rd: mp.round, mi: mp.mission, rx: mp.redos, g: encodeGrid(), gv: gridVersion, sp, en, bo: mp.bestOf, wins: list.map(p => [p.pid, p.wins]) });
+  mpSetPhase('countdown', 3);
+}
+function mpEndCoopMission(passed) {
+  if (passed) {
+    const flawless = mp.coopDeaths === 0, gain = flawless && mp.redos < COOP_MAX_REDOS;
+    if (gain) mp.redos++;
+    mp.coopResult = gain ? 'flawless' : flawless ? 'flawless-max' : 'pass';
+    mp.mission++; mp.coopNextFresh = true;
+    mpSetPhase('roundEnd', 3.6);
+  } else if (mp.redos > 0) {
+    mp.redos--; mp.coopResult = 'redo'; mp.coopNextFresh = false;
+    mpSetPhase('roundEnd', 3.6);
+  } else {
+    mp.coopResult = 'over';
+    mpBroadcast({ t: 'end', coop: 1, mi: mp.mission, cs: mp.coopScore, sc: [...mp.players.values()].map(p => [p.pid, p.name, p.slot, 0]) });
+    mpSetPhase('matchEnd', 0);
+  }
+}
+
 function mpStartRound() {
+  if (mp.mode === 'coop') { mpStartCoopMission(mp.coopNextFresh); return; }
   mp.round++;
   const arena = genArena((mp.matchSeed + mp.round * 7919) >>> 0);
   grid = arena.grid; wallsDirty = true; gridVersion++; mp.lastGv = gridVersion;
@@ -2511,7 +2601,12 @@ function mpSetPhase(ph, t = 0) {
 }
 function mpOnKill(t, by) {
   const k = by && by.pid ? by : null;
-  mp.feed.push({ id: ++mp.feedSeq, k: k ? k.pid : 0, kn: k ? k.name : '', ks: k ? k.slot : -1, v: t.pid, vn: t.name, vs: t.slot, self: !!(k && k === t) });
+  if (mp.mode === 'coop') {
+    if (t.human) mp.coopDeaths++;
+    else if (t.enemy) { if (t.spawn) t.spawn.dead = true; mp.coopScore += t.cfg.score || 0; }
+  }
+  mp.feed.push({ id: ++mp.feedSeq, k: k ? k.pid : 0, kn: k ? k.name : '', ks: k && k.human ? k.slot : -1, kc: k && !k.human ? k.cfg.color : '',
+    v: t.pid, vn: t.name, vs: t.human ? t.slot : -1, vc: t.human ? '' : t.cfg.color, self: !!(k && k === t) });
   if (mp.feed.length > 30) mp.feed.shift();
   mpMusic();
 }
@@ -2527,7 +2622,7 @@ function mpEndRound(winnerPid) {
 function mpClearLine(a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 8); for (let i = 3; i < n; i++) { const k = i / n; if (bulletSolid(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)) return false; } return true; }
 function mpBotInput(p, t, dt) {
   const ai = p.ai || (p.ai = { wT: 0, mx: 0, my: 0, fireT: 1 + rand() });
-  const foes = tanks.filter(o => o.alive && o !== t);
+  const foes = tanks.filter(o => o.alive && o !== t && (mp.mode !== 'coop' || o.enemy));   // co-op bots fight the enemy tanks
   if (!foes.length) return { mx: 0, my: 0, aim: t.turret };
   const f = foes.reduce((a, b) => dist(a, t) < dist(b, t) ? a : b);
   ai.wT -= dt;
@@ -2538,6 +2633,7 @@ function mpBotInput(p, t, dt) {
 }
 function mpSnapshot() {
   const s = { t: 's', k: ++mp.tick, ph: mp.phase, pt: r1(mp.phaseT), rd: mp.round, rw: mp.roundWinner, mw: mp.matchWinner, bo: mp.bestOf, gv: gridVersion,
+    md: mp.mode, mi: mp.mission, rx: mp.redos, cr: mp.coopResult, cs: mp.coopScore,
     w: [...mp.players.values()].map(p => [p.pid, p.wins]),
     tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil)]),
     bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
@@ -2565,10 +2661,27 @@ function mpHostTick(dt, now) {
         else { const i = p.input; inp = { mx: i.mx, my: i.my, aim: i.aim, fire: i.f > p.firesDone, mine: i.m > p.minesDone }; p.firesDone = i.f; p.minesDone = i.m; }
         controlTank(t, inp, dt);
       }
+      if (mp.mode === 'coop') {   // enemy tanks: the normal single-player AI, each one targeting its nearest player
+        const local = player;
+        for (const t of tanks) {
+          if (!t.alive || !t.enemy) continue;
+          const humans = tanks.filter(h => h.alive && h.human); if (!humans.length) break;
+          player = humans.reduce((a, b) => dist(a, t) < dist(b, t) ? a : b);
+          updateEnemy(t, dt);
+        }
+        player = local;
+      }
       separateTanks();
     }
     updateBullets(dt); updateMines(dt);    // (both lists are emptied when the round ends)
-    if (mp.phase === 'fight') {
+    if (mp.phase === 'fight' && mp.mode === 'coop') {
+      const humansAlive = tanks.some(t => t.alive && t.human), enemiesAlive = tanks.some(t => t.alive && t.enemy);
+      if (!humansAlive || !enemiesAlive) {   // short grace so a last-second trade counts
+        if (mp.pendingEnd < 0) mp.pendingEnd = 0.8;
+        mp.pendingEnd -= dt;
+        if (mp.pendingEnd <= 0) mpEndCoopMission(tanks.some(t => t.alive && t.human));
+      }
+    } else if (mp.phase === 'fight') {
       const alive = [...mp.players.values()].filter(p => p.tank && p.tank.alive).map(p => p.pid);
       const res = MP_MODES[mp.mode].roundResult(alive);
       if (res.over) { if (mp.pendingEnd < 0) mp.pendingEnd = 1.0; mp.pendingEnd -= dt; if (mp.pendingEnd <= 0) mpEndRound(res.winner); }   // short grace for trades
@@ -2648,10 +2761,10 @@ function mpClientMsg(d) {
   switch (d.t) {
     case 'welcome': mp.welcomed = true; mp.localPid = d.pid | 0; break;
     case 'reject': mpExit(String(d.reason || 'The host turned down the connection.').slice(0, 200), 'join'); break;
-    case 'lobby': mp.lobby = d; mp.bestOf = d.bo | 0 || 3; if (d.phase === 'lobby' && mp.phase !== 'lobby') { const prev = mp.phase; mp.phase = 'lobby'; mpResetWorld(); grid = genArena((Math.random() * 1e9) | 0).grid; wallsDirty = true; mpPhaseChanged(prev, 'lobby'); } mpRenderLobby(); break;
+    case 'lobby': mp.lobby = d; mp.bestOf = d.bo | 0 || 3; mp.mode = d.md === 'coop' ? 'coop' : 'lts'; if (d.phase === 'lobby' && mp.phase !== 'lobby') { const prev = mp.phase; mp.phase = 'lobby'; mpResetWorld(); grid = genArena((Math.random() * 1e9) | 0).grid; wallsDirty = true; mpPhaseChanged(prev, 'lobby'); } mpRenderLobby(); break;
     case 'rd': mpClientRound(d); break;
     case 's': mpClientSnap(d); break;
-    case 'end': mp.finalScores = Array.isArray(d.sc) ? d.sc : []; mp.matchWinner = d.w | 0; break;
+    case 'end': mp.finalScores = Array.isArray(d.sc) ? d.sc : []; mp.matchWinner = d.w | 0; if (d.coop) { mp.mission = d.mi | 0; mp.coopScore = d.cs | 0; mp.coopResult = 'over'; } break;
     case 'pong': if (Number.isFinite(d.ts)) mp.rtt = Math.round((mpNow() - d.ts) * 1000); break;
     case 'hping': mpSend(mp.conn, { t: 'hpong', ts: d.ts }); break;
     case 'bye': mpExit('The host left, so the game has ended.', 'menu'); break;
@@ -2660,12 +2773,22 @@ function mpClientMsg(d) {
 function mpClientRound(d) {
   const g = decodeGrid(d.g); if (!g || !Array.isArray(d.sp)) return;
   mpResetWorld(); grid = g; wallsDirty = true; mp.lastGv = d.gv;
+  mp.mode = d.md === 'coop' ? 'coop' : 'lts';
   for (const [pid, slot, name, x, y, a] of d.sp) {
     const t = mpMakeTank(pid | 0, clamp(slot | 0, 0, 3), cleanName(name), +x, +y); t.body = t.turret = +a || 0;
+    if (mp.mode === 'coop') t.isPlayer = true;
+    t.buf = [{ time: mpNow(), x: t.x, y: t.y, body: t.body, turret: t.turret, vx: 0, vy: 0, tp: 0, rec: 0 }];
+    tanks.push(t); mp.tankById.set(t.pid, t);
+  }
+  for (const [id, type, x, y, a] of (Array.isArray(d.en) ? d.en : [])) {   // co-op enemy tanks
+    if (!TYPES[type]) continue;
+    const t = makeTank(+x, +y, TYPES[type], false);
+    t.pid = id | 0; t.enemy = true; t.name = t.cfg.name; t.body = t.turret = +a || 0;
     t.buf = [{ time: mpNow(), x: t.x, y: t.y, body: t.body, turret: t.turret, vx: 0, vy: 0, tp: 0, rec: 0 }];
     tanks.push(t); mp.tankById.set(t.pid, t);
   }
   player = mp.tankById.get(mp.localPid) || null;
+  if (mp.mode === 'coop') { mp.mission = d.mi | 0 || 1; mp.redos = d.rx | 0; }
   mp.round = d.rd | 0; mp.bestOf = d.bo | 0 || 3; mp.roundWinner = 0; mp.corr = null;
   mp.wins = new Map((d.wins || []).map(([p, w]) => [p, w]));
   const prev = mp.phase; mp.phase = 'countdown'; mp.phaseT = 3; mpPhaseChanged(prev, 'countdown');
@@ -2679,6 +2802,7 @@ function mpClientSnap(s) {
   const now = mpNow(); mp.lastSnapAt = now; mp.tick = s.k;
   mp.wins = new Map((s.w || []).map(([p, w]) => [p, w]));
   mp.phaseT = +s.pt || 0; mp.round = s.rd | 0; mp.roundWinner = s.rw | 0; mp.matchWinner = s.mw | 0; mp.bestOf = s.bo | 0 || mp.bestOf;
+  if (s.md === 'coop') { mp.mode = 'coop'; mp.mission = s.mi | 0; mp.redos = s.rx | 0; mp.coopResult = String(s.cr || ''); mp.coopScore = s.cs | 0; }
   if (s.ph !== mp.phase && s.ph !== 'lobby') { const prev = mp.phase; mp.phase = s.ph; mpPhaseChanged(prev, s.ph); }
   // crates destroyed
   if (typeof s.g === 'string' && s.gv !== mp.lastGv) mpApplyGrid(s.g, s.gv);
@@ -2795,13 +2919,21 @@ function mpPhaseChanged(prev, ph) {
   if (ph === 'countdown') { beep(440, 0.1, 'triangle', 0.04); mpMusic(); }
   if (ph === 'fight') { mp.fightT = 0; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); mpMusic(); }
   if (ph === 'roundEnd') { TankMusic.stop(1); mpRenderRoundBoard(); beep(523, 0.15, 'square', 0.04); setTimeout(() => beep(784, 0.25, 'square', 0.04), 160); }
-  if (ph === 'matchEnd' && !mp.endShown) { mp.endShown = true; TankMusic.stop(0.6); mpStartConfetti(); mpFanfare(); mpRenderEnd(); }
+  if (ph === 'matchEnd' && !mp.endShown) {
+    mp.endShown = true; TankMusic.stop(0.6); mpRenderEnd();
+    if (mp.mode === 'coop') { beep(523, 0.2, 'triangle', 0.05, 392); setTimeout(() => beep(392, 0.45, 'triangle', 0.05, 262), 220); }   // campaign over
+    else { mpStartConfetti(); mpFanfare(); }
+  }
   if (ph === 'lobby') { TankMusic.stop(0.6); $('mpFeed').innerHTML = ''; mpRenderLobby(); }
 }
 function mpMusic() {
   if (!(mp.phase === 'fight' || mp.phase === 'countdown')) return;
-  const alive = tanks.filter(t => t.alive && t.human), roles = alive.map(t => MP_MUSIC_SLOTS[t.slot]);
-  if (alive.length <= 2 && tanks.length > 2) roles.push('black');   // final duel: cymbals
+  let roles;
+  if (mp.mode === 'coop') roles = tanks.filter(t => t.alive && t.enemy).map(t => t.cfg.music);   // same soundtrack as single-player: the enemies play it
+  else {
+    const alive = tanks.filter(t => t.alive && t.human); roles = alive.map(t => MP_MUSIC_SLOTS[t.slot]);
+    if (alive.length <= 2 && tanks.length > 2) roles.push('black');   // final duel: cymbals
+  }
   TankMusic.setEnemies(roles);
   if (mp.phase === 'fight') TankMusic.start();
 }
@@ -2832,46 +2964,72 @@ function mpRenderLobby() {
   }
   for (let i = list.length; i < MP_MAX; i++) ul.append(mpEl('li', 'open', 'Open slot'));
   $('lbHostCtl').classList.toggle('hidden', !host);
+  $('lbMode').value = mp.mode;
+  $('lbBestOfWrap').classList.toggle('hidden', mp.mode === 'coop');
   $('lbBestOf').value = String(mp.bestOf);
+  $('lbModeInfo').textContent = mp.mode === 'coop'
+    ? `Co-op campaign: clear the missions together. ${COOP_START_REDOS} redos (max ${COOP_MAX_REDOS}); a mission with nobody knocked out earns +1.`
+    : `Battle: last tank standing, best of ${mp.bestOf}. Every shot hits everyone.`;
   $('lbStart').classList.toggle('hidden', !host);
-  $('lbStart').disabled = list.length < 2;
-  $('lbStart').title = list.length < 2 ? 'Needs at least 2 players' : '';
+  $('lbStart').disabled = list.length < mpMinPlayers();
+  $('lbStart').title = list.length < mpMinPlayers() ? 'Needs at least 2 players' : '';
   if (!host && $('lbStatus').textContent.startsWith('Connected')) mpLobbyStatus('Waiting for the host to start the match…');
 }
 function mpHudTick() {
   if (!mp.active || mp.phase === 'lobby') return;
   const list = mpPlayers(), need = Math.ceil(mp.bestOf / 2);
-  const aliveCount = tanks.filter(t => t.alive && t.human).length;
-  const key = list.map(p => `${p.pid}:${p.name}:${p.wins}:${mp.tankById.get(p.pid) ? mp.tankById.get(p.pid).alive : 1}`).join('|') + `|${mp.round}|${aliveCount}|${mp.phase}`;
+  const aliveCount = tanks.filter(t => t.alive && t.human).length, enemiesLeft = tanks.filter(t => t.alive && t.enemy).length, coop = mp.mode === 'coop';
+  const key = list.map(p => `${p.pid}:${p.name}:${p.wins}:${mp.tankById.get(p.pid) ? mp.tankById.get(p.pid).alive : 1}`).join('|') + `|${mp.round}|${aliveCount}|${mp.phase}|${enemiesLeft}|${mp.redos}|${mp.coopScore}`;
   if (key !== mp.hudKey) {
     mp.hudKey = key;
     const chips = $('mpChips'); chips.innerHTML = '';
     for (const p of list) {
       const t = mp.tankById.get(p.pid), out = t && !t.alive;
       const c = mpEl('div', 'pchip' + (out ? ' out' : '') + (p.pid === mp.localPid ? ' me' : ''));
-      c.append(mpDot(p.slot), mpEl('span', 'nm', p.name + (p.pid === mp.localPid ? ' (You)' : '')), mpEl('span', 'pips', '●'.repeat(Math.min(p.wins, need)) + '○'.repeat(Math.max(0, need - p.wins))));
+      c.append(mpDot(p.slot), mpEl('span', 'nm', p.name + (p.pid === mp.localPid ? ' (You)' : '')));
+      if (!coop) c.append(mpEl('span', 'pips', '●'.repeat(Math.min(p.wins, need)) + '○'.repeat(Math.max(0, need - p.wins))));
       chips.append(c);
     }
-    $('mpRoundInfo').textContent = `Round ${mp.round} · Best of ${mp.bestOf} · ${aliveCount} left`;
+    $('mpRoundInfo').textContent = coop
+      ? `Mission ${mp.round} · Redos ${mp.redos}/${COOP_MAX_REDOS} · ${enemiesLeft} enem${enemiesLeft === 1 ? 'y' : 'ies'} left · Score ${mp.coopScore}`
+      : `Round ${mp.round} · Best of ${mp.bestOf} · ${aliveCount} left`;
   }
   const spectating = player && !player.alive && (mp.phase === 'fight' || mp.phase === 'roundEnd');
   $('mpSpec').classList.toggle('hidden', !spectating);
+  $('mpSpec').textContent = coop ? "Knocked out: spectating. You're back next mission." : "Eliminated: spectating. You're back in next round.";
   if (mp.phase === 'roundEnd') {
-    const ft = $('mpBoardFoot'); if (ft) ft.textContent = `Next round in ${Math.max(1, Math.ceil(mp.phaseT))}… · First to ${need} wins`;
+    const ft = $('mpBoardFoot'), s = Math.max(1, Math.ceil(mp.phaseT));
+    if (ft) ft.textContent = coop ? (mp.coopResult === 'redo' ? `Retrying in ${s}…` : `Next mission in ${s}…`) : `Next round in ${s}… · First to ${need} wins`;
   }
 }
 function mpFeedShow(f) {
   const row = mpEl('div');
-  const nm = (n, s) => { const b = mpEl('b', '', n); b.style.color = shade(mpColor(s), -0.25); return b; };
+  // players are coloured by slot; enemy tanks (co-op) by their own colour
+  const nm = (n, s, c) => { const b = mpEl('b', '', n); b.style.color = shade(/^#[0-9a-f]{6}$/i.test(c || '') ? c : mpColor(s), -0.3); return b; };
   if (f.dc) row.append(nm(f.vn, f.vs), document.createTextNode(` ${f.why === 'timed out' ? 'timed out' : 'disconnected'}`));
-  else if (f.self) row.append(nm(f.vn, f.vs), document.createTextNode(' destroyed themselves'));
-  else if (f.k) row.append(nm(f.kn, f.ks), document.createTextNode(' ✕ '), nm(f.vn, f.vs));
-  else row.append(nm(f.vn, f.vs), document.createTextNode(' was destroyed'));
+  else if (f.self) row.append(nm(f.vn, f.vs, f.vc), document.createTextNode(' destroyed themselves'));
+  else if (f.k) row.append(nm(f.kn, f.ks, f.kc), document.createTextNode(' ✕ '), nm(f.vn, f.vs, f.vc));
+  else row.append(nm(f.vn, f.vs, f.vc), document.createTextNode(' was destroyed'));
   $('mpFeed').append(row);
   setTimeout(() => { row.style.opacity = '0'; setTimeout(() => row.remove(), 700); }, 4500);
   while ($('mpFeed').children.length > 5) $('mpFeed').firstChild.remove();
 }
 function mpRenderRoundBoard() {
+  if (mp.mode === 'coop') {   // co-op: mission result + redo change
+    const box = $('mpBoardInner'); box.innerHTML = '';
+    const r = mp.coopResult, ok = r !== 'redo';
+    const h = mpEl('h2', '', ok ? `Mission ${mp.round} clear!` : `Mission ${mp.round} failed`);
+    box.append(h);
+    const line = {
+      flawless: `Flawless! +1 redo (${mp.redos}/${COOP_MAX_REDOS})`,
+      'flawless-max': `Flawless! Redos already full (${mp.redos}/${COOP_MAX_REDOS})`,
+      pass: `Passed, but someone was knocked out: no extra redo (${mp.redos}/${COOP_MAX_REDOS})`,
+      redo: `Everyone was knocked out. Using a redo: ${mp.redos} left. Destroyed tanks stay destroyed.`,
+    }[r] || '';
+    box.append(mpEl('div', 'row', line), mpEl('div', 'row', `Team score: ${mp.coopScore}`));
+    const ft = mpEl('div', 'foot'); ft.id = 'mpBoardFoot'; box.append(ft);
+    return;
+  }
   const list = mpPlayers().sort((a, b) => b.wins - a.wins), need = Math.ceil(mp.bestOf / 2);
   const w = list.find(p => p.pid === mp.roundWinner), box = $('mpBoardInner'); box.innerHTML = '';
   const h = mpEl('h2', '', w ? `${w.name} wins round ${mp.round}!` : `Round ${mp.round}: draw!`); if (w) h.style.color = shade(mpColor(w.slot), -0.25);
@@ -2887,10 +3045,11 @@ function mpRenderRoundBoard() {
 function mpRenderEnd() {
   const sc = mp.role === 'host' ? mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]) : (mp.finalScores && mp.finalScores.length ? mp.finalScores : mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]));
   const box = $('mpEndScores'); box.innerHTML = '';
-  for (const [pid, name, slot, wins] of [...sc].sort((a, b) => b[3] - a[3])) { const s = mpEl('span'); s.append(mpDot(slot), document.createTextNode(` ${cleanName(name)}: ${wins | 0} round${wins === 1 ? '' : 's'}`)); box.append(s); }
+  if (mp.mode === 'coop') box.append(mpEl('span', '', `Your team reached mission ${mp.mission} · Team score ${mp.coopScore}`));
+  else for (const [pid, name, slot, wins] of [...sc].sort((a, b) => b[3] - a[3])) { const s = mpEl('span'); s.append(mpDot(slot), document.createTextNode(` ${cleanName(name)}: ${wins | 0} round${wins === 1 ? '' : 's'}`)); box.append(s); }
   const btns = $('mpEndBtns'); btns.innerHTML = '';
   if (mp.role === 'host') {
-    const re = mpEl('button', '', 'Rematch'); re.onclick = () => { if (mp.players.size >= 2) mpStartMatch(); };
+    const re = mpEl('button', '', mp.mode === 'coop' ? 'Play again' : 'Rematch'); re.onclick = () => { if (mp.players.size >= mpMinPlayers()) mpStartMatch(); };
     const lb = mpEl('button', 'ghostBtn', 'Back to lobby'); lb.onclick = mpBackToLobby;
     btns.append(re, lb);
   } else btns.append(mpEl('span', 'muted', 'Waiting for the host to pick a rematch or return to the lobby…'));
@@ -2914,7 +3073,10 @@ function mpDrawOverlay() {
     }
   }
   ctx.restore();
-  if (mp.phase === 'countdown') banner(`Round ${mp.round}`, `${Math.max(1, Math.ceil(mp.phaseT))}…  ·  first to ${Math.ceil(mp.bestOf / 2)} round wins takes the match`);
+  if (mp.phase === 'countdown' && mp.mode === 'coop') {
+    const n = tanks.filter(t => t.alive && t.enemy).length;
+    banner(`Mission ${mp.round}`, `${Math.max(1, Math.ceil(mp.phaseT))}…  ·  ${n} enemy tank${n === 1 ? '' : 's'}  ·  ${mp.redos} redo${mp.redos === 1 ? '' : 's'} left`);
+  } else if (mp.phase === 'countdown') banner(`Round ${mp.round}`, `${Math.max(1, Math.ceil(mp.phaseT))}…  ·  first to ${Math.ceil(mp.bestOf / 2)} round wins takes the match`);
   if (mp.phase === 'fight' && mp.fightT < 0.7) banner('GO!', 'Every shot and mine can hit anyone, including you');
   if (mp.phase === 'matchEnd') mpDrawPodium();
 }
@@ -2943,6 +3105,13 @@ function mpDrawTrophy(x, y, s, name, color) {
   ctx.restore();
 }
 function mpDrawPodium() {
+  if (mp.mode === 'coop') {   // campaign over: no single winner, show how far the team got
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(30,18,8,.55)'; ctx.fillRect(0, 0, CW, CH);
+    ctx.restore();
+    banner('Campaign over', `Your team reached mission ${mp.mission}  ·  team score ${mp.coopScore}`);
+    return;
+  }
   const list = mpPlayers(), w = list.find(p => p.pid === mp.matchWinner) || (mp.finalScores || []).map(([pid, name, slot, wins]) => ({ pid, name, slot, wins })).find(p => p.pid === mp.matchWinner);
   if (!w) return;
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3095,7 +3264,8 @@ $('lbName').onchange = () => {
   if (mp.role === 'host') { const p = mp.players.get(mp.localPid); if (p) p.name = n; mpBroadcastLobby(); mpRenderLobby(); }
   else mpSend(mp.conn, { t: 'name', name: n });
 };
-$('lbBestOf').onchange = () => { if (mp.role !== 'host') return; mp.bestOf = +$('lbBestOf').value || 3; mpBroadcastLobby(); };
+$('lbBestOf').onchange = () => { if (mp.role !== 'host') return; mp.bestOf = +$('lbBestOf').value || 3; mpBroadcastLobby(); mpRenderLobby(); };
+$('lbMode').onchange = () => { if (mp.role !== 'host') return; mp.mode = $('lbMode').value === 'coop' ? 'coop' : 'lts'; mpBroadcastLobby(); mpRenderLobby(); };
 $('lbBot').onclick = mpAddBot; $('nBot').onclick = mpAddBot;
 $('lbStart').onclick = () => { audio(); mpStartMatch(); };
 $('lbLeave').onclick = () => mpExit('', 'menu');
@@ -3122,7 +3292,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 window.__rb = { get state() { return state; }, get tanks() { return tanks; }, get mission() { return mission; }, get mines() { return mines; }, get bullets() { return bullets; },
   step: (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) update(dt); },
-  get lives() { return lives; }, get player() { return player; }, get mp() { return mp; }, get grid() { return grid; },
+  get lives() { return lives; }, get player() { return player; }, get mp() { return mp; }, get grid() { return grid; }, friendlyStats,
   shootAt: (x, y) => { player.turret = Math.atan2(y - player.y, x - player.x); fire(player); }, loadMission: n => { mission = n; loadMission(n, true); } };
 })();
 </script>
