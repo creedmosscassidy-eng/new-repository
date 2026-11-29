@@ -1,0 +1,11 @@
+{
+  "name": "Me Tanks",
+  "short_name": "Me Tanks",
+  "description": "A toy-tank battle game: campaign, co-op and online multiplayer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2a2019",
+  "theme_color": "#2a2019"
+}

@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Me Tanks</title>
+<!-- lets phones run it full screen when added to the home screen -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Me Tanks">
+<meta name="theme-color" content="#2a2019">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -68,7 +75,9 @@ body.touchPlay #mpHud button{font-size:12px;padding:3px 9px}
 .touchBtns button{height:66px;aspect-ratio:1;padding:0;border-radius:50%;font-size:15px;touch-action:none}
 #tMine{background:#f2c230;color:#4a2f0c;box-shadow:0 4px 0 #a8761a}
 #tPause{background:#e3d2b6;color:#5c4f42;box-shadow:0 4px 0 #b99b74;height:50px;font-weight:800}
+#tFull{background:#e3d2b6;color:#5c4f42;box-shadow:0 4px 0 #b99b74;height:42px;font-size:20px;line-height:1}
 #game{touch-action:none}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:#2a2019ee;color:#fff4df;border-radius:12px;padding:8px 14px;font-size:13px;line-height:1.4;text-align:center;z-index:20;box-shadow:0 6px 18px #0006}
 /* ---------- level select ---------- */
 .lvlCard{width:min(680px,100%);max-height:100%;overflow:auto;padding:16px 20px;gap:10px}
 .lvlCard h1{font-size:clamp(22px,4vw,38px)}
@@ -194,6 +203,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <kbd>P / Esc &middot; M</kbd><span>Pause &middot; Mute</span>
     </div>
     <div id="roster"></div>
+    <div id="fullRow" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <button id="fullBtn" class="ghostBtn" style="font-size:15px;padding:7px 18px">&#x26F6; Full screen</button>
+      <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
+    </div>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
       <div class="menuGroup">
@@ -287,6 +300,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <p id="lbStatus" class="mpMsg"></p>
   </div></div>
 
+  <div id="toast" class="hidden"></div>
   <div id="mpFeed"></div>
   <div id="mpSpec" class="hidden">Eliminated &mdash; spectating. You're back in next round.</div>
   <div id="mpRoundBoard" class="hidden"><div class="board" id="mpBoardInner"></div></div>
@@ -302,6 +316,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="touchBtns">
     <button id="tMine" aria-label="Drop a mine">Mine</button>
     <button id="tPause" aria-label="Pause">II</button>
+    <button id="tFull" aria-label="Full screen" title="Full screen">&#x26F6;</button>
   </div>
 </div>
 <div id="foot"><span>An original toy-tank battle game &middot; New tanks join at missions 2, 5, 8, 10, 12, 15, 20 and 25 &middot; Missions 11+ are generated</span><button id="mdbgBtn">&#9835; Music debug</button><button id="tdbgBtn">&#9881; Tank debug</button></div>
@@ -1713,6 +1728,48 @@ document.getElementById('tPause').addEventListener('pointerdown', e => {
   if (mp.active) { if (mp.role === 'host') mpSetPaused(!mp.paused); }
   else if (state === 'play' || state === 'intro') setPaused(!paused);
 });
+// ---------- Full screen (mostly for phones/tablets) ----------
+// Android and most browsers: real full screen, locked sideways. iPhone Safari doesn't allow it for web
+// pages, so there we explain "Add to Home Screen", which opens the game full screen (see manifest.webmanifest).
+const fsRoot = document.documentElement;
+const canFullscreen = !!(fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen) && document.fullscreenEnabled !== false;
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const runningAsApp = (() => { try { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })();
+const FULLSCREEN_HELP = 'This browser won\'t go full screen from a web page. On iPhone or iPad: tap Share, then "Add to Home Screen", and open Me Tanks from that icon to play full screen.';
+function showFullscreenHelp() {
+  const h = document.getElementById('fullHint');
+  h.textContent = FULLSCREEN_HELP; h.classList.remove('hidden');
+  showToast(FULLSCREEN_HELP, 7000);   // also visible during play, where the title-screen hint isn't
+}
+let toastTimer = 0;
+function showToast(text, ms = 4000) {
+  const t = document.getElementById('toast'); t.textContent = text; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+}
+async function toggleFullscreen() {
+  if (isFullscreen()) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} return; }
+  if (!canFullscreen) { showFullscreenHelp(); return; }
+  // some browsers quietly ignore the request instead of refusing it, so check shortly after
+  setTimeout(() => { if (!isFullscreen()) showFullscreenHelp(); }, 1200);
+  try {
+    const p = fsRoot.requestFullscreen ? fsRoot.requestFullscreen({ navigationUI: 'hide' }) : fsRoot.webkitRequestFullscreen();
+    if (p && p.then) await p;
+    try { await screen.orientation.lock('landscape'); } catch (e) {}   // sideways gives the biggest board; ignored where unsupported
+  } catch (e) { /* refused: the check above shows the help */ }
+}
+function syncFullscreenButtons() {
+  const on = isFullscreen();
+  document.getElementById('fullBtn').textContent = on ? 'Exit full screen' : '⛶ Full screen';
+  document.getElementById('tFull').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+}
+document.addEventListener('fullscreenchange', syncFullscreenButtons);
+document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
+document.getElementById('tFull').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); });
+// the title-screen button: only on touch screens, and not when already running as a home-screen app
+document.getElementById('fullRow').classList.toggle('hidden', !isTouch || runningAsApp);
+document.getElementById('tFull').classList.toggle('hidden', runningAsApp);
+
 // show the controls only on touch screens, and only while a game is being played
 function touchUiTick() {
   if (!isTouch) return;
@@ -2203,7 +2260,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.10 (29 Nov 2026)';
+const GAME_VERSION = '1.11 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
