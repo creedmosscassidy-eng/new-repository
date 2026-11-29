@@ -38,6 +38,18 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #a8761a}
 .menuLabel{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a08770}
 .menuDivider{width:2px;background:#e3d2b6;border-radius:2px}
 button.devTool{font-size:16px;padding:9px 20px}
+/* ---------- level select ---------- */
+.lvlCard{width:min(680px,100%);max-height:100%;overflow:auto;padding:16px 20px;gap:10px}
+.lvlCard h1{font-size:clamp(22px,4vw,38px)}
+.lvlCard p{font-size:14px}
+.lvlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;width:100%}
+.lvlGrid button{font-size:15px;padding:8px 6px 7px;border-radius:12px;background:#fff;color:var(--cardInk);box-shadow:0 3px 0 #c9b293;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.lvlGrid button:hover{background:#fff8ec}
+.lvlGrid .num{font-size:20px;font-weight:700}
+.lvlGrid .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:10px}
+.lvlGrid .dots i{width:10px;height:10px;border-radius:3px;display:inline-block;box-shadow:inset 0 -2px 0 #0003}
+.lvlGrid .new{font-size:10.5px;font-weight:700;color:#c0392b;letter-spacing:.02em}
+.lvlGrid .done{position:absolute;top:4px;right:7px;color:#3fae4f;font-size:15px;font-weight:700}
 /* ---------- multiplayer ---------- */
 #mpHud{width:min(960px,100%,calc((100vh - 110px)*960/622));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 #mpHud .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -158,6 +170,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <button id="startBtn">Start</button>
           <button id="devBtn" title="One mission per enemy tank, easiest to hardest" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Showcase</button>
           <button id="mpBtn" title="2–4 player online battles: host a game or join with a room code" style="background:#c0392b;color:#fff;box-shadow:0 5px 0 #7d241a">Multiplayer</button>
+          <button id="lvlBtn" title="Practise any mission on its own, outside the campaign" style="background:#56ae6c;color:#fff;box-shadow:0 5px 0 #367a49">Level Select</button>
         </div>
       </div>
       <div class="menuDivider"></div>
@@ -177,6 +190,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button id="againBtn">Play again</button>
       <button id="overMenuBtn" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
     </div>
+  </div></div>
+
+  <!-- ===== Level select (practice, separate from the campaign) ===== -->
+  <div id="levelSel" class="overlay hidden"><div class="card lvlCard">
+    <h1>LEVEL <span>SELECT</span></h1>
+    <p>Practise any mission on its own. Dying just retries it, and nothing here affects your campaign or best score.</p>
+    <div id="lvlGrid" class="lvlGrid"></div>
+    <div class="menuRow"><button id="lvlBack" class="ghostBtn">Back</button></div>
   </div></div>
 
   <!-- ===== Multiplayer screens ===== -->
@@ -806,6 +827,9 @@ const MAX_SPARES = 5;
 let diedThisMission = false, clearBonus = '';
 // Dev mode: one mission per enemy tank, easiest to hardest. No lives lost; dying retries the mission.
 let devMode = false;
+// Level select: practise one mission on its own (dying retries; no lives, bonuses or best score)
+let selectMode = false;
+const LEVEL_SELECT_COUNT = 30;
 // Music Lab: empty arena for testing the soundtrack; spawn/destroy tanks from the debug panel.
 let labMode = false, labKind = 'music', freezeAI = false, godMode = false, gameStarted = false, showStealth = false, aiOverlay = true;
 const LAB_MAP = ['......................','......................','...##............##...','......................','......................','......................','.P....................','......................','......................','......................','...##............##...','......................','......................'];
@@ -1519,13 +1543,14 @@ function updatePlayer(dt) {
 const $ = id => document.getElementById(id);
 // modes: normal | dev | lab (Music Lab: enemies frozen) | tanklab (Tank Lab: enemies live, Tank debug open)
 let lastMode = 'normal';
-function begin(mode) {
+function begin(mode, startMission = 1) {
   lastMode = mode;
   devMode = mode === 'dev'; labMode = mode === 'lab' || mode === 'tanklab'; labKind = mode === 'tanklab' ? 'tank' : 'music';
+  selectMode = mode === 'select';
   freezeAI = mode === 'lab'; godMode = labMode;
-  mission = 1; lives = 3; score = 0; gameStarted = true; setPaused(false);
-  $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('menuBtn').classList.remove('hidden'); audio();
-  loadMission(1, true);
+  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false);
+  ['title', 'over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
+  loadMission(startMission, true);
   if (mode === 'lab') showDebug(true);
   if (mode === 'tanklab') showTankDebug(true);
   syncDebugToggles();
@@ -1538,10 +1563,46 @@ $('againBtn').onclick = () => begin(lastMode);
 function returnToMenu() {
   TankMusic.stop(0.5);
   setPaused(false);
-  devMode = labMode = false; freezeAI = godMode = false; gameStarted = false;
+  devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false;
   loadMission(1, true); state = 'title';        // mission 1 as the title backdrop
   showDebug(false); showTankDebug(false);
-  $('over').classList.add('hidden'); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
+  ['over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
+}
+
+// ---------- Level select ----------
+const levelInfoCache = new Map();
+function levelInfo(n) {   // which enemy types a mission has, and whether a new type debuts there
+  if (!levelInfoCache.has(n)) {
+    const def = missionDef(n), types = [...new Set(def.enemies.map(e => e.type))].sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
+    levelInfoCache.set(n, { types, count: def.enemies.length, debut: DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n) });
+  }
+  return levelInfoCache.get(n);
+}
+const clearedLevels = () => { try { return new Set(JSON.parse(store.get('mt_cleared') || '[]')); } catch (e) { return new Set(); } };
+function markCleared(n) { const s = clearedLevels(); s.add(n); store.set('mt_cleared', JSON.stringify([...s])); }
+function showLevelSelect() {
+  const grid = $('lvlGrid'), done = clearedLevels(); grid.innerHTML = '';
+  for (let n = 1; n <= LEVEL_SELECT_COUNT; n++) {
+    const info = levelInfo(n), b = document.createElement('button');
+    b.title = `Mission ${n}: ${info.count} enemy tank${info.count === 1 ? '' : 's'} (${info.types.map(k => TYPES[k].name).join(', ')})`;
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = n;
+    const dots = document.createElement('span'); dots.className = 'dots';
+    for (const k of info.types) { const i = document.createElement('i'); i.style.background = TYPES[k].color; dots.append(i); }
+    b.append(num, dots);
+    if (info.debut) { const nw = document.createElement('span'); nw.className = 'new'; nw.textContent = 'New: ' + TYPES[info.debut].name; b.append(nw); }
+    if (done.has(n)) { const d = document.createElement('span'); d.className = 'done'; d.textContent = '✓'; b.append(d); }
+    b.onclick = () => begin('select', n);
+    grid.append(b);
+  }
+  ['title', 'over'].forEach(id => $(id).classList.add('hidden')); $('levelSel').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
+}
+$('lvlBtn').onclick = () => { audio(); showLevelSelect(); };
+$('lvlBack').onclick = () => { $('levelSel').classList.add('hidden'); $('title').classList.remove('hidden'); };
+// a practice mission was cleared: tick it off and go back to the grid
+function levelSelectDone() {
+  markCleared(mission); TankMusic.stop(0.5);
+  selectMode = false; gameStarted = false; state = 'title';
+  showLevelSelect();
 }
 $('menuBtn').onclick = returnToMenu;
 $('overMenuBtn').onclick = returnToMenu;
@@ -1679,7 +1740,7 @@ function update(dt) {
       state = 'clear'; stateT = 3.2; bullets = []; TankMusic.stop(1.2);
       // flawless bonus (campaign only): no tank lost on this mission -> +1 spare, capped
       clearBonus = '';
-      if (!devMode && !diedThisMission) {
+      if (!devMode && !selectMode && !diedThisMission) {
         if (lives < MAX_SPARES) { lives++; clearBonus = 'Flawless! +1 spare tank'; }
         else clearBonus = `Flawless! (spares maxed at ${MAX_SPARES})`;
       }
@@ -1688,16 +1749,17 @@ function update(dt) {
   }
   if (state === 'dying') {
     stateT -= dt;
-    if (stateT <= 0) { if (devMode || labMode) loadMission(mission, false); else { lives--; if (lives < 0) gameOver(); else loadMission(mission, false); } }
+    if (stateT <= 0) { if (devMode || labMode || selectMode) loadMission(mission, false); else { lives--; if (lives < 0) gameOver(); else loadMission(mission, false); } }
   } else if (state === 'clear') {
     stateT -= dt;
     if (stateT <= 0) {
-      if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); } }
+      if (selectMode) levelSelectDone();
+      else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); } }
       else { mission++; loadMission(mission, true); }
     }
   }
   updateParticles(dt);
-  if (score > best) { best = score; store.set('rb_best', String(best)); }
+  if (!selectMode && score > best) { best = score; store.set('rb_best', String(best)); }
 }
 
 function gameOver() {
@@ -1870,6 +1932,7 @@ function draw() {
   if (state === 'intro' && labMode && labKind === 'tank') banner('Tank Lab', 'Spawn tanks from the Tank debug panel · you can\'t be destroyed');
   else if (state === 'intro' && labMode) banner('Music Lab', 'Spawn tanks from the panel to build the orchestra');
   else if (state === 'intro' && devMode) banner(`Showcase ${mission}/${DEV_ORDER.length}: ${TYPES[DEV_ORDER[mission - 1]].name}`, 'Dying just retries this tank');
+  else if (state === 'intro' && selectMode) banner(`Mission ${mission}`, `Practice  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries`);
   else if (state === 'intro') banner(`Mission ${mission}`, `${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  ${Math.max(0, lives)} spare`);
   else if (state === 'clear' && stateT < 2.6) {
     const killLine = Object.entries(kills).map(([k, v]) => `${k} ×${v}`).join('   ');
@@ -1917,7 +1980,7 @@ function hud() {
   const enemies = tanks.filter(t => t.alive && !t.isPlayer).length;
   const s = `${mission}|${Math.max(0, lives)}|${enemies}|${score}|${best}`;
   if (s === lastHud) return; lastHud = s;
-  $('hMission').textContent = labMode ? (labKind === 'tank' ? 'Tank Lab' : 'Music Lab') : devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : mission; $('hLives').textContent = Math.max(0, lives); $('hEnemies').textContent = enemies;
+  $('hMission').textContent = labMode ? (labKind === 'tank' ? 'Tank Lab' : 'Music Lab') : selectMode ? `Practice ${mission}` : devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : mission; $('hLives').textContent = Math.max(0, lives); $('hEnemies').textContent = enemies;
   $('hScore').textContent = score.toLocaleString(); $('hBest').textContent = best.toLocaleString();
 }
 
