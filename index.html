@@ -47,13 +47,13 @@ body.touchPlay{padding-block:8px;gap:6px}
 body.touchPlay #hud,body.touchPlay #mpHud{gap:4px;justify-content:center}
 body.touchPlay .pill,body.touchPlay .pchip{font-size:12px;padding:3px 9px 2px;box-shadow:0 2px 0 #b99b74}
 body.touchPlay #mpHud button{font-size:12px;padding:3px 9px}
-/* phone upright: the panel sits below the board, full width */
-@media (orientation: portrait){
+/* tall, narrow screens (phone upright): the panel sits below the board, full width */
+@media (max-aspect-ratio: 5/4){
   body.touchPlay #wrap,body.touchPlay #hud,body.touchPlay #mpHud{width:min(960px,100%,calc((100vh - 90px - var(--touch-panel)) * 960 / 622))}
   #touchPanel{width:min(960px,100%)}
 }
-/* phone sideways: no room underneath, so the stick goes in the free space left of the board and the buttons right of it */
-@media (orientation: landscape){
+/* wide screens (phone or tablet sideways): the stick goes in the free space left of the board, the buttons right of it */
+@media (min-aspect-ratio: 5/4){
   body.touchPlay #wrap,body.touchPlay #hud,body.touchPlay #mpHud{width:min(960px,calc(100vw - 2 * 124px),calc((100vh - 64px) * 960 / 622))}
   body.touchPlay #touchPanel{position:fixed;inset:0;width:auto;height:auto;padding:0;pointer-events:none;background:none}
   body.touchPlay #joy{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));pointer-events:auto}
@@ -194,6 +194,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <kbd>P / Esc &middot; M</kbd><span>Pause &middot; Mute</span>
     </div>
     <div id="roster"></div>
+    <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
       <div class="menuGroup">
         <span class="menuLabel">Play</span>
@@ -2201,6 +2202,9 @@ function hud() {
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
+// Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
+const GAME_VERSION = '1.10 (29 Nov 2026)';
+$('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
 const MP_COLORS = ['#2f86e0', '#d9433b', '#3fae4f', '#f2c230'];
