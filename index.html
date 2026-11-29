@@ -2353,7 +2353,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.18 (29 Nov 2026)';
+const GAME_VERSION = '1.19 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -2939,13 +2939,28 @@ function mpStartMatch() {
 // ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
 function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n); }
 // open squares nearest the mission's player start, one per player
-function coopSpawnCells(px, py, n) {
+function coopSpawnCells(px, py, n, enemies = []) {
+  // Spread the team out from the mission's start: the nearest open squares (walking distance, so nobody starts behind
+  // a wall) that are 3 squares from each other and no nearer the enemies than the start. Cramped maps relax the gap.
   const sc = clamp(Math.floor(px / CELL), 0, COLS - 1), sr = clamp(Math.floor(py / CELL), 0, ROWS - 1);
-  const seen = new Set([sr * COLS + sc]), q = [[sc, sr]], out = [];
-  while (q.length && out.length < n) {
-    const [c, r] = q.shift(); if (grid[r][c] === 0) out.push([c, r]);
+  const seen = new Set([sr * COLS + sc]), q = [[sc, sr]], open = [];
+  while (q.length) {
+    const [c, r] = q.shift(); if (grid[r][c] === 0) open.push([c, r]);
     for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const nc = c + dc, nr = r + dr; if (tankBlockCell(nc, nr)) continue; const k = nr * COLS + nc; if (!seen.has(k)) { seen.add(k); q.push([nc, nr]); } }
   }
+  const foeDist = (c, r) => enemies.reduce((m, e) => Math.min(m, Math.hypot(e.x / CELL - 0.5 - c, e.y / CELL - 0.5 - r)), Infinity);
+  const startFoe = foeDist(sc, sr);
+  for (const gap of [3, 2, 1]) {
+    const out = [];
+    for (const [c, r] of open) {
+      if (out.length >= n) break;
+      if (out.some(([oc, or]) => Math.hypot(oc - c, or - r) < gap)) continue;
+      if (gap > 1 && foeDist(c, r) < Math.min(startFoe, 5)) continue;
+      out.push([c, r]);
+    }
+    if (out.length >= n) return out;
+  }
+  const out = open.slice(0, n);
   while (out.length < n) out.push([sc, sr]);
   return out;
 }
@@ -2954,7 +2969,7 @@ function mpStartCoopMission(fresh) {
   if (fresh || !mp.coopSpawn) { mp.coopSpawn = def.enemies.map(e => ({ ...e, dead: false })); mp.coopDeaths = 0; }   // a redo keeps destroyed tanks destroyed
   grid = def.grid; wallsDirty = true; gridVersion++; mp.lastGv = gridVersion;
   mpResetWorld();
-  const list = [...mp.players.values()].sort((a, b) => a.slot - b.slot), cells = coopSpawnCells(def.player.x, def.player.y, list.length);
+  const list = [...mp.players.values()].sort((a, b) => a.slot - b.slot), cells = coopSpawnCells(def.player.x, def.player.y, list.length, mp.coopSpawn.filter(e => !e.dead));
   const sp = [], en = [];
   list.forEach((p, i) => {
     const [c, r] = cells[i], t = mpMakeTank(p.pid, p.slot, p.name, c * CELL + CELL / 2, r * CELL + CELL / 2);
