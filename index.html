@@ -63,11 +63,16 @@ body.touchPlay #mpHud button{font-size:12px;padding:3px 9px}
 @media (min-aspect-ratio: 5/4){
   body.touchPlay #wrap,body.touchPlay #hud,body.touchPlay #mpHud{width:min(960px,calc(100vw - 2 * 124px),calc((100vh - 64px) * 960 / 622))}
   body.touchPlay #touchPanel{position:fixed;inset:0;width:auto;height:auto;padding:0;pointer-events:none;background:none}
-  body.touchPlay #joy{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));pointer-events:auto}
+  /* the whole strip left of the board is the stick: touch anywhere in it and the stick centres under your thumb */
+  body.touchPlay #joyZone{position:absolute;left:0;top:0;bottom:0;width:calc((100vw - min(960px,calc(100vw - 2 * 124px),calc((100vh - 64px) * 960 / 622))) / 2);pointer-events:auto}
+  body.touchPlay #joy{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:max(18px,env(safe-area-inset-bottom,0px))}
   body.touchPlay .touchBtns{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));flex-direction:column-reverse;pointer-events:auto}
   body.touchPlay #touchHint{display:none}
 }
 #touchPanel{height:var(--touch-panel);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px;touch-action:none;user-select:none}
+#joyZone{position:relative;flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:10px;touch-action:none}
+#joy{pointer-events:none;transition:translate .12s ease-out}
+#joy.held{transition:none}
 #joy{position:relative;flex:none;height:92px;aspect-ratio:1;border-radius:50%;background:rgba(255,244,223,.14);border:2px solid rgba(255,244,223,.5);box-shadow:inset 0 3px 10px #0005;touch-action:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0,#e3d2b6);box-shadow:0 3px 0 #b99b74,0 6px 12px #0005}
 #touchHint{flex:1;min-width:0;text-align:center;color:var(--muted);font-size:12px;line-height:1.35;transition:opacity .6s}
@@ -77,7 +82,8 @@ body.touchPlay #mpHud button{font-size:12px;padding:3px 9px}
 #tPause{background:#e3d2b6;color:#5c4f42;box-shadow:0 4px 0 #b99b74;height:50px;font-weight:800}
 #tFull{background:#e3d2b6;color:#5c4f42;box-shadow:0 4px 0 #b99b74;height:42px;font-size:20px;line-height:1}
 #game{touch-action:none}
-#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:#2a2019ee;color:#fff4df;border-radius:12px;padding:8px 14px;font-size:13px;line-height:1.4;text-align:center;z-index:20;box-shadow:0 6px 18px #0006}
+/* full screen on a computer: let the board grow past its usual 960px to fill the screen */
+:fullscreen #wrap,:fullscreen #hud,:fullscreen #mpHud{width:min(100%,calc((100vh - 110px)*960/622))}#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:#2a2019ee;color:#fff4df;border-radius:12px;padding:8px 14px;font-size:13px;line-height:1.4;text-align:center;z-index:20;box-shadow:0 6px 18px #0006}
 /* ---------- level select ---------- */
 .lvlCard{width:min(680px,100%);max-height:100%;overflow:auto;padding:16px 20px;gap:10px}
 .lvlCard h1{font-size:clamp(22px,4vw,38px)}
@@ -311,15 +317,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 <!-- touch controls: a panel BELOW the board (only on touch screens, during play), so nothing covers the play area -->
 <div id="touchPanel" class="hidden">
-  <div id="joy" aria-label="Drive"><div id="joyKnob"></div></div>
-  <div id="touchHint">Drag the stick to drive<br>Tap the board to aim and fire</div>
+  <div id="joyZone" aria-label="Drive: touch and drag anywhere here">
+    <div id="joy"><div id="joyKnob"></div></div>
+    <div id="touchHint">Drag anywhere here to drive<br>Tap the board to aim and fire</div>
+  </div>
   <div class="touchBtns">
     <button id="tMine" aria-label="Drop a mine">Mine</button>
     <button id="tPause" aria-label="Pause">II</button>
     <button id="tFull" aria-label="Full screen" title="Full screen">&#x26F6;</button>
   </div>
 </div>
-<div id="foot"><span>An original toy-tank battle game &middot; New tanks join at missions 2, 5, 8, 10, 12, 15, 20 and 25 &middot; Missions 11+ are generated</span><button id="mdbgBtn">&#9835; Music debug</button><button id="tdbgBtn">&#9881; Tank debug</button></div>
+<div id="foot"><span>An original toy-tank battle game &middot; New tanks join at missions 2, 5, 8, 10, 12, 15, 20 and 25 &middot; Missions 11+ are generated</span><button id="mdbgBtn">&#9835; Music debug</button><button id="tdbgBtn">&#9881; Tank debug</button><button id="footFull">&#x26F6; Full screen (F)</button></div>
 <div id="mdbg" class="hidden">
   <div class="mhead"><b>&#9835; Music debug</b><span id="mClock"></span><button id="mClose" title="Close">&times;</button></div>
   <div id="mTotal"></div>
@@ -741,7 +749,8 @@ const HB = 24;                       // block height (pseudo-3D extrusion)
 const OX = CELL, OY = CELL + HB;     // world origin on screen
 const CW = (COLS + 2) * CELL, CH = (ROWS + 2) * CELL + HB;
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
-const dpr = Math.min(2, window.devicePixelRatio || 1);
+// draw sharp enough for the board to fill a full screen (on a 1080p monitor that's ~1.5x the normal size)
+const dpr = Math.min(2, Math.max(window.devicePixelRatio || 1, Math.min(1.6, (screen.height || 0) * (window.devicePixelRatio || 1) / 700)));
 cv.width = CW * dpr; cv.height = CH * dpr;
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, x]; }
 const [floorC, fctx] = mkCanvas(CW, CH), [decalC, dctx] = mkCanvas(W, H);
@@ -1675,6 +1684,7 @@ addEventListener('keydown', e => {
     else if (state === 'play' || state === 'intro') setPaused(!paused);
   }
   if (k === 'm') { muted = !muted; TankMusic.setMuted(muted); }
+  if (k === 'f' && !e.repeat) toggleFullscreen();
   if (k === '`' || k === 'f2') { e.preventDefault(); showDebug(); }
   if (k === 'f3') { e.preventDefault(); showTankDebug(); }
   if (k === 'q' && gameStarted && state !== 'title') returnToMenu();
@@ -1697,20 +1707,33 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- Touch controls: joystick to drive, tap the board to aim + fire, Mine and Pause buttons ----------
 const isTouch = (() => { try { return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } })();
 let touchMove = { x: 0, y: 0 }, joyId = null, touchShown = false;
-const joyEl = document.getElementById('joy'), joyKnob = document.getElementById('joyKnob'), touchPanel = document.getElementById('touchPanel');
+const joyEl = document.getElementById('joy'), joyKnob = document.getElementById('joyKnob'), joyZone = document.getElementById('joyZone'), touchPanel = document.getElementById('touchPanel');
 const setKnob = (dx, dy) => { joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; };
 const hideTouchHint = () => { const h = document.getElementById('touchHint'); if (h) h.style.opacity = '0'; };
+let joyCx = 0, joyCy = 0;   // where the stick is centred for the current touch
 function joyUpdate(e) {
-  const r = joyEl.getBoundingClientRect(), max = r.width * 0.38;
-  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const max = joyEl.offsetWidth * 0.38;
+  let dx = e.clientX - joyCx, dy = e.clientY - joyCy;
   const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
   setKnob(dx, dy);
   touchMove = Math.hypot(dx, dy) / max < 0.18 ? { x: 0, y: 0 } : { x: dx / max, y: dy / max };   // small dead zone
 }
-joyEl.addEventListener('pointerdown', e => { e.preventDefault(); audio(); joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (_) {} joyUpdate(e); hideTouchHint(); });
-joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyUpdate(e); });
-const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; touchMove = { x: 0, y: 0 }; setKnob(0, 0); };
-joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+// The whole zone is the stick: a touch anywhere in it moves the stick under the thumb (kept inside the zone).
+joyZone.addEventListener('pointerdown', e => {
+  if (joyId !== null) return;
+  e.preventDefault(); audio(); hideTouchHint(); joyId = e.pointerId;
+  try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+  joyEl.style.translate = ''; joyEl.classList.add('held');
+  const z = joyZone.getBoundingClientRect(), r = joyEl.getBoundingClientRect(), half = r.width / 2;
+  joyCx = Math.min(Math.max(e.clientX, z.left + half), z.right - half);
+  joyCy = Math.min(Math.max(e.clientY, z.top + half), z.bottom - half);
+  joyEl.style.translate = `${joyCx - (r.left + half)}px ${joyCy - (r.top + half)}px`;
+  joyUpdate(e);
+});
+joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyUpdate(e); });
+const joyRelease = () => { joyId = null; touchMove = { x: 0, y: 0 }; setKnob(0, 0); joyEl.classList.remove('held'); joyEl.style.translate = ''; };
+const joyEnd = e => { if (e.pointerId === joyId) joyRelease(); };
+joyZone.addEventListener('pointerup', joyEnd); joyZone.addEventListener('pointercancel', joyEnd);
 // tap the board: aim there and fire (or resume, if paused)
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;          // mouse clicks go through the mousedown handler
@@ -1759,14 +1782,17 @@ function syncFullscreenButtons() {
   const on = isFullscreen();
   document.getElementById('fullBtn').textContent = on ? 'Exit full screen' : '⛶ Full screen';
   document.getElementById('tFull').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  document.getElementById('footFull').textContent = on ? 'Exit full screen (F)' : '⛶ Full screen (F)';
 }
 document.addEventListener('fullscreenchange', syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
 document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
 document.getElementById('tFull').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); });
-// the title-screen button: only on touch screens, and not when already running as a home-screen app
-document.getElementById('fullRow').classList.toggle('hidden', !isTouch || runningAsApp);
+document.getElementById('footFull').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
+// hidden only when already running as a home-screen app (that is already full screen)
+document.getElementById('fullRow').classList.toggle('hidden', runningAsApp);
 document.getElementById('tFull').classList.toggle('hidden', runningAsApp);
+document.getElementById('footFull').classList.toggle('hidden', runningAsApp);
 
 // show the controls only on touch screens, and only while a game is being played
 function touchUiTick() {
@@ -1776,7 +1802,7 @@ function touchUiTick() {
   if (playing === touchShown) return;
   touchShown = playing; touchPanel.classList.toggle('hidden', !playing);
   document.body.classList.toggle('touchPlay', playing);   // shrinks the board to make room for the panel
-  if (!playing) { touchMove = { x: 0, y: 0 }; joyId = null; setKnob(0, 0); }
+  if (!playing) joyRelease();
 }
 
 // Keyboard + mouse -> an input record. Aim is measured from the turret's on-screen position (~18px above ground).
@@ -2258,7 +2284,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.12 (29 Nov 2026)';
+const GAME_VERSION = '1.13 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
