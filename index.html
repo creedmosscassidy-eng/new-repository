@@ -772,7 +772,8 @@ const shotSpeed = c => c.bulletSpeed * SHOT_SPEED_SCALE;
 //   Mines     mines (max placed at once), mineStyle: random | strategic | pressure, mineCooldown (s)
 //   Aiming    turret (rad/s), aim (s between re-aims), aimChance (0-1, how often it bothers to aim),
 //             rays (bank-shot search; 0 = only straight shots), spread (inaccuracy, rad), lead (predicts movement)
-//   Avoidance dodge (sidesteps incoming shots), smart (also avoids the player's mines)
+//   Avoidance dodge (sidesteps incoming shots), dodgeChance (0-1, share of shots it notices; default all),
+//             smart (also avoids the player's mines)
 //   Special   stealth (invisible, leaves tracks), intercept (shoots your bullets down)
 const TYPES = {
   1: { name: 'Sentry',  archetype: 'Basic turret',          unlock: 1,  color: '#a7b1bb', score: 100,
@@ -791,11 +792,13 @@ const TYPES = {
        speed: 135, move: 'wander', rethink: 1.4,
        weapon: 'bullet', bulletSpeed: 165, bounces: 1, maxBullets: 1, fireRate: 3.2,
        mines: 4, mineStyle: 'strategic', mineCooldown: 1.4,
-       turret: 1.6, aim: 0.9, aimChance: 0.6, rays: 0, spread: 0.1 },
+       turret: 1.6, aim: 0.9, aimChance: 0.6, rays: 0, spread: 0.1,
+       dodge: true, dodgeChance: 0.5, smart: true },   // still darts about at random, but steps round your mines and sees about half your shots coming
   5: { name: 'Hornet',  archetype: 'Multi-shot attacker',   unlock: 10, color: '#f07c2c', score: 300,
        speed: 80,  move: 'aggressive', rethink: 1.8,
        weapon: 'bullet', bulletSpeed: 200, bounces: 1, maxBullets: 3, fireRate: 0.45, burst: 0.6,
-       turret: 2.4, aim: 0.35, rays: 24, spread: 0.08 },
+       turret: 2.4, aim: 0.35, rays: 24, spread: 0.08,
+       dodge: true, dodgeChance: 0.7 },   // keeps charging in, but sidesteps most shots instead of driving into them (Keeper dodges every one)
   8: { name: 'Bastion', archetype: 'Ricochet turret',       unlock: 12, color: '#25a38f', score: 350,
        speed: 0,   move: 'none',
        weapon: 'rocket', bulletSpeed: 300, bounces: 2, maxBullets: 2, fireRate: 1.0, burst: 0.4,
@@ -1537,8 +1540,14 @@ function planFlee(t) {
 
 function findThreat(t) {
   let best = null, bestT = 1e9;
+  const chance = t.cfg.dodgeChance === undefined ? 1 : t.cfg.dodgeChance;
   for (const b of bullets) {
     if (b.owner === t && b.age < 0.4) continue;
+    if (chance < 1) {   // decided once per bullet: a shot it doesn't notice stays unnoticed
+      if (!t.noticed) t.noticed = new WeakMap();
+      let n = t.noticed.get(b); if (n === undefined) { n = rand() < chance; t.noticed.set(b, n); }
+      if (!n) continue;
+    }
     const dx = t.x - b.x, dy = t.y - b.y, v2 = b.vx * b.vx + b.vy * b.vy;
     const tca = (dx * b.vx + dy * b.vy) / v2;
     if (tca < 0 || tca > 0.75) continue;
@@ -1965,6 +1974,7 @@ const STAT_FIELDS = [
   ['mines', 'Max mines', 0, 6, 1], ['mineCooldown', 'Mine cooldown (s)', 0.5, 10, 0.5],
   ['turret', 'Turret speed', 0.2, 6, 0.1], ['aim', 'Re-aim every (s)', 0.1, 2, 0.05], ['aimChance', 'Attention (0–1)', 0, 1, 0.05],
   ['rays', 'Bank-shot search rays', 0, 96, 4], ['spread', 'Inaccuracy (rad)', 0, 0.5, 0.005],
+  ['dodgeChance', 'Shots noticed (0–1)', 0, 1, 0.05],
 ];
 const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
 const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets']];
@@ -1974,7 +1984,7 @@ function buildEditor() {
   const c = TYPES[editK], val = (f, d) => c[f] === undefined ? d : c[f];
   $('tEdit').innerHTML =
     STAT_SELECTS.map(([f, l, opts]) => `<span>${l}</span><select data-f="${f}">${opts.map(o => `<option ${val(f, opts[0]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select><span></span>`).join('') +
-    STAT_FIELDS.map(([f, l, min, max, step]) => { const v = val(f, f === 'aimChance' ? 1 : 0); return `<span>${l}</span><input type="range" data-f="${f}" min="${min}" max="${max}" step="${step}" value="${v}"><span id="tv-${f}">${v}</span>`; }).join('') +
+    STAT_FIELDS.map(([f, l, min, max, step]) => { const v = val(f, f === 'aimChance' || f === 'dodgeChance' ? 1 : 0); return `<span>${l}</span><input type="range" data-f="${f}" min="${min}" max="${max}" step="${step}" value="${v}"><span id="tv-${f}">${v}</span>`; }).join('') +
     STAT_FLAGS.map(([f, l]) => `<span>${l}</span><input type="checkbox" data-f="${f}" ${c[f] ? 'checked' : ''} style="justify-self:start"><span></span>`).join('');
 }
 $('tType').onchange = e => { editK = e.target.value; buildEditor(); };
@@ -2298,7 +2308,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 2, MP_MAX = 4;
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.15 (29 Nov 2026)';
+const GAME_VERSION = '1.16 (29 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
