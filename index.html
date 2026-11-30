@@ -1814,7 +1814,8 @@ function drawRails() {
       const d = Math.abs((cyc % 1) - 0.5), m = d < 0.12 ? 1 : d < 0.3 ? 1 - (d - 0.12) / 0.18 : 0;   // 1 = red, with a short fade each way
       const n = Math.floor(cyc + 0.5);   // one beep at the peak of each red pulse, so they speed up with it
       if (n > (t.rail.beeps || 0)) { t.rail.beeps = n; beep(1000 + 500 * k, 0.07, 'square', 0.03 + 0.03 * k); }
-      const r = Math.round(40 + 192 * m), g = Math.round(120 - 82 * m), b = Math.round(255 - 228 * m), w = 3 + 9 * k;   // and it widens
+      // muted blue (88,128,186) fading to muted red (186,84,78); and it widens
+      const r = Math.round(88 + 98 * m), g = Math.round(128 - 44 * m), b = Math.round(186 - 108 * m), w = 3 + 9 * k;
       ctx.beginPath(); ctx.moveTo(x0, y0 - RAIL_Z); ctx.lineTo(x1, y1 - RAIL_Z);
       ctx.strokeStyle = `rgba(${r},${g},${b},.16)`; ctx.lineWidth = w * 2.2; ctx.stroke();   // soft glow
       ctx.strokeStyle = `rgba(${r},${g},${b},${0.42 + 0.18 * m})`; ctx.lineWidth = w; ctx.stroke();
@@ -3127,7 +3128,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.40 (30 Nov 2026)';
+const GAME_VERSION = '1.41 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
