@@ -2679,6 +2679,12 @@ function drawTankShadow(t) {
   ctx.restore();
 }
 
+// Light comes from the top of the screen (a touch to the left, like the turret dome's shine), whichever way a tank
+// faces. Parts drawn in the tank's rotated space work out where that light falls with these.
+const LIGHT_X = -0.29, LIGHT_Y = -0.96;   // screen direction towards the light
+const toLocal = (x, y, a) => [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a) + y * Math.cos(a)];
+// how much a side whose outward direction is (nx, ny) in the tank's rotated space faces the light: 0..1
+const litSide = (nx, ny, a) => Math.max(0, (nx * Math.cos(a) - ny * Math.sin(a)) * LIGHT_X + (nx * Math.sin(a) + ny * Math.cos(a)) * LIGHT_Y);
 function drawTank(t) {
   const c = t.cfg, col = c.color, X = t.x, Y = t.y, B = t.body, T = t.turret;
   let alpha = 1;
@@ -2702,28 +2708,34 @@ function drawTank(t) {
     ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
     ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
     for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill();
+    const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
+    if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
+    if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
   });
   // hull: extruded box
   for (let z = 6; z < 13; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 8 ? dark : mid; rr(ctx, -16, -12, 32, 24, 6); ctx.fill(); });
   layer(X, Y, 13, B, () => {
-    const g = ctx.createLinearGradient(-16, -12, 10, 14); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.12));
+    const [lx, ly] = toLocal(LIGHT_X * 18, LIGHT_Y * 18, B);   // bright on the side towards the light, whatever the hull's angle
+    const g = ctx.createLinearGradient(lx, ly, -lx, -ly); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.12));
     ctx.fillStyle = g; rr(ctx, -16, -12, 32, 24, 6); ctx.fill();
     cosPaint(t, 'hull');
     ctx.strokeStyle = shade(col, -0.28); ctx.lineWidth = 1.2; rr(ctx, -12, -8.5, 24, 17, 4); ctx.stroke();
     ctx.fillStyle = shade(col, -0.18); rr(ctx, 11, -9, 4, 18, 2); ctx.fill();               // front plate
     ctx.fillStyle = shade(col, -0.35); rr(ctx, -15, -5, 3, 10, 1.5); ctx.fill();            // rear vent
-    ctx.fillStyle = 'rgba(255,255,255,.45)'; rr(ctx, -13, -11, 24, 2.4, 1.2); ctx.fill();   // gloss edge
+    for (const [nx, ny, x, y, w, h] of [[0, -1, -13, -11, 24, 2.4], [0, 1, -13, 8.6, 24, 2.4], [1, 0, 13.2, -8, 2, 16], [-1, 0, -15.2, -8, 2, 16]]) {   // gloss on the edges facing the light
+      const k = litSide(nx, ny, B); if (k > 0.05) { ctx.fillStyle = `rgba(255,255,255,${0.45 * k})`; rr(ctx, x, y, w, h, 1.2); ctx.fill(); }
+    }
     ctx.fillStyle = shade(col, -0.3); for (const [rx, ry] of [[-12, -9], [-12, 9], [9, -9], [9, 9]]) { circ(ctx, rx, ry, 1.2); ctx.fill(); }
   });
   const rec = t.recoil * 3.5;
   const drawBarrel = () => {
     for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, 22, 6.6, 3.3); ctx.fill(); });
     layer(X, Y, 18, T, () => {
-      const g = ctx.createLinearGradient(0, -3.3, 0, 3.3); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
+      const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
+      const g = ctx.createLinearGradient(0, -3.3 * sd, 0, 3.3 * sd); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
       ctx.fillStyle = g; rr(ctx, 4 - rec, -3.3, 22, 6.6, 3.3); ctx.fill();
       ctx.fillStyle = shade(col, -0.45); rr(ctx, 22 - rec, -4.3, 5, 8.6, 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, 7 - rec, -2.4, 15, 1.4, 0.7); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * (0.4 + 0.6 * Math.abs(f))})`; rr(ctx, 7 - rec, sd > 0 ? -2.4 : 1, 15, 1.4, 0.7); ctx.fill();
     });
     if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
       const k = 1 - t.windup / ROCKET_WINDUP;
@@ -2925,7 +2937,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.28 (30 Nov 2026)';
+const GAME_VERSION = '1.29 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
