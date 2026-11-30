@@ -534,7 +534,7 @@ body:not(.devOn) .devOnly{display:none!important}
       <div class="cTabs" id="cTabs"></div>
       <div class="cItems" id="cItems"></div>
       <p id="cMsg" class="muted" style="font-size:13px;min-height:18px;margin-top:6px"></p>
-      <details id="cDev"><summary>Developer testing</summary>
+      <details id="cDev" class="devOnly"><summary>Developer testing</summary>
         <div id="cDevInfo"></div>
         <label><input type="checkbox" id="cUnlockAll"> Unlock everything for now (not saved)</label>
         <div class="custRow"><button id="cRandom">Random combination</button><button id="cCycle">Cycle combinations</button></div>
@@ -2107,7 +2107,8 @@ function updateEnemy(t, dt) {
 // ---------- Input ----------
 const keys = {}; let mouse = { x: W / 2, y: H / 2 }, wantFire = false, wantMine = false;
 addEventListener('keydown', e => {
-  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or code
+  const tg = e.target;   // typing a name or code: let the box have the keys (checkboxes and sliders don't count)
+  if (tg && (/^(SELECT|TEXTAREA)$/.test(tg.tagName) || (tg.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(tg.type)))) return;
   const k = e.key.toLowerCase();
   if (k === '`') { e.preventDefault(); devConsole(); return; }
   if (state === 'brief' && (k === 'enter' || k === ' ')) { e.preventDefault(); if (!e.repeat) beginFight(); return; }
@@ -2555,7 +2556,10 @@ function devHash(str) {   // small non-cryptographic hash (good enough to keep a
 let devUnlocked = false;
 function setDevUnlocked(v) {
   devUnlocked = v; document.body.classList.toggle('devOn', v);   // not saved: every visit starts with the dev tools closed
-  if (!v) { showDebug(false); showTankDebug(false); }
+  if (!v) {
+    showDebug(false); showTankDebug(false); $('cDev').open = false;
+    const ua = $('cUnlockAll'); if (ua.checked) { ua.checked = false; ua.onchange({ target: ua }); }   // test-only cosmetics come off with the dev tools
+  }
 }
 setDevUnlocked(false); try { localStorage.removeItem('mt_dev'); } catch (e) {}   // drop the old saved unlock from v1.22-1.26
 function dcLog(text, cls) {
@@ -2921,7 +2925,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.27 (30 Nov 2026)';
+const GAME_VERSION = '1.28 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
