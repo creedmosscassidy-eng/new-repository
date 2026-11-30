@@ -2835,9 +2835,10 @@ function drawTank(t) {
     }
     ctx.fillStyle = shade(col, -0.3); for (const [rx, ry] of [[-12, -9], [-12, 9], [9, -9], [9, 9]]) { circ(ctx, rx, ry, 1.2); ctx.fill(); }
   });
-  const rec = t.recoil * 3.5, bl = c.weapon === 'rail' ? 32 : 22;   // barrel length
+  const rec = t.recoil * 3.5, bl = c.weapon === 'rail' ? 32 : c.rocket ? 28 : 22;   // barrel length (to the muzzle)
   const drawBarrel = () => {
     if (c.weapon === 'none') return;   // Kamikaze: no gun
+    if (c.rocket) { drawLauncher(); return; }
     for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill(); });
     layer(X, Y, 18, T, () => {
       const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
@@ -2851,6 +2852,35 @@ function drawTank(t) {
       }
     });
     if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
+      const k = 1 - t.windup / ROCKET_WINDUP;
+      ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
+      ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
+    });
+  };
+  // Rocket tanks (Lancer, Bastion, Warden): a boxy launcher tube with fins, a hazard band and a warhead in its mouth
+  const drawLauncher = () => {
+    const hw = 4.8, x0 = 3 - rec, L = 25;
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, x0, -hw, L, hw * 2, 2); ctx.fill(); });
+    layer(X, Y, 18, T, () => {
+      const f = Math.sin(T) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // lit side, as for the round barrel
+      ctx.fillStyle = shade(col, -0.4);   // fins at the base
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x0 + 7, s * hw); ctx.lineTo(x0 + 14, s * hw); ctx.lineTo(x0 + 8, s * (hw + 3.4)); ctx.closePath(); ctx.fill(); }   // just clear of the turret dome
+      const g = ctx.createLinearGradient(0, -hw * sd, 0, hw * sd); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, shade(col, -0.35));
+      ctx.fillStyle = g; rr(ctx, x0, -hw, L, hw * 2, 2); ctx.fill();
+      ctx.save(); rr(ctx, x0 + L - 9, -hw, 4.5, hw * 2, 0.5); ctx.clip();   // yellow and black hazard band
+      ctx.fillStyle = '#f2c230'; ctx.fillRect(x0 + L - 9, -hw, 4.5, hw * 2);
+      ctx.strokeStyle = '#2a2f35'; ctx.lineWidth = 1.3; ctx.beginPath();
+      for (let i = -2; i <= 2; i++) { ctx.moveTo(x0 + L - 11 + i * 3, hw); ctx.lineTo(x0 + L - 4 + i * 3, -hw); }
+      ctx.stroke(); ctx.restore();
+      ctx.fillStyle = shade(col, -0.45); rr(ctx, x0 + L - 1, -hw - 1, 4, hw * 2 + 2, 1.5); ctx.fill();   // muzzle rim
+      ctx.fillStyle = '#15181c'; rr(ctx, x0 + L + 0.6, -hw + 1.4, 2.2, hw * 2 - 2.8, 1); ctx.fill();     // the tube's mouth
+      if (t.recoil < 0.3) {   // the next rocket's warhead (gone for a moment right after a shot)
+        ctx.fillStyle = '#e8402a'; circ(ctx, x0 + L + 1.7, 0, 2.1); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.75)'; circ(ctx, x0 + L + 1.2, -0.7 * sd, 0.7); ctx.fill();
+      }
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * (0.4 + 0.6 * Math.abs(f))})`; rr(ctx, x0 + 3, sd > 0 ? -hw + 1 : hw - 2.4, L - 13, 1.4, 0.7); ctx.fill();
+    });
+    if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up glow at the mouth (Lancer, Warden)
       const k = 1 - t.windup / ROCKET_WINDUP;
       ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
       ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
@@ -3057,7 +3087,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.31 (30 Nov 2026)';
+const GAME_VERSION = '1.32 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
