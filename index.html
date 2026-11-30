@@ -285,6 +285,49 @@ body.building #hud{visibility:hidden}
 #tdbg .edit input[type=range]{width:100%}
 #tdbg .edit select{font:inherit}
 #tdbg .muted{color:#8a7560}
+/* ---------- dev tools are hidden until unlocked from the dev console ---------- */
+body:not(.devOn) .devOnly{display:none!important}
+#devCon{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));background:#1d1611f2;color:#fff4df;border-radius:14px;padding:10px 12px;box-shadow:0 18px 40px #000a;z-index:60;display:flex;flex-direction:column;gap:6px;font-size:13px}
+#devCon .dcHead{display:flex;align-items:center;gap:8px}
+#devCon .dcHead b{flex:1;font-size:15px}
+#devCon button{font-size:13px;padding:2px 9px;border-radius:8px;box-shadow:none}
+#dcLog{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#d9c6ad;user-select:text}
+#dcLog .ok{color:#9fe0a8}
+#dcLog .err{color:#ff9a8a}
+#dcIn{font:600 15px ui-monospace,Consolas,monospace;background:#fff4df;color:#3a2a1e;border:0;border-radius:8px;padding:8px 10px;outline:none}
+/* ---------- mission briefing (between missions) ---------- */
+.briefBar{width:min(260px,70%);height:6px;border-radius:3px;background:#e3d2b6;overflow:hidden}
+.briefBar i{display:block;height:100%;width:100%;background:#c0392b;border-radius:3px;transform-origin:left}
+#brief{position:fixed;border-radius:0;z-index:40;background:#2a2019f5}   /* the whole screen, so it fits on a sideways phone */
+.briefCard{width:min(540px,100%);gap:10px}
+.briefType{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#c0392b;border-radius:999px;padding:3px 12px}
+#briefList{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px}
+#briefList li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;background:#fff;border-radius:12px;padding:7px 12px;box-shadow:inset 0 -3px 0 #e3d2b6;text-align:left}
+#briefList li.new{outline:3px solid #c0392b;outline-offset:-1px}
+#briefList i{width:16px;height:16px;border-radius:4px;grid-row:span 2;box-shadow:inset 0 -3px 0 #0003}
+#briefList .nm{font-weight:700}
+#briefList .nm small{font-weight:500;color:#8a7560;margin-left:6px}
+#briefList .nm em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;color:#fff;background:#c0392b;border-radius:999px;padding:1px 7px;margin-left:6px}
+#briefList .tip{font-size:13px;color:#8a7560;line-height:1.3}
+/* ---------- game over stats + sound settings ---------- */
+.overStats{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440}
+.overStats b{color:var(--cardInk)}
+.overStats .kills{flex-basis:100%;display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:center}
+.overStats i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:4px;box-shadow:inset 0 -2px 0 #0003}
+.soundRow{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440;font-weight:600}
+.soundRow label{display:flex;align-items:center;gap:6px}
+.soundRow input{width:110px;accent-color:#c0392b}
+/* sideways phones: a compact briefing so the Start button fits */
+@media (max-height:520px){
+  .briefCard{padding:12px 18px;gap:6px}
+  .briefCard h1{font-size:26px}
+  #briefKicker,#briefKeys{display:none}
+  #briefList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #briefList li{padding:4px 10px}
+  #briefList .tip{display:none}
+  #briefList li.new .tip{display:block}
+  .briefCard button{padding:6px 28px;font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -295,7 +338,7 @@ body.building #hud{visibility:hidden}
   <div class="pill">Score<b id="hScore">0</b></div>
   <div class="pill">Best<b id="hBest">0</b></div>
   <button class="pill lbOpen hidden" title="Leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="lbl">Leaderboard</span></button>
-  <button id="menuBtn" class="pill hidden" title="Back to the title screen (Q)" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
+  <button id="menuBtn" class="pill hidden" title="Back to the title screen" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
 </div>
 <div id="mpHud" class="hidden">
   <div class="chips" id="mpChips"></div>
@@ -311,14 +354,17 @@ body.building #hud{visibility:hidden}
       <kbd>Mouse</kbd><span>Aim turret</span>
       <kbd>Click</kbd><span>Fire (5 shots out, 1 bounce)</span>
       <kbd>Space / Right-click</kbd><span>Drop mine (2 max)</span>
-      <kbd>P / Esc &middot; M</kbd><span>Pause &middot; Mute</span>
+      <kbd>P / Esc / Q &middot; M</kbd><span>Pause menu &middot; Mute</span>
     </div>
     <div id="roster"></div>
     <div id="fullRow" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px">
       <button id="fullBtn" class="ghostBtn" style="font-size:15px;padding:7px 18px">&#x26F6; Full screen</button>
       <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
     </div>
-    <label class="musicVol">&#9835; Music volume <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
+    <div class="soundRow">
+      <label class="musicVol">&#9835; Music volume <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
+      <label>Effects <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"></label>
+    </div>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
       <div class="menuGroup">
@@ -331,8 +377,8 @@ body.building #hud{visibility:hidden}
           <button id="shipsBtn" title="The sister game: toy pirate ships in a paddling pool (early version)" onclick="location.href='ships.html'" style="background:#1f9bd1;color:#fff;box-shadow:0 5px 0 #13648a">&#9973; Me Ships</button>
         </div>
       </div>
-      <div class="menuDivider"></div>
-      <div class="menuGroup">
+      <div class="menuDivider devOnly"></div>
+      <div class="menuGroup devOnly">
         <span class="menuLabel">Dev tools</span>
         <div class="menuRow">
           <button id="labBtn" class="devTool" title="Empty arena with the music debug panel: spawn and destroy tanks to hear the soundtrack change" style="background:#2f86e0;color:#fff;box-shadow:0 5px 0 #1b5a9e">Music Lab</button>
@@ -343,13 +389,34 @@ body.building #hud{visibility:hidden}
       </div>
     </div>
   </div></div>
+  <div id="pauseMenu" class="overlay hidden"><div class="card">
+    <h1>PAUSED</h1>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+      <button id="pauseGo">Continue</button>
+      <button id="pauseQuit" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
+    </div>
+    <span id="pauseHint" class="muted">P, Esc or Q to continue</span>
+  </div></div>
   <div id="over" class="overlay hidden"><div class="card">
     <h1 id="overTitle">GAME OVER</h1>
     <p id="overText"></p>
+    <div id="overStats" class="overStats"></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
       <button id="againBtn">Play again</button>
       <button id="overMenuBtn" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
     </div>
+  </div></div>
+
+  <!-- ===== Mission briefing: shown between missions, before a short frozen look at the board ===== -->
+  <div id="brief" class="overlay hidden"><div class="card briefCard">
+    <span id="briefKicker" class="menuLabel"></span>
+    <h1 id="briefTitle"></h1>
+    <span id="briefType" class="briefType"></span>
+    <p id="briefSub"></p>
+    <ul id="briefList"></ul>
+    <button id="briefGo">Start mission</button>
+    <span class="muted" id="briefKeys">Enter or Space to start</span>
+    <div class="briefBar" title="The mission starts by itself when this runs out"><i id="briefBarFill"></i></div>
   </div></div>
 
   <!-- ===== Level select (practice, separate from the campaign) ===== -->
@@ -421,6 +488,11 @@ body.building #hud{visibility:hidden}
   <div id="lbModal" class="overlay hidden"><div class="lbCard" id="lbModalCard"></div></div>
   <div id="cosNote" class="hidden"><div class="card"><h2>New cosmetics unlocked!</h2><ul id="cosNoteList"></ul><p style="font-size:13px;text-align:center">Equip them in Customization on the title screen. (Click to close.)</p></div></div>
   <div id="toast" class="hidden"></div>
+  <div id="devCon" class="hidden" role="dialog" aria-label="Dev console">
+    <div class="dcHead"><b>Console</b><button id="dcClose" title="Close (Esc)">&times;</button></div>
+    <div id="dcLog"></div>
+    <input id="dcIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a code and press Enter">
+  </div>
   <div id="mpFeed"></div>
   <div id="mpSpec" class="hidden">Eliminated &mdash; spectating. You're back in next round.</div>
   <div id="mpRoundBoard" class="hidden"><div class="board" id="mpBoardInner"></div></div>
@@ -466,7 +538,7 @@ body.building #hud{visibility:hidden}
       <div class="cTabs" id="cTabs"></div>
       <div class="cItems" id="cItems"></div>
       <p id="cMsg" class="muted" style="font-size:13px;min-height:18px;margin-top:6px"></p>
-      <details id="cDev"><summary>Developer testing</summary>
+      <details id="cDev" class="devOnly"><summary>Developer testing</summary>
         <div id="cDevInfo"></div>
         <label><input type="checkbox" id="cUnlockAll"> Unlock everything for now (not saved)</label>
         <div class="custRow"><button id="cRandom">Random combination</button><button id="cCycle">Cycle combinations</button></div>
@@ -950,7 +1022,9 @@ const TYPES = {
   1: { name: 'Sentry',  archetype: 'Basic turret',          unlock: 1,  color: '#a7b1bb', score: 100,
        speed: 0,   move: 'none',
        weapon: 'bullet', bulletSpeed: 160, bounces: 1, maxBullets: 1, fireRate: 2.6,
-       turret: 0.9, aim: 0.9, aimChance: 0.45, rays: 0, spread: 0.12 },
+       // looks for you 85% of the time (was 45%) and tries 36 bank-shot angles (was 12); aims where you are now, no
+       // leading, and keeps its inaccuracy. Measured on missions 1/3/4: about one shot every 7 s on average.
+       turret: 0.9, aim: 0.9, aimChance: 0.85, rays: 36, spread: 0.12 },
   2: { name: 'Rover',   archetype: 'Basic mobile',          unlock: 2,  color: '#f5c518', score: 150,
        speed: 42,  move: 'defensive', rethink: 3,
        weapon: 'bullet', bulletSpeed: 165, bounces: 1, maxBullets: 1, fireRate: 2.3,
@@ -985,39 +1059,89 @@ const TYPES = {
        weapon: 'bullet', bulletSpeed: 200, bounces: 1, maxBullets: 5, fireRate: 0.6, burst: 0.4,
        mines: 2, mineStyle: 'random', mineCooldown: 4,
        turret: 2.2, aim: 0.4, rays: 32, spread: 0.05, smart: true, stealth: true },
-  7: { name: 'Warden',  archetype: 'Elite assault tank',    unlock: 25, color: '#d23c3c', score: 600,
+  7: { name: 'Warden',  archetype: 'Elite assault tank',    unlock: 100,   // held back: no campaign mission yet (debuted at 25, now shelved)
+       color: '#d23c3c', score: 600,
        speed: 155, move: 'hunter', rethink: 0.8, turnRate: 6,
        weapon: 'rocket', bulletSpeed: 400, bounces: 0, maxBullets: 2, fireRate: 0.8, burst: 0.5,
        mines: 2, mineStyle: 'pressure', mineCooldown: 3,
        turret: 3.4, aim: 0.25, rays: 0, spread: 0.015, lead: true, dodge: true, smart: true },
+  // Letter keys: the digits are all taken, and a tank's key is also its map character (K and R in level maps).
+  // Kamikaze can't shoot: it runs you down and goes off with a mine's blast (however it dies). As fast as the
+  // Sapper, so faster than you; it doesn't avoid your mines, so mining its path or shooting it early both work.
+  K: { name: 'Kamikaze', archetype: 'Rolling bomb',          unlock: 17, color: '#3b3f46', score: 300,
+       speed: 135, move: 'charge', rethink: 0.5, turnRate: 7,   // the Sapper's speed
+       weapon: 'none', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
+       turret: 4, aim: 1, rays: 0, spread: 0, kamikaze: true },
+  // Railgun: locks on with a blinking dotted line (railAim s), then a beam (railBeam s) crosses the whole board,
+  // straight through walls; then railCooldown s before the next one. Slow, and stops while it shoots.
+  R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 99,    // held back: no campaign mission yet (debuted at 22, now shelved)
+       color: '#18b3c9', score: 500,
+       speed: 40,  move: 'keepaway', rethink: 3,   // the Lancer's speed, so it dodges as well as the Lancer does
+       weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
+       railAim: 1, railBeam: 0.75, railCooldown: 5,
+       turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
+  // Taser: small, fast and harmless on its own. It runs at you and, within 2 tiles with a clear line, zaps you with
+  // a beam that halves your speed, for 3 s at a time; then it runs off for 3 s and comes back. It crawls while
+  // zapping, notices about half your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
+  T: { name: 'Taser', archetype: 'Shock tank',             unlock: 98,    // held back for a later mission
+       color: '#22336b', score: 250, r: 11, scale: 0.75,
+       speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
+       weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
+       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.5 },
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
-const DIFFICULTY_ORDER = Object.keys(TYPES).map(Number).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
+const typeKey = k => isNaN(k) ? String(k) : +k;   // tank keys are numbers, except the lettered ones (K, R)
+const DIFFICULTY_ORDER = Object.keys(TYPES).map(typeKey).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
 // Soundtrack role for each tank (see music.js ROLES), matched to its behaviour slot.
-const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black' };
+const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow' };   // new tanks share a role with a similar one
 for (const k in TYPES) TYPES[k].music = MUSIC_ROLE[k];
 
 // ---------- Missions (original layouts) ----------
 // . floor  # block  x cardboard box (mines destroy)  o hole (blocks tanks, not shots)  P player  digits = enemy type
 const LEVELS = [
-['......................','......................','......................','..........##..........','..........##..........','......................','..P................1..','......................','..........##..........','..........##..........','......................','......................','......................'],
-['......................','...............2......','......#######.........','......................','..................#...','..................#...','..P...............#.1.','..................#...','..................#...','......................','......#######.........','...............2......','......................'],
-['......................','..........x.......1...','..........x...........','....###...x....###....','......................','......................','.P........xx.......2..','......................','......................','....###...x....###....','..........x...........','..........x.......1...','...............2......'],
+['......................','......................','......................','..........##..........','..........##..........','..........xx..........','..P.......xx.......1..','..........xx..........','..........##..........','..........##..........','......................','......................','......................'],
+['......................','...............2......','......#######.........','......................','..................#...','..................#...','..P...............#...','..................#...','..................#...','......................','......#######.........','...............2......','......................'],
 ['......................','..####........####....','..#..............1#...','..#...............#...','......................','........######........','..P.......2...........','........######........','......................','..#...............#...','..#..............1#...','..####........####....','......................'],
+['...............2......','..........x.......1...','..........x...........','....###...x....###....','......................','......................','.P........xx.......2..','......................','......................','....###...x....###....','..........x...........','..........x.......1...','...............2......'],
 // mission 5: Lancer (rocket tank) debut
-['......................','...x....x....x....3...','...x....x....x........','...x....x....x........','......................','.....xxxx....xxxx.....','.P..................2.','.....xxxx....xxxx.....','......................','...x....x....x........','...x....x....x........','...x....x....x....1...','......................'],
-['......................','......................','....##....##....##....','....##....##....##.3..','......................','......................','.P..............1.....','......................','......................','....##....##....##.2..','....##....##....##....','......................','......................'],
-['......................','......oooo............','......oooo.......2....','......................','..............oooo....','........##....oooo....','.P......##.........3..','........##....oooo....','..............oooo....','......................','......oooo.......2....','......oooo............','......................'],
-// mission 8: Sapper (mine layer) debut
-['......................','.......#......#.......','.......#..4...#.......','.......#......#....3..','....####......####....','......................','.P..........2.........','......................','....####......####....','.......#......#....1..','.......#..4...#.......','.......#......#.......','......................'],
-['......................','...#..........x...3...','...#..xxxx....x.......','...#..........x...###.','......####............','..........o.......4...','.P........o...........','..........o.......1...','......####............','...#..........x...###.','...#..xxxx....x.......','...#..........x...2...','......................'],
-// mission 10: Hornet (multi-shot) debut
-['......................','......................','...##....xxxx....##...','...#..............#...','..........##......5...','......#...##...#......','.P....#........#...1..','......#...##...#......','..........##......5...','...#..............#...','...##....xxxx....##...','......................','......................'],
+['......................','......................','.....##.........2.....','.....##...............','............ooooo.....','.........#............','.P.......#.........3..','.........#............','............ooooo.....','.....##...............','.....##.........2.....','......................','......................'],
+['......................','......................','....##....##....##....','....##..1.##..1.##....','......................','......................','.P..............3.....','......................','......................','....##..1.##..1.##....','....##....##....##....','......................','......................'],
+['......................','......oooo............','......oooo.......3....','......................','..............xxxx....','........##............','.P......##.........3..','........##............','..............xxxx....','......................','......oooo.......3....','......oooo............','......................'],
+// mission 8: Sapper (mine layer) debut: you start in a sandcastle fort in the middle, a Sapper on each side, Rovers on the diagonals
+['......................','.....2....4.....2.....','...#..............#...','......xx......xx......','........xx..xx........','........x....x........','....4.....P......4....','........x....x........','........xx..xx........','......xx......xx......','...#..............#...','.....2....4.....2.....','......................'],
+['......................','...........o..........','....4......o..........','..#....#...o....3.##..','...........o......##..','...........o..........','....P...4..o..........','...........o..........','...........o......##..','..#....#...o....3.##..','....4......o..........','...........o..........','......................'],
+// mission 10: Hornet (multi-shot) debut: you start in the middle, a Hornet in two opposite corners
+['......................','....................5.','...##....xxxx....##...','...#..............#...','......................','......#........#......','......#...P....#......','......#........#......','......................','...#..............#...','...##....xxxx....##...','.5....................','......................'],
 ];
-// Mission 25 "Full Roster": the Warden's debut, alongside one of every other tank
-const ROSTER_MISSION = 25;
-const ROSTER_MAP = ['......................','.......#......#....1..','..x....#..2...#.......','..x....#......#..3....','..x..........####.....','.........oo...........','.P.......oo.....9...4.','.........oo...........','..x..........####.....','..x....#......#..8....','..x....#..6...#.......','.......#......#....5..','...........7..........'];
+// The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
+const CAMPAIGN_LENGTH = 20;
+// Shelved missions: out of the campaign but kept for later. To bring one back, add its rows to LEVELS (missions
+// 11+ are generated, so LEVELS would need entries up to that number) or raise CAMPAIGN_LENGTH. Play one with the
+// dev console: "shelf" lists them, "shelf 25" plays one (dying retries). Missions 21-30 were shelved on 30 Nov 2026,
+// captured exactly as they played then (the generated ones included).
+const SHELVED_LEVELS = [
+  { was: 21, name: "generated", // Bastion, Phantom, Phantom, Kamikaze, Keeper, Bastion
+    rows: ['......................','...................8..','..............oo......','..............xoxoo...','............9.........','..................6...','.P..#####....#####....','.............K........','......................','...ooxox..6........8..','......oo..............','......................','......................'] },
+  { was: 22, name: "generated", // Railgun, Railgun, Kamikaze, Keeper, Keeper, Kamikaze
+    rows: ['......................','.xx...................','.........o....R..R.xx.','.........oKxxxxxx#....','.........o.x.x........','.........o.x..........','.........oooo.........','.P........x.o...9...K.','........x.x.o.........','....#xxxxxx.o.........','.xx.........o...9.....','...................xx.','......................'] },
+  { was: 23, name: "generated", // Phantom, Railgun, Railgun, Phantom, Kamikaze, Kamikaze, Keeper
+    rows: ['..................R...','..............#####..K','....#####.#...........','......ooooo..R........','..o.....##ooooo.......','oooo....###o.#...6....','###.....#....#.....###','........#.o###....oooo','.......ooooo##.....o.K','.P.........ooooo......','..........6#.#####....','...#####........9.....','......................'] },
+  { was: 24, name: "generated", // Phantom, Phantom, Railgun, Kamikaze, Sapper, Kamikaze, Railgun
+    rows: ['..........x..........K','.....xxx..x.....#.....','..........x.6...#..x..','..........x........x..','....ooo...............','............R.......6.','...............4......','......................','.P.............oooK...','...........x..R.......','..x..#.....x..........','.....#.....x..xxx.....','...........x..........'] },
+  { was: 25, name: "Full roster (hand-made: the Warden's debut, with one of every other tank)", // Sentry, Rover, Lancer, Keeper, Sapper, Bastion, Phantom, Hornet, Warden
+    rows: ['......................','.......#......#....1..','..x....#..2...#.......','..x....#......#..3....','..x..........####.....','.........oo...........','.P.......oo.....9...4.','.........oo...........','..x..........####.....','..x....#......#..8....','..x....#..6...#.......','.......#......#....5..','...........7..........'] },
+  { was: 26, name: "generated", // Bastion, Phantom, Warden, Sapper, Kamikaze, Phantom, Railgun, Keeper
+    rows: ['...............9......','..............#...6o..','..............#....oo.','.....##......oooo.....','.....###......o....###','.....#................','............7..4......','................#....6','.......o......###.....','.P...oooo...R..##.....','.......#..............','..o....#............8.','..........K...........'] },
+  { was: 27, name: "generated", // Phantom, Phantom, Bastion, Kamikaze, Bastion, Warden, Keeper, Keeper
+    rows: ['..................#...','..................#...','....#.....6...xx.8#...','....#......#.......#..','....#......##.6....##.','.P.........#..........','......................','..........#....9....7.','.##......##......#....','..#.......#......#....','...#..xx....9....#....','...#...........8......','...#................K.'] },
+  { was: 28, name: "generated", // Kamikaze, Phantom, Kamikaze, Warden, Phantom, Railgun, Keeper, Keeper, Railgun
+    rows: ['................9....R','..o...................','oooo.....#..K..x......','.......###.....xx.....','.P.o.x#.##.....xx.....','...oox#..#.....xx.####','.....x####..####x....R','####.xx.....#..#xooooo','.....xx.....##.#x.o...','.....xx.....###.9...K.','......x.....#.....oooo','...................o..','..........7...6......6'] },
+  { was: 29, name: "generated", // Lancer, Phantom, Warden, Hornet, Keeper, Phantom, Warden, Hornet, Railgun
+    rows: ['........x..........5..','........x....#9.......','.............#........','.............#........','..........o..#R.....6.','..........oo.#.....xxx','.P......oooooo...6....','........#.oo.........5','........#..o..........','........#..7..7.......','........#.............','........#....x........','.............x.....3..'] },
+  { was: 30, name: "generated", // Warden, Keeper, Phantom, Kamikaze, Keeper, Railgun, Bastion, Warden, Kamikaze
+    rows: ['..............xR......','......o......ooooo....','......o.####..x...K...','........xxxx.K.....#..','...................#..','..........##..####....','.........####.7..6...9','.P..####..##..........','...........7..........','..#.......xxxx........','.......x..####.o......','....ooooo.9...8o......','.......x..............'] },
+];
 
 // ---------- Utilities ----------
 const rand = Math.random;
@@ -1195,14 +1319,17 @@ function treadStamp(c, t, a) {   // one pair of tread marks under tank t, on can
 }
 
 // ---------- Audio ----------
-let AC = null, muted = false;
+let AC = null, muted = false, sfxNode = null;
+let sfxVol = clamp(+(store.get('mt_sfx') ?? 1) || 0, 0, 1);   // effects volume, 0..1 (title-screen slider)
+// every sound effect goes through one gain node, so the Effects slider sets them all
+function sfxOut(a) { if (!sfxNode) { sfxNode = a.createGain(); sfxNode.connect(a.destination); } sfxNode.gain.value = sfxVol; return sfxNode; }
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } return AC; }
 function beep(f, d, type = 'square', v = 0.04, f2) {
   const a = audio(); if (!a || muted) return;
   const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+  o.connect(g).connect(sfxOut(a)); o.start(t); o.stop(t + d + 0.02);
 }
 let noiseBuf = null;
 function boom(v = 0.3, d = 0.6) {
@@ -1211,11 +1338,12 @@ function boom(v = 0.3, d = 0.6) {
   const t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(80, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  s.connect(f).connect(g).connect(a.destination); s.start(t); s.stop(t + d);
+  s.connect(f).connect(g).connect(sfxOut(a)); s.start(t); s.stop(t + d);
 }
 
 // ---------- World ----------
 let grid = [], tanks = [], bullets = [], mines = [], parts = [], player = null;
+let fields = [];   // Taser shock patches on the ground { x, y, t }
 let mission = 1, lives = 3, score = 0, best = +(store.get('rb_best') || 0);
 // Flawless bonus: clear a mission without losing a tank -> +1 spare tank (max MAX_SPARES)
 const MAX_SPARES = 5;
@@ -1224,14 +1352,16 @@ let diedThisMission = false, clearBonus = '';
 let devMode = false;
 // Level select: practise one mission on its own (dying retries; no lives, bonuses or best score)
 let selectMode = false;
-const LEVEL_SELECT_COUNT = 30;
+// Shelf: play a shelved mission on its own (dev console "shelf <n>"); works like practice, back to the menu when cleared
+let shelfMode = false, shelfRows = null;
+const LEVEL_SELECT_COUNT = CAMPAIGN_LENGTH;
 // Music Lab: empty arena for testing the soundtrack; spawn/destroy tanks from the debug panel.
 let labMode = false, labKind = 'music', freezeAI = false, godMode = false, gameStarted = false, showStealth = false, aiOverlay = true;
 const LAB_MAP = ['......................','......................','...##............##...','......................','......................','......................','.P....................','......................','......................','......................','...##............##...','......................','......................'];
 const DEV_ORDER = DIFFICULTY_ORDER; // Sentry, Rover, Lancer, Sapper, Hornet, Bastion, Keeper, Phantom, Warden
 const DEV_MAP = ['......................','......................','....##..........##....','....#............#....','......................','..........xx..........','.P........xx.......E..','..........xx..........','......................','....#............#....','....##..........##....','......................','......................'];
 let customMode = false, customLevel = null;   // a Level Builder test run
-let runKills = {}, runDeaths = 0;   // leaderboard tally for the whole run (kills by tank name)
+let runKills = {}, runDeaths = 0, runShots = 0, runMines = 0, bestAtStart = 0;   // runShots/runMines: game-over stats   // leaderboard tally for the whole run (kills by tank name)
 let state = 'title', stateT = 0, paused = false, spawnList = [], playerSpawn = null, kills = {}, shake = 0, gameTime = 0;
 let wallsDirty = true;
 
@@ -1247,7 +1377,7 @@ function parseMap(rows) {
       const ch = row[c]; let v = 0;
       if (ch === '#') v = 1; else if (ch === 'x') v = 2; else if (ch === 'o') v = 3;
       else if (ch === 'P') p = { x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 };
-      else if (TYPES[ch]) enemies.push({ type: +ch, x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
+      else if (TYPES[ch]) enemies.push({ type: typeKey(ch), x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
       g[r].push(v);
     }
   }
@@ -1277,17 +1407,22 @@ function genLevel(n) {
     const reach = reachable(g, pc, pr);
     if (reach.size < 170) continue;
     // unlock schedule: earlier tanks stay in the pool; a tank's debut mission always features it
-    const pool = DIFFICULTY_ORDER.filter(k => TYPES[k].unlock <= n);
+    const pool = DIFFICULTY_ORDER.filter(k => TYPES[k].unlock <= n && !TYPES[k].noGen);   // noGen: only in hand-made missions
     const debut = DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n);
-    const count = Math.min(3 + Math.floor((n - 10) / 2), 10);
+    // grows by one every 3 missions up to 9 (was every 2, up to 10); a tank's debut mission is one lighter
+    const count = Math.max(3, Math.min(3 + Math.floor((n - 10) / 3), 9) - (debut ? 1 : 0));
+    // no stacking the toughest tanks (6 Phantoms at once was possible): at most 2 of each from Keeper up, 3 of each mid-tier
+    const cap = k => TYPES[k].unlock >= 15 ? 2 : TYPES[k].unlock >= 10 ? 3 : 99, used = {};
     const cells = [...reach].map(k => [k % COLS, Math.floor(k / COLS)]).filter(([c, r]) => c >= 10 && Math.hypot(c - pc, r - pr) > 9);
     const enemies = [];
     for (let i = 0; i < cells.length && enemies.length < count; i++) {
       const j = i + Math.floor(R() * (cells.length - i)); [cells[i], cells[j]] = [cells[j], cells[i]];
       const [c, r] = cells[i];
       if (enemies.some(e => Math.hypot(e.c - c, e.r - r) < 3)) continue;
-      const idx = Math.min(pool.length - 1, Math.floor(Math.pow(R(), Math.max(0.35, 1 - n / 40)) * pool.length));
+      let idx = Math.min(pool.length - 1, Math.floor(Math.pow(R(), Math.max(0.35, 1 - n / 40)) * pool.length));
+      while (idx > 0 && (used[pool[idx]] || 0) >= cap(pool[idx])) idx--;   // that type is full: take the next easier one
       const type = (debut && enemies.length < 2) ? debut : pool[idx];
+      used[type] = (used[type] || 0) + 1;
       enemies.push({ c, r, type, x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
     }
     if (enemies.length < 2) continue;
@@ -1297,7 +1432,7 @@ function genLevel(n) {
 }
 
 function makeTank(x, y, cfg, isPlayer, spawn) {
-  return { x, y, vx: 0, vy: 0, r: 15, body: isPlayer ? 0 : Math.PI, turret: isPlayer ? 0 : Math.PI, cfg, isPlayer, spawn, alive: true,
+  return { x, y, vx: 0, vy: 0, r: (cfg && cfg.r) || 15, body: isPlayer ? 0 : Math.PI, turret: isPlayer ? 0 : Math.PI, cfg, isPlayer, spawn, alive: true,
     // enemies wait a random moment before their first shot; the player can fire as soon as the mission starts
     fireCd: isPlayer ? 0 : 0.8 + rand() * 1.2, mineCd: 2 + rand() * 3, path: [], thinkT: rand() * 0.5, aimT: rand() * 0.6, aim: null,
     idle: Math.PI, idleT: 0, trackAcc: 0, trackPhase: 0, reveal: 0, recoil: 0 };
@@ -1305,10 +1440,10 @@ function makeTank(x, y, cfg, isPlayer, spawn) {
 
 function loadMission(n, fresh) {
   const def = customMode && customLevel ? parseMap(customLevel.rows) : labMode ? parseMap(LAB_MAP) : devMode ? parseMap(DEV_MAP.map(row => row.replace('E', String(DEV_ORDER[n - 1]))))
-    : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n);
+    : shelfMode && shelfRows ? parseMap(shelfRows) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
   if (fresh) { grid = def.grid; spawnList = def.enemies.map(e => ({ ...e, dead: false })); kills = {}; diedThisMission = false; }
   playerSpawn = def.player;
-  tanks = []; bullets = []; mines = []; parts = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = [];
   player = makeTank(playerSpawn.x, playerSpawn.y, PLAYER, true); player.cos = myCos;
   tanks.push(player);
   for (const s of spawnList) if (!s.dead) tanks.push(makeTank(s.x, s.y, TYPES[s.type], false, s));
@@ -1317,7 +1452,7 @@ function loadMission(n, fresh) {
   if (gameStarted) TankMusic.start();
   dctx.clearRect(0, 0, W, H);
   wallsDirty = true;
-  state = 'intro'; stateT = 2.2;
+  state = 'intro'; stateT = labMode || customMode ? 2.2 : PREVIEW_S;   // campaign/practice/showcase: a short frozen look at the board
 }
 
 // ---------- Static layers: play mat + toy blocks ----------
@@ -1370,7 +1505,7 @@ function blockColor(c, r, k) { if (k === 9) return RIM; return BLOCK_COLORS[((c 
 
 function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   // x,y: local top-left of the top face. Front face spans y+CELL..y+CELL+HB
-  const g = 1; // gap between toy blocks
+  const g = 0; // no gap between toy blocks: neighbours sit flush (they always filled the whole square for collisions)
   if (kind === 2) { drawSandTower(x, y, frontVisible, seed); return; }
   if (kind === 9) { drawFramePlank(x, y, frontVisible, horiz, seed); return; }
   // ---- toy building brick: glossy plastic, 2x2 studs on top ----
@@ -1383,7 +1518,7 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   }
   const tg = x_.createLinearGradient(x, y, x + CELL * 0.7, y + CELL);
   tg.addColorStop(0, shade(color, 0.2)); tg.addColorStop(1, shade(color, -0.06));
-  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 2); x_.fill();
+  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 0.5); x_.fill();
   x_.fillStyle = 'rgba(255,255,255,.32)'; x_.fillRect(x + g, y + g, CELL - 2 * g, 2); x_.fillRect(x + g, y + g, 2, CELL - 2 * g);
   x_.fillStyle = 'rgba(0,0,0,.12)'; x_.fillRect(x + g, y + CELL - g - 2, CELL - 2 * g, 2); x_.fillRect(x + CELL - g - 2, y + g, 2, CELL - 2 * g);
   for (const sy of [y + 11, y + 28]) for (const sx of [x + 11, x + 29]) {
@@ -1399,7 +1534,7 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
 function drawSandTower(x, y, frontVisible, seed) {
   const R = mulberry32(seed * 17 + 3);
   const WET = '#cb8c48', WET_DARK = '#9c6430', WET_LIGHT = '#e0aa66', EDGE = 'rgba(85,45,12,.8)';
-  const m = 2, L = x + m, Rt = x + CELL - m, T = y + m, B = y + CELL - m, gx = x + CELL / 2, gb = B + HB;
+  const m = 0, L = x + m, Rt = x + CELL - m, T = y + m, B = y + CELL - m, gx = x + CELL / 2, gb = B + HB;   // m = 0: sandcastles sit flush
   // front wall with an arched gate and trowel lines
   const fg = x_.createLinearGradient(0, B, 0, B + HB);
   fg.addColorStop(0, WET); fg.addColorStop(1, WET_DARK);
@@ -1561,6 +1696,7 @@ let gridVersion = 0;    // bumps whenever a crate is destroyed
 function fire(t) {
   const c = t.cfg, a = t.turret, mx = t.x + Math.cos(a) * (t.r + 11), my = t.y + Math.sin(a) * (t.r + 11);
   t.reveal = 1; t.recoil = 1;
+  if (t.isPlayer && !mp.active) runShots++;
   if (bulletSolid(mx, my)) { puff(mx, my, 6, '#e8e0d0', 40, 0.3, 4, { z: 14, grow: 6 }); beep(140, 0.08, 'triangle', 0.04); return; }
   bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * shotSpeed(c), vy: Math.sin(a) * shotSpeed(c), bounces: c.bounces, owner: t, rocket: !!c.rocket, age: 0, dead: false });
   puff(mx, my, 5, '#fff0b0', 80, 0.15, 3, { z: 15, glow: true });
@@ -1570,6 +1706,7 @@ function fire(t) {
 
 function layMine(t) {
   mines.push({ id: ++entitySeq, x: t.x, y: t.y, owner: t, age: 0, fuse: 10, dead: false });
+  if (t.isPlayer && !mp.active) runMines++;
   t.reveal = 1;
   beep(260, 0.1, 'triangle', 0.05, 330);
 }
@@ -1594,7 +1731,7 @@ function killTank(t, by) {
   if (!t.alive) return;
   if (mp.active) {                       // multiplayer: only the host decides, and only during a fight
     if (mp.role !== 'host' || mp.phase !== 'fight') return;
-    t.alive = false; tankDeathFx(t); mpOnKill(t, by); return;
+    t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); taserGoesOff(t); return;
   }
   if (t.isPlayer && godMode) return;
   if (!t.isPlayer && (state === 'dying' || (player && !player.alive))) return;   // no kills after you've been destroyed
@@ -1606,7 +1743,7 @@ function killTank(t, by) {
     // every shot still in the air fizzles out (the loop in updateBullets skips dead ones)
     for (const b of bullets) if (!b.dead) { b.dead = true; puff(b.x, b.y, 4, '#efe7da', 30, 0.35, 3, { z: 10, grow: 5 }); }
   }
-  else { t.spawn.dead = true; score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; runKills[t.cfg.name] = (runKills[t.cfg.name] || 0) + 1; }
+  else { t.spawn.dead = true; kamikazeGoesOff(t); taserGoesOff(t); if (by !== t) { score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; runKills[t.cfg.name] = (runKills[t.cfg.name] || 0) + 1; } }   // a Kamikaze going off isn't your kill
 }
 
 function mineBlastFx(x, y, owner) {
@@ -1619,6 +1756,215 @@ function crateDebrisFx(cx, cy) {
   for (let i = 0; i < 12; i++) { const a = rand() * 6.283, s = 50 + rand() * 100; parts.push({ x: cx, y: cy, z: 16, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: 90 + rand() * 140, grav: true, life: 1, max: 1, color: rand() < 0.5 ? '#b9814a' : '#d29a5c', size: 3 + rand() * 4, chip: true, rot: rand() * 6 }); }
   puff(cx, cy, 10, '#e6c890', 70, 0.9, 6, { z: 14, grow: 12, vz: 20 });
 }
+// ---------- Kamikaze and Railgun ----------
+const KAMIKAZE_REACH = 10, KAMIKAZE_FUSE = 0.25, RAIL_HALF = 6;
+// ---------- Taser: zaps you slow, runs off, comes back; leaves a shock patch where it dies ----------
+const SHOCK_SLOW = 0.5;                                   // shocked tanks move at half speed (beam or patch)
+const TASER_RANGE = 2 * CELL, TASER_HOLD = 2.6 * CELL;    // starts zapping within 2 tiles; the beam holds a little further
+const TASER_ZAP = 3, TASER_FLEE = 3, TASER_CRAWL = 30;    // zap seconds per go, seconds running off, speed while zapping (Lancer: 40)
+const FIELD_LIFE = 10;                                    // shock patch: lasts this long, a mine's radius
+function taserThink(t, dt) {
+  const c = t.cfg, tgt = player;
+  if (!t.taserState) { t.taserState = 'hunt'; t.zapLeft = TASER_ZAP; }
+  if (tgt) { const want = Math.atan2(tgt.y - t.y, tgt.x - t.x), turn = c.turret * dt; t.turret += clamp(angDiff(want, t.turret), -turn, turn); }
+  if (t.taserState === 'flee') {
+    t.zap = null; t.fleeT -= dt;
+    if (t.fleeT <= 0) { t.taserState = 'hunt'; t.zapLeft = TASER_ZAP; t.thinkT = 0; t.path = []; }
+  } else {
+    const d = tgt && tgt.alive ? dist(t, tgt) : Infinity;
+    const zapping = d <= (t.zap ? TASER_HOLD : TASER_RANGE) && mpClearLine(t, tgt);
+    if (zapping) {
+      if (!t.zap) beep(1400, 0.12, 'sawtooth', 0.03, 500);
+      t.zap = tgt; tgt.slowT = Math.max(tgt.slowT || 0, 0.15); t.zapLeft -= dt;
+      t.buzzT = (t.buzzT || 0) - dt; if (t.buzzT <= 0) { t.buzzT = 0.09; beep(700 + rand() * 900, 0.05, 'sawtooth', 0.012); }
+      if (t.zapLeft <= 0) { t.taserState = 'flee'; t.fleeT = TASER_FLEE; t.zap = null; t.thinkT = 0; t.path = []; }   // used up: run
+    } else t.zap = null;
+    if (t.taserState !== 'flee') t.taserState = t.zap ? 'zap' : 'hunt';
+  }
+  const mode = t.taserState === 'flee' ? 'keepaway' : 'charge';
+  if (t.moveMode !== mode) { t.moveMode = mode; t.thinkT = 0; t.path = []; }
+  t.speedMul = t.zap ? TASER_CRAWL / c.speed : 1;
+}
+function taserGoesOff(t) {   // however a Taser dies, it leaves a shock patch
+  if (t.cfg.weapon !== 'taser' || t.fielded) return; t.fielded = true; t.zap = null;
+  fields.push({ x: t.x, y: t.y, t: FIELD_LIFE });
+  beep(900, 0.35, 'sawtooth', 0.04, 120);
+}
+function updateFields(dt) {   // run by single player and the multiplayer host (from updateMines)
+  for (const f of fields) f.t -= dt;
+  fields = fields.filter(f => f.t > 0);
+  for (const f of fields) for (const t of tanks) if (t.alive && (t.isPlayer || t.human) && Math.hypot(t.x - f.x, t.y - f.y) < MINE_R) t.slowT = Math.max(t.slowT || 0, 0.15);
+}
+// shock patches on the ground (drawn under the tanks)
+function drawFields() {
+  for (const f of fields) {
+    const k = Math.min(1, f.t / 2), pulse = 0.85 + 0.15 * Math.sin(gameTime * 9 + f.x);   // fades over its last 2 s
+    ctx.save(); ctx.globalAlpha = k;
+    const g = ctx.createRadialGradient(f.x, f.y, 4, f.x, f.y, MINE_R);
+    g.addColorStop(0, 'rgba(90,170,255,.55)'); g.addColorStop(0.7, 'rgba(50,110,235,.38)'); g.addColorStop(1, 'rgba(50,110,235,.05)');
+    ctx.fillStyle = g; circ(ctx, f.x, f.y, MINE_R * pulse); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,195,255,.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -gameTime * 30;
+    circ(ctx, f.x, f.y, MINE_R - 3); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(225,245,255,.95)'; ctx.lineWidth = 2;   // crackling arcs, re-rolled every frame
+    for (let i = 0; i < 5; i++) { const a = rand() * 6.283, r0 = rand() * MINE_R * 0.5; zigzag(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a + 0.6) * (r0 + 20), f.y + Math.sin(a + 0.6) * (r0 + 20), 3, 4); }
+    ctx.restore();
+  }
+}
+function zigzag(x0, y0, x1, y1, n, amp) {   // a jagged electric line
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let i = 1; i < n; i++) { const k = i / n, o = (rand() - 0.5) * 2 * amp; ctx.lineTo(x0 + dx * k + nx * o, y0 + dy * k + ny * o); }
+  ctx.lineTo(x1, y1); ctx.stroke();
+}
+// Taser beams, drawn over the board from the prongs to the target
+function drawZaps() {
+  for (const t of tanks) {
+    const v = t.zap; if (!t.alive || !v || !v.alive) continue;
+    const a = t.turret, x0 = t.x + Math.cos(a) * 15, y0 = t.y - 13 + Math.sin(a) * 15, x1 = v.x, y1 = v.y - 12, n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 12));
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(90,150,255,.35)'; ctx.lineWidth = 9; zigzag(x0, y0, x1, y1, n, 5);
+    ctx.strokeStyle = 'rgba(170,215,255,.9)'; ctx.lineWidth = 3.5; zigzag(x0, y0, x1, y1, n, 6);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; zigzag(x0, y0, x1, y1, n, 4);
+    for (let i = 0; i < 2; i++) { const s = rand() * 6.283; zigzag(x1, y1, x1 + Math.cos(s) * 16, y1 + Math.sin(s) * 12, 3, 3); }   // sparks on the target
+    ctx.restore();
+  }
+}
+function kamikazeThink(t, dt) {
+  t.turret = t.body;   // no gun: the "turret" is just a dome with a warning light
+  if (t.fuse > 0) { t.fuse -= dt; if (t.fuse <= 0) kamikazeBlast(t); return; }
+  if (player.alive && dist(t, player) < t.r + player.r + KAMIKAZE_REACH) { t.fuse = KAMIKAZE_FUSE; beep(900, KAMIKAZE_FUSE, 'square', 0.05, 1600); }
+}
+function kamikazeBlast(t) { killTank(t, t); }   // reached you: it destroys itself, and killTank sets off the blast
+// A Kamikaze explodes however it dies (reaching you, your shot, a mine, a beam): exactly a mine's blast, so
+// shooting one that's right next to you is as bad as letting it reach you. Called once it is already dead.
+function kamikazeGoesOff(t) { if (!t.cfg.kamikaze || t.boomed) return; t.boomed = true; explode(t.x, t.y, t); }
+// where a ray from (x, y) at angle a leaves the board
+// Other tanks are wary of rail lines: if one is in or near another railgun's aim line or beam, it gets a
+// direction straight out of it (away from the line, on the side it's already on). Sets t.railWary.
+const RAIL_WARY = 22;   // extra clearance it wants beyond the beam's edge
+function railEscape(t) {
+  t.railWary = false;
+  for (const [x0, y0, x1, y1] of railLines(t)) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+    const along = ((t.x - x0) * dx + (t.y - y0) * dy) / L; if (along < -t.r) continue;   // behind the railgun: safe
+    const side = ((t.x - x0) * dy - (t.y - y0) * dx) / L;                                   // signed distance from the line
+    if (Math.abs(side) < t.r + RAIL_HALF + RAIL_WARY) { t.railWary = true; const s = side >= 0 ? 1 : -1; return { x: dy / L * s, y: -dx / L * s }; }
+  }
+  return null;
+}
+function rayExit(x, y, a) {
+  const dx = Math.cos(a), dy = Math.sin(a); let tm = 1e9;
+  if (dx > 1e-6) tm = Math.min(tm, (W - x) / dx); else if (dx < -1e-6) tm = Math.min(tm, -x / dx);
+  if (dy > 1e-6) tm = Math.min(tm, (H - y) / dy); else if (dy < -1e-6) tm = Math.min(tm, -y / dy);
+  return [x + dx * tm, y + dy * tm];
+}
+function lineFrom(t, a) { const x0 = t.x + Math.cos(a) * (t.r + 20), y0 = t.y + Math.sin(a) * (t.r + 20); return [x0, y0, ...rayExit(x0, y0, a)]; }
+function railLine(t) { return lineFrom(t, t.rail.ang); }
+// The lines tank t should keep out of: every railgun's active line (aim or beam), and, for railguns only, the line
+// another railgun is about to fire along: ready within RAIL_SOON s, so it will lock on towards the player.
+const RAIL_SOON = 1.5;
+function railLines(t) {
+  const out = [];
+  for (const o of tanks) {
+    if (o === t || !o.alive) continue;
+    if (o.rail) out.push(railLine(o));
+    else if (t.cfg.weapon === 'rail' && o.cfg.weapon === 'rail' && (o.railCd ?? 9) < RAIL_SOON && player.alive) out.push(lineFrom(o, Math.atan2(player.y - o.y, player.x - o.x)));
+  }
+  return out;
+}
+// A railgun won't lock on while another railgun stands anywhere along its beam's path (to the edge of the board)
+function railLineClear(t, a) {
+  const [x0, y0, x1, y1] = lineFrom(t, a);
+  return !tanks.some(o => o !== t && o.alive && o.cfg.weapon === 'rail' && segDist(o.x, o.y, x0, y0, x1, y1) < o.r + RAIL_HALF + 8);
+}
+function segDist(px, py, x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, k = L ? clamp(((px - x0) * dx + (py - y0) * dy) / L, 0, 1) : 0;
+  return Math.hypot(px - x0 - dx * k, py - y0 - dy * k);
+}
+function railThink(t, dt) {
+  const c = t.cfg;
+  if (t.railCd === undefined) t.railCd = 1 + rand() * 1.5;
+  if (t.rail) {
+    t.rail.t -= dt; t.turret = t.rail.ang;
+    if (t.rail.phase === 'aim') { if (t.rail.t <= 0) { t.rail = { phase: 'beam', t: c.railBeam || 1, ang: t.rail.ang }; railFireFx(t); railBreak(t); railHits(t); } }
+    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; } }
+    return;
+  }
+  t.railCd -= dt;
+  const want = Math.atan2(player.y - t.y, player.x - t.x), turn = c.turret * dt;
+  t.turret += clamp(angDiff(want, t.turret), -turn, turn);
+  // lock on: the aim is fixed from here, so stepping out of the blinking line is how you dodge it
+  const ready = t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04 && railSafe(t);
+  t.railBlocked = ready && !railLineClear(t, t.turret);
+  if (t.railBlocked) {   // another railgun is in the way: hold fire, and after a second pick somewhere else to stand
+    t.railBlockT = (t.railBlockT || 0) + dt; if (t.railBlockT > 1) { t.railBlockT = 0; t.thinkT = 0; t.path = []; }
+  } else if (ready) { t.railBlockT = 0; t.rail = { phase: 'aim', t: c.railAim || 1, ang: t.turret, beeps: 0 }; }
+}
+// Before a railgun stops to charge, it makes sure nothing will hit it while it stands still: no bullet on course to
+// reach it before its beam ends (charge + beam time), no mine about to catch it, and not standing in another
+// railgun's line. Until then it keeps dodging and moving as normal.
+function railSafe(t) {
+  if (t.railWary || inMineDanger(t)) return false;
+  const look = (t.cfg.railAim || 1) + (t.cfg.railBeam || 0.75);
+  for (const b of bullets) {
+    if (b.dead) continue;
+    const dx = t.x - b.x, dy = t.y - b.y, v2 = b.vx * b.vx + b.vy * b.vy; if (!v2) continue;
+    const tca = (dx * b.vx + dy * b.vy) / v2; if (tca < 0 || tca > look) continue;
+    if (Math.hypot(b.x + b.vx * tca - t.x, b.y + b.vy * tca - t.y) < t.r + 10) return false;
+  }
+  return true;
+}
+function railHits(t) {   // the beam stays deadly for its whole second: anything in it is destroyed
+  const [x0, y0, x1, y1] = railLine(t);
+  for (const o of tanks) if (o !== t && o.alive && segDist(o.x, o.y, x0, y0, x1, y1) < o.r + RAIL_HALF) killTank(o, t);
+  for (const b of bullets) if (!b.dead && segDist(b.x, b.y, x0, y0, x1, y1) < RAIL_HALF + 3) b.dead = true;
+}
+function railBreak(t) {   // the beam smashes every sandcastle along its line (bricks and holes are untouched)
+  const [x0, y0, x1, y1] = railLine(t), L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+  for (let d = 0; d <= L; d += 6) for (const w of [-RAIL_HALF, 0, RAIL_HALF]) {
+    const x = x0 + (x1 - x0) * d / L + nx * w, y = y0 + (y1 - y0) * d / L + ny * w, c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+    if (c >= 0 && r >= 0 && c < COLS && r < ROWS && grid[r][c] === 2) { grid[r][c] = 0; wallsDirty = true; gridVersion++; crateDebrisFx(c * CELL + CELL / 2, r * CELL + CELL / 2); }
+  }
+}
+function railFireFx(t) {   // also used by multiplayer clients
+  const [x0, y0, x1, y1] = railLine(t), n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 45);
+  shake = Math.max(shake, 12);
+  for (let i = 0; i <= n; i++) { const k = n ? i / n : 0; puff(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 3, '#c8fbff', 90, 0.45, 3, { z: 14, glow: true }); }
+  puff(x0, y0, 14, '#e8fdff', 160, 0.4, 4, { z: 16, glow: true }); ring(x0, y0, 30);   // muzzle blast
+  // the shot: a deep bass thump, a blast of noise, a sharp crack and a long falling zap, all at once
+  beep(150, 0.6, 'sine', 0.22, 32); beep(95, 0.45, 'triangle', 0.14, 28);
+  boom(0.5, 0.9);
+  beep(3200, 0.05, 'square', 0.06, 1200);
+  beep(1800, 0.7, 'sawtooth', 0.07, 60);
+}
+// railgun aim lines and beams, drawn over the board at barrel height
+const RAIL_Z = 16;
+function drawRails() {
+  for (const t of tanks) {
+    if (!t.alive || !t.rail) continue;
+    const [x0, y0, x1, y1] = railLine(t);
+    ctx.save(); ctx.lineCap = 'round';
+    if (t.rail.phase === 'aim') {
+      // Blue, pulsing to red: 2 pulses a second at first, 7 just before it fires (cycles = the integral of that rate).
+      const A = t.cfg.railAim || 1, e = clamp(A - t.rail.t, 0, A), k = e / A, cyc = 2 * e + 2.5 * e * e / A;
+      const d = Math.abs((cyc % 1) - 0.5), m = d < 0.12 ? 1 : d < 0.3 ? 1 - (d - 0.12) / 0.18 : 0;   // 1 = red, with a short fade each way
+      const n = Math.floor(cyc + 0.5);   // one beep at the peak of each red pulse, so they speed up with it
+      if (n > (t.rail.beeps || 0)) { t.rail.beeps = n; beep(1000 + 500 * k, 0.07, 'square', 0.03 + 0.03 * k); }
+      // muted blue (88,128,186) fading to muted red (186,84,78); and it widens
+      const r = Math.round(88 + 98 * m), g = Math.round(128 - 44 * m), b = Math.round(186 - 108 * m), w = 3 + 9 * k;
+      ctx.beginPath(); ctx.moveTo(x0, y0 - RAIL_Z); ctx.lineTo(x1, y1 - RAIL_Z);
+      ctx.strokeStyle = `rgba(${r},${g},${b},.16)`; ctx.lineWidth = w * 2.2; ctx.stroke();   // soft glow
+      ctx.strokeStyle = `rgba(${r},${g},${b},${0.42 + 0.18 * m})`; ctx.lineWidth = w; ctx.stroke();
+    } else {
+      const k = clamp(t.rail.t / (t.cfg.railBeam || 1), 0, 1), w = 1 + 0.15 * Math.sin(gameTime * 60);
+      ctx.strokeStyle = `rgba(24,179,201,${0.35 * k + 0.1})`; ctx.lineWidth = 18 * w; ctx.beginPath(); ctx.moveTo(x0, y0 - RAIL_Z); ctx.lineTo(x1, y1 - RAIL_Z); ctx.stroke();
+      ctx.strokeStyle = `rgba(160,245,255,${0.6 * k + 0.2})`; ctx.lineWidth = 8 * w; ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${0.8 * k + 0.2})`; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function explode(x, y, owner) {
   mineBlastFx(x, y, owner);
   for (const t of tanks) if (t.alive && Math.hypot(t.x - x, t.y - y) < MINE_R + t.r * 0.4) {
@@ -1670,6 +2016,7 @@ function updateBullets(dt) {
 }
 
 function updateMines(dt) {
+  updateFields(dt);
   for (const m of mines) {
     if (m.dead) continue;
     m.age += dt;
@@ -1696,7 +2043,8 @@ function collideGrid(t) {
 }
 
 function drive(t, dx, dy, dt) {
-  const sp = t.cfg.speed * TANK_SPEED_SCALE; let rev = false;
+  const slowed = t.slowT > 0; if (slowed) t.slowT -= dt;   // shocked by a Taser beam or patch: half speed
+  const sp = t.cfg.speed * TANK_SPEED_SCALE * (t.speedMul ?? 1) * (slowed ? SHOCK_SLOW : 1); let rev = false;
   if (sp > 0 && (dx || dy)) {
     const want = Math.atan2(dy, dx);
     let diff = angDiff(want, t.body);
@@ -1890,6 +2238,9 @@ function findThreat(t) {
 
 function dangerSet(t) {
   const s = new Set();
+  for (const [x0, y0, x1, y1] of railLines(t)) {   // squares along rail lines (see railLines) are off-limits too
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (segDist(c * CELL + 20, r * CELL + 20, x0, y0, x1, y1) < CELL * 0.75) s.add(r * COLS + c);
+  }
   for (const m of mines) { if (!mineIsThreat(t, m)) continue;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (Math.hypot(c * CELL + 20 - m.x, r * CELL + 20 - m.y) < MINE_R + 20) s.add(r * COLS + c); }
   return s;
@@ -1910,7 +2261,7 @@ function planPath(t) {
     }
   }
   // Movement personality: which squares count as a good place to go
-  const pc = player.x / CELL, pr = player.y / CELL, mode = t.cfg.move || 'wander';
+  const pc = player.x / CELL, pr = player.y / CELL, mode = t.moveMode || t.cfg.move || 'wander';   // moveMode: a Taser switching between chasing and fleeing
   let cands = [];
   for (const [k, d] of depth) {
     const c = k % COLS, r = (k - c) / COLS, pd = Math.hypot(c + 0.5 - pc, r + 0.5 - pr);
@@ -1921,12 +2272,17 @@ function planPath(t) {
       case 'keepaway':   ok = pd > 6.5 && d >= 1 && d <= 9; break;                      // hold distance
       case 'aggressive': ok = pd > 2.5 && pd < 6.5 && d >= 1; break;                    // close in
       case 'hunter':     ok = pd > 1.8 && pd < 4.5 && d >= 1; break;                    // get right on top of you
+      case 'charge':     ok = pd < 1.6 && d >= 1; break;                                // ram you (Kamikaze)
       default:           ok = d >= 2 && d <= 7 && pd > 2.5;                             // roam
     }
     if (ok) cands.push(k);
   }
+  if (!cands.length && mode === 'charge') {   // can't reach you: get as close as it can
+    const pdOf = k => Math.hypot(k % COLS + 0.5 - pc, Math.floor(k / COLS) + 0.5 - pr);
+    cands = [...depth.keys()].sort((a, b) => pdOf(a) - pdOf(b)).slice(0, 3);
+  }
   if (!cands.length) cands = [...depth.keys()];
-  const nearest = { aggressive: 6, hunter: 4 }[mode];
+  const nearest = { aggressive: 6, hunter: 4, charge: 2 }[mode];
   if (nearest && cands.length > nearest) { cands.sort((a, b) => depth.get(a) - depth.get(b)); cands = cands.slice(0, nearest); }
   let goal = cands[Math.floor(rand() * cands.length)];
   const path = [];
@@ -1946,7 +2302,7 @@ function isChokepoint(t) {
   for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dc || dr) && tankBlockCell(c + dc, r + dr)) solid++;
   return open <= 2 || solid >= 3;
 }
-const MOVE_LABEL = { patrol: 'patrolling', defensive: 'taking cover', keepaway: 'keeping distance', aggressive: 'pursuing', hunter: 'hunting', wander: 'roaming' };
+const MOVE_LABEL = { patrol: 'patrolling', defensive: 'taking cover', keepaway: 'keeping distance', aggressive: 'pursuing', hunter: 'hunting', wander: 'roaming', charge: 'charging at you' };
 
 // The one shared enemy brain. Each part (movement, mines, aiming, firing) reads its numbers from t.cfg.
 function updateEnemy(t, dt) {
@@ -1958,8 +2314,9 @@ function updateEnemy(t, dt) {
   if (c.speed > 0) {
     if (t.unstickT > 0) { t.unstickT -= dt; mx = t.unstickX; my = t.unstickY; moveState = 'getting unstuck'; }
     else {
-      const threat = c.dodge ? findThreat(t) : null;
-      if (threat) { mx = threat.x; my = threat.y; t.fleeing = false; moveState = 'dodging'; }
+      const threat = c.dodge ? findThreat(t) : null, rl = railEscape(t);
+      if (rl) { mx = rl.x; my = rl.y; t.path = []; moveState = 'getting out of a rail line'; }   // top priority: a beam is coming or firing
+      else if (threat) { mx = threat.x; my = threat.y; t.fleeing = false; moveState = 'dodging'; }
       else if (inMineDanger(t)) {
         moveState = 'escaping mine';
         if (!t.fleeing || !t.path.length) { planFlee(t); t.fleeing = true; }
@@ -1972,6 +2329,10 @@ function updateEnemy(t, dt) {
       }
     }
   }
+  if (c.kamikaze && player.alive && !(t.unstickT > 0) && !t.railWary) {   // close in: forget the route and go straight at you
+    const d = dist(t, player); if (d < 110) { mx = (player.x - t.x) / d; my = (player.y - t.y) / d; moveState = 'charging'; }
+  }
+  if (t.rail) { mx = my = 0; moveState = 'charging the railgun'; }   // stands still while it aims and fires (this overrides dodging)
   const ox = t.x, oy = t.y;
   drive(t, mx, my, dt);
   // --- anti-stuck: wanted to move but barely did for a while -> back off at an angle and re-plan
@@ -1995,6 +2356,11 @@ function updateEnemy(t, dt) {
       if (can && want) { layMine(t); t.mineCd = (c.mineCooldown || 3) * (0.7 + rand() * 0.6); t.thinkT = 0; t.path = []; }
     }
   }
+  // --- special weapons (no ordinary shots)
+  if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
+  if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railBlocked ? 'another railgun is in the way' : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
+  if (c.weapon === 'taser') { taserThink(t, dt); t.behavior = `${t.taserState === 'flee' ? 'running off' : moveState} · ${t.zap ? 'zapping you' : t.taserState === 'flee' ? 'recharging' : 'closing in'}`; return; }
+  if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
   t.aimT -= dt;
   t.interceptCd = (t.interceptCd || 0) - dt;
@@ -2004,14 +2370,18 @@ function updateEnemy(t, dt) {
   let want;
   if (t.aim !== null) want = t.aim;
   else { t.idleT -= dt; if (t.idleT <= 0) { t.idleT = 1 + rand() * 2; t.idle = Math.atan2(player.y - t.y, player.x - t.x) + (rand() - 0.5) * 2.2; } want = t.idle; }
-  const d = angDiff(want, t.turret), turn = c.turret * dt; t.turret += clamp(d, -turn, turn);
+  const d = angDiff(want, t.turret), turn = c.turret * dt;
+  if (!t.windup) t.turret += clamp(d, -turn, turn);   // aim is locked while a rocket winds up, so the warning is honest
   // --- firing (never more than maxBullets of its own on screen)
   t.fireCd -= dt;
+  // rockets are fast, so they wind up first: the barrel glows for a moment and the player can see where it will come from
+  if (t.windup > 0) { t.windup -= dt; if (t.windup <= 0) { t.windup = 0; if (player.alive) { fire(t); t.fireCd = c.fireRate * (0.7 + rand() * 0.6); if (c.burst && c.maxBullets > 1 && rand() < c.burst) t.fireCd *= 0.3; } } }
   const ready = intercepting ? t.interceptCd <= 0 : t.fireCd <= 0;
-  if (t.aim !== null && Math.abs(angDiff(want, t.turret)) < (intercepting ? 0.08 : 0.05) && ready && ownBullets(t) < c.maxBullets && player.alive) {
+  if (!t.windup && t.aim !== null && Math.abs(angDiff(want, t.turret)) < (intercepting ? 0.08 : 0.05) && ready && ownBullets(t) < c.maxBullets && player.alive) {
     const s = simulateShot(t, t.turret, c.bounces, null);
     const blocked = s && (s.hit === 'self' || (s.hit === 'ally' && rand() >= CARELESS_CHANCE));
-    if (!blocked) {
+    if (!blocked && c.rocket && !intercepting) { t.windup = ROCKET_WINDUP; beep(200, ROCKET_WINDUP, 'sawtooth', 0.012, 640); }
+    else if (!blocked) {
       fire(t);
       if (intercepting) { t.interceptCd = 0.9; t.fireCd = Math.max(t.fireCd, 0.6); }
       else { t.fireCd = c.fireRate * (0.7 + rand() * 0.6); if (c.burst && c.maxBullets > 1 && rand() < c.burst) t.fireCd *= 0.3; }
@@ -2025,8 +2395,12 @@ function updateEnemy(t, dt) {
 // ---------- Input ----------
 const keys = {}; let mouse = { x: W / 2, y: H / 2 }, wantFire = false, wantMine = false;
 addEventListener('keydown', e => {
-  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or code
-  const k = e.key.toLowerCase(); keys[k] = true;
+  const tg = e.target;   // typing a name or code: let the box have the keys (checkboxes and sliders don't count)
+  if (tg && (/^(SELECT|TEXTAREA)$/.test(tg.tagName) || (tg.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(tg.type)))) return;
+  const k = e.key.toLowerCase();
+  if (k === '`') { e.preventDefault(); devConsole(); return; }
+  if (state === 'brief' && (k === 'enter' || k === ' ')) { e.preventDefault(); if (!e.repeat) beginFight(); return; }
+  keys[k] = true;
   if (k === 'f4') { e.preventDefault(); mpShowNetDebug(); }
   if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
   if (k === ' ' && !e.repeat) wantMine = true;
@@ -2036,9 +2410,10 @@ addEventListener('keydown', e => {
   }
   if (k === 'm') { muted = !muted; TankMusic.setMuted(muted); }
   if (k === 'f' && !e.repeat) toggleFullscreen();
-  if (k === '`' || k === 'f2') { e.preventDefault(); showDebug(); }
-  if (k === 'f3') { e.preventDefault(); showTankDebug(); }
-  if (k === 'q' && gameStarted && state !== 'title') returnToMenu();
+  if (k === 'f2' && devUnlocked) { e.preventDefault(); showDebug(); }
+  if (k === 'f3' && devUnlocked) { e.preventDefault(); showTankDebug(); }
+  // Q is right next to W and A, so it only quits from the pause screen (or a Level Builder test run)
+  if (k === 'q' && !mp.active && gameStarted) { if (customMode && !paused) returnToMenu(); else if (state === 'play' || state === 'intro') setPaused(!paused); }   // Q: same pause menu as P/Esc
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // leaving the window/tab pauses: single-player, or a multiplayer game you're hosting (for everyone)
@@ -2058,7 +2433,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Touch controls: joystick to drive, tap the board to aim + fire, Mine and Pause buttons ----------
 const isTouch = (() => { try { return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } })();
-let touchMove = { x: 0, y: 0 }, joyId = null, touchShown = false;
+let touchMove = { x: 0, y: 0 }, joyId = null, touchShown = false, portraitHinted = false;
 const joyEl = document.getElementById('joy'), joyKnob = document.getElementById('joyKnob'), joyZone = document.getElementById('joyZone'), touchPanel = document.getElementById('touchPanel');
 const setKnob = (dx, dy) => { joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; };
 const hideTouchHint = () => { const h = document.getElementById('touchHint'); if (h) h.style.opacity = '0'; };
@@ -2167,6 +2542,7 @@ function touchUiTick() {
   document.getElementById('tPause').classList.toggle('hidden', mp.active && mp.role !== 'host');   // only the host pauses multiplayer
   if (playing === touchShown) return;
   touchShown = playing; touchPanel.classList.toggle('hidden', !playing);
+  if (playing && !portraitHinted && innerHeight > innerWidth) { portraitHinted = true; showToast('Turn your phone sideways for a bigger board', 5000); }
   document.body.classList.toggle('touchPlay', playing);   // shrinks the board to make room for the panel
   if (!playing) joyRelease();
 }
@@ -2201,12 +2577,14 @@ let lastMode = 'normal';
 function begin(mode, startMission = 1) {
   lastMode = mode;
   devMode = mode === 'dev'; labMode = mode === 'lab' || mode === 'tanklab'; labKind = mode === 'tanklab' ? 'tank' : 'music';
-  selectMode = mode === 'select'; customMode = mode === 'custom' && !!customLevel;
+  shelfMode = mode === 'shelf'; if (!shelfMode) shelfRows = null;
+  selectMode = mode === 'select' || shelfMode; customMode = mode === 'custom' && !!customLevel;
   applyLevelTweaks(customMode ? customLevel.tweaks : null); bldClose();
   freezeAI = mode === 'lab'; godMode = labMode;
-  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; lbClose();
-  ['title', 'over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
+  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; runShots = runMines = 0; bestAtStart = best; lbClose();
+  ['title', 'over', 'levelSel', 'brief'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
   loadMission(startMission, true);
+  if (needsBrief()) showBrief();
   if (mode === 'lab') showDebug(true);
   if (mode === 'tanklab') showTankDebug(true);
   syncDebugToggles();
@@ -2220,10 +2598,10 @@ function returnToMenu() {
   if (customMode) { bldBackFromTest(); return; }   // a test run goes back to the builder
   TankMusic.stop(0.5); applyLevelTweaks(null);
   setPaused(false);
-  devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
+  devMode = labMode = selectMode = shelfMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
   loadMission(1, true); state = 'title';        // mission 1 as the title backdrop
   showDebug(false); showTankDebug(false);
-  ['over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
+  ['over', 'levelSel', 'brief'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
 }
 
 // ---------- Level select ----------
@@ -2267,10 +2645,18 @@ function devDone() {
   state = 'over'; TankMusic.stop(1.2);
   $('overTitle').textContent = 'SHOWCASE COMPLETE';
   $('overText').textContent = `You beat all ${DEV_ORDER.length} tank types. Score ${score.toLocaleString()}.`;
+  fillOverStats(DEV_ORDER.length);
   $('over').classList.remove('hidden');
 }
 // ---------- Pause + music debug panel ----------
-function setPaused(v) { paused = v; if (v) TankMusic.pause(); else TankMusic.resume(); }
+// menu = false pauses without the pause menu (e.g. while the leaderboard is open over the game)
+function setPaused(v, menu = true) {
+  paused = v; if (v) TankMusic.pause(); else TankMusic.resume();
+  $('pauseMenu').classList.toggle('hidden', !(v && menu && !mp.active));
+  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : 'P, Esc or Q to continue'; }
+}
+$('pauseGo').onclick = () => setPaused(false);
+$('pauseQuit').onclick = () => returnToMenu();
 const DEBUG_ORDER = Object.keys(TYPES).sort((a, b) => Object.keys(TankMusic.ROLES).indexOf(TYPES[a].music) - Object.keys(TankMusic.ROLES).indexOf(TYPES[b].music));
 $('mTable').innerHTML = DEBUG_ORDER.map(k => { const t = TYPES[k]; return `<tr><td><i style="background:${t.color}"></i></td><td>${t.name}</td><td class="r">${TankMusic.ROLES[t.music].label} &middot; ${TankMusic.ROLES[t.music].layers.map(l => TankMusic.LAYERS[l].label).join(', ')}</td><td class="n" id="mc${k}">0</td><td class="b"><button data-a="+" data-k="${k}" title="Spawn ${t.name}">+</button> <button data-a="-" data-k="${k}" title="Destroy a ${t.name}">&minus;</button></td></tr>`; }).join('');
 $('mTable').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === '+') debugSpawn(b.dataset.k); else debugDestroy(b.dataset.k); };
@@ -2281,7 +2667,7 @@ function syncDebugToggles() { $('mFreeze').checked = $('tFreeze').checked = free
 $('mFreeze').addEventListener('change', syncDebugToggles); $('mGod').addEventListener('change', syncDebugToggles);
 
 // ---------- Tank debug panel ----------
-$('tSpawn').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-k="${k}" style="--c:${TYPES[k].color}" title="${TYPES[k].archetype} (mission ${TYPES[k].unlock}+)">${TYPES[k].name}</button>`).join('') + '<button id="tClear" style="--c:#c0392b">Destroy all</button>';
+$('tSpawn').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-k="${k}" style="--c:${TYPES[k].color}" title="${TYPES[k].archetype} (${TYPES[k].unlock > CAMPAIGN_LENGTH ? 'not in the campaign yet' : 'mission ' + TYPES[k].unlock + '+'})">${TYPES[k].name}</button>`).join('') + '<button id="tClear" style="--c:#c0392b">Destroy all</button>';
 $('tSpawn').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'tClear') tanks.filter(t => t.alive && !t.isPlayer).forEach(killTank); else debugSpawn(b.dataset.k); };
 $('tFreeze').onchange = e => { freezeAI = e.target.checked; syncDebugToggles(); };
 $('tGod').onchange = e => { godMode = e.target.checked; syncDebugToggles(); };
@@ -2319,8 +2705,8 @@ const STAT_FIELDS = [
   ['rays', 'Bank-shot search rays', 0, 96, 4], ['spread', 'Inaccuracy (rad)', 0, 0.5, 0.005],
   ['dodgeChance', 'Shots noticed (0–1)', 0, 1, 0.05],
 ];
-const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
-const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets']];
+const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
+const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets'], ['kamikaze', 'Explodes when it reaches you']];
 $('tType').innerHTML = DIFFICULTY_ORDER.map(k => `<option value="${k}">${TYPES[k].name} — ${TYPES[k].archetype}</option>`).join('');
 let editK = DIFFICULTY_ORDER[0];
 function buildEditor() {
@@ -2363,14 +2749,176 @@ function debugSpawn(k) {
   }
   if (!free.length) return;
   const [x, y] = free[Math.floor(rand() * free.length)];
-  const s = { type: +k, x, y, dead: false }; spawnList.push(s);
+  const s = { type: typeKey(k), x, y, dead: false }; spawnList.push(s);
   const t = makeTank(x, y, TYPES[k], false, s); t.reveal = 1; tanks.push(t);
   puff(x, y, 14, '#fff4d0', 80, 0.5, 5, { z: 10, grow: 10 }); beep(500, 0.08, 'triangle', 0.04, 900);
   TankMusic.enemySpawned(t.cfg.music);
 }
 function debugDestroy(k) { const t = tanks.find(t => t.alive && !t.isPlayer && t.cfg === TYPES[k]); if (t) killTank(t); }
 
-$('roster').innerHTML = Object.values(TYPES).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
+$('roster').innerHTML = DIFFICULTY_ORDER.map(k => TYPES[k]).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
+
+// ---------- Mission briefing: a card between missions, then a short frozen look at the whole board ----------
+const BRIEF_S = 5;   // the briefing card moves on by itself after this long (any Start input skips it)
+let briefEnd = 0;    // real-clock deadline, so a slow device can't stretch the 5 seconds
+const PREVIEW_S = 1.5, ROCKET_WINDUP = 0.3, PHANTOM_SHIMMER_R = 120;
+const TANK_TIPS = {
+  1: 'Stays put and fires slowly. A good one to practise bank shots on.',
+  2: 'Moves between cover and banks its shots off walls.',
+  3: 'Fires fast rockets that don\'t bounce. Watch for the glowing barrel, then get out of the line.',
+  4: 'Darts about laying mines to block your routes. Mines blast through blocks.',
+  5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
+  8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
+  9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  T: 'Harmless, but its beam halves your speed for 3 seconds at a time, and it leaves a slowing patch where it dies. Shoot it before it gets close.',
+  K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
+  R: 'Shows a blinking line for 1 second, then fires a beam across the whole board, straight through walls. Step out of the line!',
+  6: 'Invisible once the fight starts. Watch for its tracks, shots and mines, and a shimmer up close.',
+  7: 'The elite hunter: fast, accurate rockets and mines. Keep moving.',
+};
+const needsBrief = () => gameStarted && !labMode && !customMode;
+function missionType(types, count, debut) {   // a one-word flavour for the briefing card
+  if (devMode) return TYPES[types[0]].archetype;
+  if (debut) return 'New enemy';
+  if (types.some(k => TYPES[k].stealth)) return 'Ghost hunt';
+  if (types.every(k => !TYPES[k].speed)) return 'Turret nest';
+  if (count >= 7) return 'Swarm';
+  if (types.some(k => TYPES[k].mines)) return 'Minefield';
+  return 'Skirmish';
+}
+function showBrief() {
+  state = 'brief'; briefEnd = performance.now() + BRIEF_S * 1000; briefCountdown();
+  const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
+  const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
+  $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : shelfMode ? 'Shelved mission' : selectMode ? 'Practice' : 'Campaign';
+  $('briefTitle').textContent = devMode ? TYPES[DEV_ORDER[mission - 1]].name : `Mission ${mission}`;
+  $('briefType').textContent = missionType(types, total, debut);
+  $('briefSub').textContent = `${total} enemy tank${total === 1 ? '' : 's'}  ·  ` +
+    (devMode || selectMode ? 'dying just retries' : `${Math.max(0, lives)} spare tank${lives === 1 ? '' : 's'}`);
+  const list = $('briefList'); list.innerHTML = '';
+  for (const k of types) {
+    const t = TYPES[k], li = document.createElement('li'), chip = document.createElement('i'), nm = document.createElement('span'), tip = document.createElement('span');
+    chip.style.background = t.color; nm.className = 'nm'; tip.className = 'tip';
+    nm.textContent = `${t.name} ×${counts[k]}`;
+    const arch = document.createElement('small'); arch.textContent = t.archetype; nm.append(arch);
+    if (String(k) === String(debut)) { li.className = 'new'; const n = document.createElement('em'); n.textContent = 'NEW'; nm.append(n); }
+    tip.textContent = TANK_TIPS[k] || '';
+    li.append(chip, nm, tip); list.append(li);
+  }
+  $('briefKeys').textContent = isTouch ? 'Tap Start when you\'re ready, or wait for the bar' : 'Enter or Space to start, or wait for the bar';
+  $('brief').classList.remove('hidden');
+  setTimeout(() => { try { $('briefGo').focus({ preventScroll: true }); } catch (e) {} }, 0);
+}
+const briefLeft = () => (briefEnd - performance.now()) / 1000;
+// a shrinking bar under the button (kept off the button so nobody thinks they must wait for it)
+function briefCountdown() { $('briefBarFill').style.transform = `scaleX(${clamp(briefLeft() / BRIEF_S, 0, 1)})`; }
+function beginFight() {   // briefing -> frozen preview of the board -> fight
+  if (state !== 'brief') return;
+  $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
+  state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false;
+}
+$('briefGo').onclick = beginFight;
+// small "Get ready" pill on the top rim during the frozen preview (the board itself stays clear)
+function drawGetReady() {
+  const k = clamp(stateT / PREVIEW_S, 0, 1), w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, x + 2, y + 4, w, h, 17); ctx.fill();
+  ctx.fillStyle = '#fff4df'; rr(ctx, x, y, w, h, 17); ctx.fill();
+  ctx.fillStyle = '#c0392b'; rr(ctx, x + 12, y + h - 7, (w - 24) * k, 3, 1.5); ctx.fill();
+  ctx.fillStyle = '#7d241a'; ctx.font = `700 17px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('Get ready…', CW / 2, y + 21);
+}
+
+// ---------- Game over stats ----------
+function fillOverStats(cleared) {
+  const el = $('overStats'); el.innerHTML = '';
+  const stat = (label, v) => { const s = document.createElement('span'); s.textContent = label + ' '; const b = document.createElement('b'); b.textContent = v; s.append(b); el.append(s); };
+  const total = Object.values(runKills).reduce((a, b) => a + b, 0);
+  stat('Missions cleared', Math.max(0, cleared)); stat('Tanks destroyed', total); stat('Shots fired', runShots); stat('Mines laid', runMines); stat('Tanks lost', runDeaths);
+  const kills = document.createElement('div'); kills.className = 'kills';
+  for (const k of DIFFICULTY_ORDER) { const t = TYPES[k], n = runKills[t.name]; if (!n) continue; const s = document.createElement('span'), i = document.createElement('i'); i.style.background = t.color; s.append(i, `${t.name} ×${n}`); kills.append(s); }
+  if (kills.childElementCount) el.append(kills);
+}
+
+// ---------- Sound effects volume (title screen; the music volume sliders are set up with the full-screen buttons) ----------
+$('volSfx').value = Math.round(sfxVol * 100);
+$('volSfx').oninput = e => { sfxVol = e.target.value / 100; store.set('mt_sfx', String(sfxVol)); if (sfxNode) sfxNode.gain.value = sfxVol; };
+$('volSfx').onchange = e => { beep(660, 0.1, 'square', 0.04); e.target.blur(); };   // a sample so you can hear the new level; blur so the arrow keys drive again
+
+// ---------- Dev console: ` (or tap the version number 5 times) opens it; a code unlocks the dev tools ----------
+// Only a hash of the unlock code is kept here, so reading the page doesn't give it away. To change the code,
+// open the console, unlock, type "hash <new code>", and paste the result into DEV_CODE_HASH.
+const DEV_CODE_HASH = '2f3dr7krm7j';
+function devHash(str) {   // small non-cryptographic hash (good enough to keep a casual reader from seeing the code)
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of str.trim().toUpperCase()) { const c = ch.charCodeAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+let devUnlocked = false;
+function setDevUnlocked(v) {
+  devUnlocked = v; document.body.classList.toggle('devOn', v);   // not saved: every visit starts with the dev tools closed
+  if (!v) {
+    showDebug(false); showTankDebug(false); $('cDev').open = false;
+    const ua = $('cUnlockAll'); if (ua.checked) { ua.checked = false; ua.onchange({ target: ua }); }   // test-only cosmetics come off with the dev tools
+  }
+}
+setDevUnlocked(false); try { localStorage.removeItem('mt_dev'); } catch (e) {}   // drop the old saved unlock from v1.22-1.26
+function dcLog(text, cls) {
+  const log = $('dcLog'), d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
+  log.append(d); while (log.childElementCount > 40) log.firstChild.remove(); log.scrollTop = log.scrollHeight;
+}
+function devConsole(show) {
+  const el = $('devCon'); show = show === undefined ? el.classList.contains('hidden') : show;
+  el.classList.toggle('hidden', !show);
+  if (show) {
+    if (!mp.active && state === 'play' && !paused) setPaused(true);   // don't get shot while typing
+    if (!$('dcLog').childElementCount) dcLog(devUnlocked ? 'Dev tools are unlocked. Type "help" for commands.' : 'Enter a code.');
+    setTimeout(() => $('dcIn').focus(), 0);
+  } else $('dcIn').blur();
+}
+const DEV_COMMANDS = {
+  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · lives <n> · ghosts · music · tanks · hash <text>'),
+  shelf: n => {
+    if (n === undefined) return dcLog('Shelved missions: ' + SHELVED_LEVELS.map(l => l.was).join(', ') + '. Type "shelf <number>" to play one.');
+    const l = SHELVED_LEVELS.find(l => l.was === Math.floor(+n)); if (!l) return dcLog('No shelved mission ' + n + '. Type "shelf" for the list.', 'err');
+    if (mp.active) return dcLog('Not during multiplayer.', 'err');
+    devConsole(false); shelfRows = l.rows; begin('shelf', l.was);
+  },
+  lock: () => { setDevUnlocked(false); dcLog('Dev tools hidden again. Enter the code to unlock.', 'ok'); },
+  god: () => { godMode = !godMode; syncDebugToggles(); dcLog(`Invincible: ${godMode ? 'on' : 'off'}`, 'ok'); },
+  skip: () => {
+    if (!gameStarted || mp.active || !['play', 'intro', 'brief'].includes(state)) return dcLog('Start a mission first.', 'err');
+    if (state === 'brief') beginFight();
+    state = 'play'; for (const t of tanks) if (t.alive && !t.isPlayer) killTank(t, player); dcLog('Mission skipped.', 'ok');
+  },
+  mission: n => { n = Math.floor(+n); if (!(n >= 1 && n <= CAMPAIGN_LENGTH)) return dcLog(`Usage: mission <1-${CAMPAIGN_LENGTH}> (later ones are shelved: see "shelf")`, 'err'); if (mp.active) return dcLog('Not during multiplayer.', 'err'); devConsole(false); begin('normal', n); },
+  lives: n => { n = Math.floor(+n); if (!(n >= 0 && n <= 99)) return dcLog('Usage: lives <0-99>', 'err'); lives = n; dcLog(`Spare tanks: ${n}`, 'ok'); },
+  ghosts: () => { showStealth = !showStealth; syncDebugToggles(); dcLog(`Show invisible tanks: ${showStealth ? 'on' : 'off'}`, 'ok'); },
+  music: () => { showDebug(); dcLog('Toggled the music debug panel (F2).', 'ok'); },
+  tanks: () => { showTankDebug(); dcLog('Toggled the tank debug panel (F3).', 'ok'); },
+  hash: (...w) => dcLog(w.length ? devHash(w.join(' ')) : 'Usage: hash <text>', w.length ? 'ok' : 'err'),
+};
+function devRun(line) {
+  line = line.trim(); if (!line) return;
+  dcLog('> ' + line);
+  if (!devUnlocked) {
+    if (devHash(line) === DEV_CODE_HASH) { setDevUnlocked(true); dcLog('Code accepted: dev tools unlocked. Type "help" for commands.', 'ok'); }
+    else dcLog('Unknown code.', 'err');
+    return;
+  }
+  if (devHash(line) === DEV_CODE_HASH) { setDevUnlocked(false); return dcLog('Code entered again: dev tools closed.', 'ok'); }
+  const [cmd, ...args] = line.split(/\s+/), f = DEV_COMMANDS[cmd.toLowerCase()];
+  if (f) f(...args); else dcLog(`Unknown command "${cmd}". Type "help".`, 'err');
+}
+$('dcIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { devRun(e.target.value); e.target.value = ''; }
+  else if (e.key === 'Escape' || e.key === '`') { e.preventDefault(); devConsole(false); }
+  e.stopPropagation();
+});
+$('dcClose').onclick = () => devConsole(false);
+let verTaps = 0, verTapT = 0;   // phones have no ` key: tap the version number 5 times
+$('versionTag').addEventListener('click', () => { const now = performance.now(); verTaps = now - verTapT < 1500 ? verTaps + 1 : 1; verTapT = now; if (verTaps >= 5) { verTaps = 0; devConsole(true); } });
 
 function updateParticles(dt) {
   for (const p of parts) {
@@ -2386,7 +2934,8 @@ function update(dt) {
   gameTime += dt;
   for (const t of tanks) t.recoil = Math.max(0, t.recoil - dt * 6);
   if (mp.active) { mpTick(dt); updateParticles(dt); return; }   // multiplayer runs its own match loop
-  if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
+  if (state === 'brief') { if (briefLeft() <= 0) beginFight(); else briefCountdown(); }
+  if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; wantFire = wantMine = false; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
   if (state === 'play' || state === 'dying' || state === 'clear') {
     if (state === 'play' && player.alive) updatePlayer(dt); else { wantFire = wantMine = false; player.vx = player.vy = 0; }
     for (const t of tanks) if (t.alive && !t.isPlayer) { if (state === 'play' && !freezeAI) updateEnemy(t, dt); else { t.vx = t.vy = 0; t.reveal = Math.max(t.reveal, freezeAI ? 1 : 0); } }
@@ -2411,19 +2960,29 @@ function update(dt) {
     stateT -= dt;
     if (stateT <= 0) {
       if (customMode) bldBackFromTest();
+      else if (shelfMode) returnToMenu();
       else if (selectMode) levelSelectDone();
-      else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); } }
-      else { mission++; loadMission(mission, true); }
+      else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); showBrief(); } }
+      else if (mission >= CAMPAIGN_LENGTH) campaignDone();
+      else { mission++; loadMission(mission, true); showBrief(); }
     }
   }
   updateParticles(dt);
   if (!selectMode && !customMode && score > best) { best = score; store.set('rb_best', String(best)); }
 }
 
+function campaignDone() {   // cleared the last campaign mission
+  state = 'over'; TankMusic.stop(1.2); mpFanfare();
+  $('overTitle').textContent = 'CAMPAIGN COMPLETE';
+  $('overText').textContent = `You cleared all ${CAMPAIGN_LENGTH} missions with ${score.toLocaleString()} points.` + (score > bestAtStart ? ' New best!' : '');
+  fillOverStats(CAMPAIGN_LENGTH);
+  $('over').classList.remove('hidden');
+}
 function gameOver() {
   state = 'over'; TankMusic.stop(1.2);
   $('overTitle').textContent = 'GAME OVER';
-  $('overText').textContent = `You reached mission ${mission} with ${score.toLocaleString()} points.` + (score >= best && score > 0 ? ' New best!' : '');
+  $('overText').textContent = `You reached mission ${mission} with ${score.toLocaleString()} points.` + (score > bestAtStart ? ' New best!' : '');
+  fillOverStats(mission - 1);
   $('over').classList.remove('hidden');
 }
 
@@ -2437,14 +2996,28 @@ function drawTankShadow(t) {
   ctx.restore();
 }
 
+// Light comes from the top of the screen (a touch to the left, like the turret dome's shine), whichever way a tank
+// faces. Parts drawn in the tank's rotated space work out where that light falls with these.
+const LIGHT_X = -0.29, LIGHT_Y = -0.96;   // screen direction towards the light
+const toLocal = (x, y, a) => [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a) + y * Math.cos(a)];
+// how much a side whose outward direction is (nx, ny) in the tank's rotated space faces the light: 0..1
+const litSide = (nx, ny, a) => Math.max(0, (nx * Math.cos(a) - ny * Math.sin(a)) * LIGHT_X + (nx * Math.sin(a) + ny * Math.cos(a)) * LIGHT_Y);
 function drawTank(t) {
   const c = t.cfg, col = c.color, X = t.x, Y = t.y, B = t.body, T = t.turret;
   let alpha = 1;
   // Phantom: completely invisible until it fires or lays a mine, then fades back out
   // Phantom: visible during the mission intro, invisible once play starts. Only its tracks, shots and mines show.
   // (Frozen in the lab, or with "Show stealth tanks" on in Tank debug, it is drawn see-through.)
-  if (c.stealth && (state === 'play' || (mp.active && mp.phase === 'fight'))) { if (freezeAI || showStealth) alpha = 0.35; else return; }
+  if (c.stealth && (state === 'play' || (mp.active && mp.phase === 'fight'))) {
+    if (freezeAI || showStealth) alpha = 0.35;
+    else {   // a faint shimmer when it gets close to you, so it's scary but not unbeatable
+      const d = !mp.active && player && player.alive ? dist(t, player) : Infinity;
+      if (d >= PHANTOM_SHIMMER_R) return;
+      alpha = (1 - d / PHANTOM_SHIMMER_R) * 0.3 * (0.75 + 0.25 * Math.sin(gameTime * 14));
+    }
+  }
   ctx.save(); ctx.globalAlpha = alpha;
+  if (c.scale) { ctx.translate(X, Y); ctx.scale(c.scale, c.scale); ctx.translate(-X, -Y); }   // the Taser is a smaller tank
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
   // treads: rubbery sides then animated top with wheels
@@ -2453,28 +3026,84 @@ function drawTank(t) {
     ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
     ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
     for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill();
+    const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
+    if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
+    if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
   });
   // hull: extruded box
   for (let z = 6; z < 13; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 8 ? dark : mid; rr(ctx, -16, -12, 32, 24, 6); ctx.fill(); });
   layer(X, Y, 13, B, () => {
-    const g = ctx.createLinearGradient(-16, -12, 10, 14); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.12));
+    const [lx, ly] = toLocal(LIGHT_X * 18, LIGHT_Y * 18, B);   // bright on the side towards the light, whatever the hull's angle
+    const g = ctx.createLinearGradient(lx, ly, -lx, -ly); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.12));
     ctx.fillStyle = g; rr(ctx, -16, -12, 32, 24, 6); ctx.fill();
     cosPaint(t, 'hull');
     ctx.strokeStyle = shade(col, -0.28); ctx.lineWidth = 1.2; rr(ctx, -12, -8.5, 24, 17, 4); ctx.stroke();
     ctx.fillStyle = shade(col, -0.18); rr(ctx, 11, -9, 4, 18, 2); ctx.fill();               // front plate
     ctx.fillStyle = shade(col, -0.35); rr(ctx, -15, -5, 3, 10, 1.5); ctx.fill();            // rear vent
-    ctx.fillStyle = 'rgba(255,255,255,.45)'; rr(ctx, -13, -11, 24, 2.4, 1.2); ctx.fill();   // gloss edge
+    for (const [nx, ny, x, y, w, h] of [[0, -1, -13, -11, 24, 2.4], [0, 1, -13, 8.6, 24, 2.4], [1, 0, 13.2, -8, 2, 16], [-1, 0, -15.2, -8, 2, 16]]) {   // gloss on the edges facing the light
+      const k = litSide(nx, ny, B); if (k > 0.05) { ctx.fillStyle = `rgba(255,255,255,${0.45 * k})`; rr(ctx, x, y, w, h, 1.2); ctx.fill(); }
+    }
     ctx.fillStyle = shade(col, -0.3); for (const [rx, ry] of [[-12, -9], [-12, 9], [9, -9], [9, 9]]) { circ(ctx, rx, ry, 1.2); ctx.fill(); }
   });
-  const rec = t.recoil * 3.5;
+  const rec = t.recoil * 3.5, bl = c.weapon === 'rail' ? 32 : c.rocket ? 25 : 22;   // barrel length (to the muzzle)
   const drawBarrel = () => {
-    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, 22, 6.6, 3.3); ctx.fill(); });
+    if (c.weapon === 'none') return;   // Kamikaze: no gun
+    if (c.rocket) { drawLauncher(); return; }
+    if (c.weapon === 'taser') { drawProngs(); return; }
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill(); });
     layer(X, Y, 18, T, () => {
-      const g = ctx.createLinearGradient(0, -3.3, 0, 3.3); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
-      ctx.fillStyle = g; rr(ctx, 4 - rec, -3.3, 22, 6.6, 3.3); ctx.fill();
-      ctx.fillStyle = shade(col, -0.45); rr(ctx, 22 - rec, -4.3, 5, 8.6, 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, 7 - rec, -2.4, 15, 1.4, 0.7); ctx.fill();
+      const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
+      const g = ctx.createLinearGradient(0, -3.3 * sd, 0, 3.3 * sd); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
+      ctx.fillStyle = g; rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill();
+      ctx.fillStyle = shade(col, -0.45); rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * (0.4 + 0.6 * Math.abs(f))})`; rr(ctx, 7 - rec, sd > 0 ? -2.4 : 1, bl - 7, 1.4, 0.7); ctx.fill();
+      if (c.weapon === 'rail') {   // glowing coils, brighter while it's locked on
+        const hot = t.rail ? (t.rail.phase === 'beam' ? 1 : 0.5 + 0.5 * Math.sin(gameTime * 20)) : 0.35;
+        ctx.fillStyle = `rgba(160,245,255,${0.35 + 0.65 * hot})`; for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
+      }
+    });
+    if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
+      const k = 1 - t.windup / ROCKET_WINDUP;
+      ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
+      ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
+    });
+  };
+  // Taser: two short electrode prongs instead of a barrel, their tips glowing while it zaps
+  const drawProngs = () => {
+    for (let z = 15; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); for (const s of [-1, 1]) { rr(ctx, 4, s * 3.2 - 1.4, 16, 2.8, 1.4); ctx.fill(); } });
+    layer(X, Y, 18, T, () => {
+      for (const s of [-1, 1]) { ctx.fillStyle = shade(col, 0.15); rr(ctx, 4, s * 3.2 - 1.4, 16, 2.8, 1.4); ctx.fill(); }
+      const hot = t.zap ? 0.6 + 0.4 * Math.sin(gameTime * 50) : 0.25;
+      for (const s of [-1, 1]) {
+        if (t.zap) { ctx.fillStyle = 'rgba(140,200,255,.45)'; circ(ctx, 20, s * 3.2, 5.5); ctx.fill(); }
+        ctx.fillStyle = `rgba(190,230,255,${0.5 + 0.5 * hot})`; circ(ctx, 20, s * 3.2, 2.4); ctx.fill();
+      }
+    });
+  };
+  // Rocket tanks (Lancer, Bastion, Warden): a launcher that flares out into a wide bell mouth, with fins and a marker line
+  const drawLauncher = () => {
+    const x0 = 3 - rec, L = 25, hb = 3.4, hm = 4.2, hf = 6.4;   // half-widths: base, just before the flare, the bell's lip
+    const tube = () => {   // tube outline: slight taper out, then a quick flare into the bell
+      ctx.beginPath(); ctx.moveTo(x0 + 1.5, -hb); ctx.lineTo(x0 + L - 7, -hm); ctx.quadraticCurveTo(x0 + L - 2, -hm, x0 + L, -hf);
+      ctx.lineTo(x0 + L, hf); ctx.quadraticCurveTo(x0 + L - 2, hm, x0 + L - 7, hm); ctx.lineTo(x0 + 1.5, hb);
+      ctx.quadraticCurveTo(x0, hb, x0, 0); ctx.quadraticCurveTo(x0, -hb, x0 + 1.5, -hb); ctx.closePath();
+    };
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); tube(); ctx.fill(); });
+    layer(X, Y, 18, T, () => {
+      const f = Math.sin(T) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // lit side, as for the round barrel
+      ctx.fillStyle = shade(col, -0.4);   // fins, just clear of the turret dome
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x0 + 7, s * hb); ctx.lineTo(x0 + 13, s * 3.7); ctx.lineTo(x0 + 8, s * 7); ctx.closePath(); ctx.fill(); }
+      const g = ctx.createLinearGradient(0, -hf * sd, 0, hf * sd); g.addColorStop(0, shade(col, 0.3)); g.addColorStop(0.55, shade(col, -0.05)); g.addColorStop(1, shade(col, -0.4));
+      ctx.fillStyle = g; tube(); ctx.fill();
+      ctx.strokeStyle = shade(col, -0.45); ctx.lineWidth = 1; tube(); ctx.stroke();
+      ctx.fillStyle = '#15181c'; ctx.beginPath(); ctx.ellipse(x0 + L - 0.6, 0, 1.6, hf - 1.4, 0, 0, 6.283); ctx.fill();   // the bell's open mouth
+      ctx.fillStyle = shade(col, -0.32); rr(ctx, x0 + 3, -0.8, L - 9, 1.6, 0.8); ctx.fill();   // marker line along the top, a darker shade of the tank
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * (0.4 + 0.6 * Math.abs(f))})`; rr(ctx, x0 + 4, sd > 0 ? -hb + 0.9 : hb - 2.3, L - 13, 1.4, 0.7); ctx.fill();
+    });
+    if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up glow at the mouth (Lancer, Warden)
+      const k = 1 - t.windup / ROCKET_WINDUP;
+      ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
+      ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
     });
   };
   const drawTurret = () => {
@@ -2483,6 +3112,12 @@ function drawTank(t) {
     g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.45, shade(col, 0.1)); g.addColorStop(1, shade(col, -0.2));
     ctx.fillStyle = g; circ(ctx, X, tz, 10); ctx.fill();
     cosPaint(t, 'turret', X, tz, T);
+    if (c.kamikaze) {   // warning light: slow pulse while hunting, frantic flashing once it's about to go off
+      const on = t.fuse > 0 ? Math.floor(gameTime * 24) % 2 === 0 : Math.sin(gameTime * 6) > 0;
+      if (on) { ctx.fillStyle = 'rgba(255,59,48,.35)'; circ(ctx, X, tz - 1, t.fuse > 0 ? 11 : 7); ctx.fill(); }
+      ctx.fillStyle = on ? '#ff3b30' : '#7a1d18'; circ(ctx, X, tz - 1, 3.8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; circ(ctx, X - 1.2, tz - 2.3, 1.1); ctx.fill();
+    }
     layer(X, Y, 20.5, T, () => {
       const me = t.isPlayer || t.isLocal;
       ctx.fillStyle = me ? '#ffffff' : shade(col, -0.3); circ(ctx, -3.5, 0, 3.4); ctx.fill();
@@ -2588,6 +3223,7 @@ function draw() {
   ctx.drawImage(floorC, 0, 0, CW, CH);
   ctx.translate(OX, OY);
   ctx.drawImage(decalC, 0, 0, W, H);
+  drawFields();
   for (const m of mines) drawMine(m);
   // depth-sorted: each block row, then the tanks/bullets standing in that row
   const byRow = Array.from({ length: ROWS }, () => []);
@@ -2604,22 +3240,21 @@ function draw() {
     }
   }
   drawParticles();
+  drawRails();
+  drawZaps();
   if (aiOverlay && !$('tdbg').classList.contains('hidden')) drawAIOverlay();
   if (state === 'build') drawBuildOverlay(); else drawReticle();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (state === 'intro' && labMode && labKind === 'tank') banner('Tank Lab', 'Spawn tanks from the Tank debug panel · you can\'t be destroyed');
   else if (state === 'intro' && labMode) banner('Music Lab', 'Spawn tanks from the panel to build the orchestra');
-  else if (state === 'intro' && devMode) banner(`Showcase ${mission}/${DEV_ORDER.length}: ${TYPES[DEV_ORDER[mission - 1]].name}`, 'Dying just retries this tank');
   else if (state === 'intro' && customMode) banner(customLevel.name, `Test run  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries  ·  Q goes back to the builder`);
-  else if (state === 'intro' && selectMode) banner(`Mission ${mission}`, `Practice  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries`);
-  else if (state === 'intro') banner(`Mission ${mission}`, `${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  ${Math.max(0, lives)} spare`);
+  else if (state === 'intro') drawGetReady();
   else if (state === 'clear' && stateT < 2.6) {
     const killLine = Object.entries(kills).map(([k, v]) => `${k} ×${v}`).join('   ');
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
   }
   else if (state === 'dying' && stateT < 1.3) banner('Tank Down', lives > 0 ? `${lives} spare tank${lives === 1 ? '' : 's'} left` : 'No spares left…');
-  if (paused) banner('Paused', isTouch ? 'Tap the board or the II button to resume' : 'Click or press P to resume · Q for main menu');
-  if (mp.active) mpDrawOverlay();
+    if (mp.active) mpDrawOverlay();
 }
 // Tank debug overlay: route target (dashed line), aim point (red x), behaviour label
 function drawAIOverlay() {
@@ -2672,9 +3307,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
+const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.24 (30 Nov 2026)';
+const GAME_VERSION = '1.62 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -2964,7 +3599,7 @@ function mpMakeTank(pid, slot, name, x, y) {
   return t;
 }
 function mpResetWorld() {
-  tanks = []; bullets = []; mines = []; parts = []; player = null; dctx.clearRect(0, 0, W, H);
+  tanks = []; bullets = []; mines = []; parts = []; fields = []; player = null; dctx.clearRect(0, 0, W, H);
   mp.tankById = new Map(); mp.cBullets = new Map(); mp.cMines = new Map();
 }
 
@@ -3289,7 +3924,7 @@ function mpStartMatch() {
 }
 
 // ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
-function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n); }
+function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n); }
 // open squares nearest the mission's player start, one per player
 function coopSpawnCells(px, py, n, enemies = []) {
   // Spread the team out from the mission's start: the nearest open squares (walking distance, so nobody starts behind
@@ -3343,7 +3978,7 @@ function mpStartCoopMission(fresh) {
   mpSetPhase('countdown', 3);
 }
 function mpEndCoopMission(passed) {
-  if (passed && mp.customLevel) {   // a built level is a single stage: clearing it wins the match
+  if (passed && (mp.customLevel || mp.mission >= CAMPAIGN_LENGTH)) {   // a built level is a single stage, and the campaign ends at CAMPAIGN_LENGTH: clearing it wins
     mp.coopResult = 'won';
     mpBroadcast({ t: 'end', coop: 1, won: 1, mi: mp.mission, cs: mp.coopScore, sc: [...mp.players.values()].map(p => [p.pid, p.name, p.slot, 0]) });
     mpSetPhase('matchEnd', 0); return;
@@ -3413,7 +4048,7 @@ function mpOnKill(t, by) {
   if (k && k.human && k !== t) { const r = lbRec(k.pid), n = t.human ? 'Players' : t.cfg.name; r.k[n] = (r.k[n] || 0) + 1; }
   if (mp.mode === 'coop') {
     if (t.human) mp.coopDeaths++;
-    else if (t.enemy) { if (t.spawn) t.spawn.dead = true; mp.coopScore += t.cfg.score || 0; }
+    else if (t.enemy) { if (t.spawn) t.spawn.dead = true; if (by !== t) mp.coopScore += t.cfg.score || 0; }
   }
   mp.feed.push({ id: ++mp.feedSeq, k: k ? k.pid : 0, kn: k ? k.name : '', ks: k && k.human ? k.slot : -1, kc: k && !k.human ? k.cfg.color : '',
     v: t.pid, vn: t.name, vs: t.human ? t.slot : -1, vc: t.human ? '' : t.cfg.color, self: !!(k && k === t) });
@@ -3445,7 +4080,10 @@ function mpSnapshot() {
   const s = { t: 's', k: ++mp.tick, ph: mp.phase, pt: r1(mp.phaseT), rd: mp.round, rw: mp.roundWinner, mw: mp.matchWinner, bo: mp.bestOf, gv: gridVersion,
     md: mp.mode, mi: mp.mission, rx: mp.redos, cr: mp.coopResult, cs: mp.coopScore, pz: mp.paused ? 1 : 0,
     w: [...mp.players.values()].map(p => [p.pid, p.wins]),
-    tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil)]),
+    tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil), t.boomed ? 2 : t.fuse > 0 ? 1 : 0]),
+    zp: tanks.filter(t => t.pid && t.alive && t.zap && t.zap.pid).map(t => [t.pid, t.zap.pid]),   // Taser beams: [taser, target]
+    fd: fields.map(f => [r1(f.x), r1(f.y), r1(f.t)]),                                        // shock patches
+    rg: tanks.filter(t => t.pid && t.alive && t.rail).map(t => [t.pid, t.rail.phase === 'beam' ? 2 : 1, r2(t.rail.ang), r2(t.rail.t)]),   // railgun aim lines / beams
     bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
     fe: mp.feed.slice(-8), lb: mp.lb };
@@ -3636,13 +4274,25 @@ function mpClientSnap(s) {
   for (const a of s.tk || []) {
     const t = mp.tankById.get(a[0]); if (!t) continue;
     const st = { time: now, x: a[1], y: a[2], body: a[3], turret: a[4], vx: a[5], vy: a[6], tp: a[8], rec: a[9] };
-    if (t.alive && !a[7]) { t.alive = false; t.x = st.x; t.y = st.y; tankDeathFx(t); deaths = true; }
+    t.fuse = a[10] === 1 ? 1 : 0;   // Kamikaze about to go off (flashing light)
+    if (t.alive && !a[7]) { t.alive = false; t.x = st.x; t.y = st.y; tankDeathFx(t); if (a[10] === 2) mineBlastFx(st.x, st.y, t); deaths = true; }
     else if (!t.alive && a[7]) t.alive = true;
     (t.buf || (t.buf = [])).push(st); if (t.buf.length > 8) t.buf.shift();
     if (t !== player) t.recoil = Math.max(t.recoil, st.rec);
     if (t === player) mpReconcile(t, st);
   }
   if (deaths) mpMusic();
+  // Taser beams and shock patches
+  const zaps = new Map((s.zp || []).map(a => [a[0], a[1]]));
+  for (const t of mp.tankById.values()) { const v = zaps.get(t.pid); t.zap = v ? mp.tankById.get(v) || null : null; }
+  fields = (s.fd || []).map(a => ({ x: +a[0], y: +a[1], t: +a[2] }));
+  // railguns: aim lines and beams (a beam appearing gets its flash and sound)
+  const rails = new Map((s.rg || []).map(a => [a[0], a]));
+  for (const t of mp.tankById.values()) {
+    const a = rails.get(t.pid); if (!a) { t.rail = null; continue; }
+    const old = t.rail, was = old && old.phase; t.rail = { phase: a[1] === 2 ? 'beam' : 'aim', ang: +a[2] || 0, t: +a[3] || 0, beeps: old ? old.beeps || 0 : 0 };
+    if (t.rail.phase === 'beam' && was !== 'beam') railFireFx(t);
+  }
   // bullets (diff gives muzzle flashes, ricochet sparks, fizzles)
   const seenB = new Set();
   for (const a of s.bl || []) {
@@ -3706,6 +4356,7 @@ function mpClientTick(dt, now) {
       if (inp.fire) { mp.fireCount++; if (bullets.filter(b => b.owner === player).length < PLAYER.maxBullets && player.fireCd <= 0) { player.recoil = 1; player.fireCd = 0.12; beep(520, 0.07, 'square', 0.035, 180); } }
       if (inp.mine) mp.mineCount++;
       player.fireCd -= dt;
+      if (tanks.some(t => t.alive && t.zap === player) || fields.some(f => Math.hypot(player.x - f.x, player.y - f.y) < MINE_R)) player.slowT = 0.15;   // match the host's shock slow
       drive(player, inp.mx, inp.my, dt);
       player.turret = inp.aim;
       if (mp.corr) { const f = Math.min(1, dt * 6); player.x += mp.corr.x * f; player.y += mp.corr.y * f; mp.corr.x *= 1 - f; mp.corr.y *= 1 - f; collideGrid(player); }
@@ -3894,7 +4545,7 @@ function mpRenderRoundBoard() {
 function mpRenderEnd() {
   const sc = mp.role === 'host' ? mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]) : (mp.finalScores && mp.finalScores.length ? mp.finalScores : mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]));
   const box = $('mpEndScores'); box.innerHTML = '';
-  if (mp.mode === 'coop') box.append(mpEl('span', '', mp.coopResult === 'won' ? `Level cleared: ${mp.levelName} · Team score ${mp.coopScore}`
+  if (mp.mode === 'coop') box.append(mpEl('span', '', mp.coopResult === 'won' ? (mp.levelName ? `Level cleared: ${mp.levelName} · Team score ${mp.coopScore}` : `Campaign complete! All ${CAMPAIGN_LENGTH} missions · Team score ${mp.coopScore}`)
     : mp.levelName ? `Out of redos on ${mp.levelName} · Team score ${mp.coopScore}` : `Your team reached mission ${mp.mission} · Team score ${mp.coopScore}`));
   else for (const [pid, name, slot, wins] of [...sc].sort((a, b) => b[3] - a[3])) { const s = mpEl('span'); s.append(mpDot(slot), document.createTextNode(` ${cleanName(name)}: ${wins | 0} round${wins === 1 ? '' : 's'}`)); box.append(s); }
   const btns = $('mpEndBtns'); btns.innerHTML = '';
@@ -3961,7 +4612,7 @@ function mpDrawPodium() {
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = 'rgba(30,18,8,.55)'; ctx.fillRect(0, 0, CW, CH);
     ctx.restore();
-    if (mp.coopResult === 'won') banner('Level cleared!', `${mp.levelName}  ·  team score ${mp.coopScore}`);
+    if (mp.coopResult === 'won') banner(mp.levelName ? 'Level cleared!' : 'Campaign complete!', `${mp.levelName || 'All ' + CAMPAIGN_LENGTH + ' missions'}  ·  team score ${mp.coopScore}`);
     else if (mp.levelName) banner('Out of redos', `${mp.levelName}  ·  team score ${mp.coopScore}`);
     else banner('Campaign over', `Your team reached mission ${mp.mission}  ·  team score ${mp.coopScore}`);
     return;
@@ -4000,7 +4651,7 @@ function mpConfettiTick(dt) {
 function mpFanfare() {
   const a = audio(); if (!a || muted) return;
   const t0 = a.currentTime + 0.05;
-  const note = (f, at, d, type, v) => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + 0.02); g.gain.setValueAtTime(v, t0 + at + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d); o.connect(g).connect(a.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05); };
+  const note = (f, at, d, type, v) => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + 0.02); g.gain.setValueAtTime(v, t0 + at + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d); o.connect(g).connect(sfxOut(a)); o.start(t0 + at); o.stop(t0 + at + d + 0.05); };
   [[523, 0, 0.14], [659, 0.14, 0.14], [784, 0.28, 0.14], [1047, 0.42, 0.34], [880, 0.8, 0.14], [988, 0.94, 0.14], [1047, 1.08, 0.7]].forEach(([f, at, d]) => { note(f, at, d, 'square', 0.05); note(f * 2, at, d, 'triangle', 0.02); });
   [[131, 0, 0.42], [175, 0.42, 0.38], [196, 0.8, 0.28], [131, 1.08, 0.7]].forEach(([f, at, d]) => note(f, at, d, 'triangle', 0.09));
   [1.08, 1.2, 1.32].forEach(at => note(2093, at, 0.25, 'sine', 0.03));
@@ -4157,7 +4808,7 @@ loadMission(1, true); state = 'title';
 // Dev tools > Level Builder: paint bricks, sandcastles, holes, the player start and enemy tanks on the board, tweak each
 // tank type for this level only, then test it solo or host it (co-op or battle). Levels live in this browser's storage;
 // the host sends the layout and tweaks to everyone, so friends don't need a copy.
-const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789';
+const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRT';   // K, R, T: the lettered tanks
 const BLD_TILES = [['.', 'Erase', '#e8cb93'], ['#', 'Lego brick', '#e0574f'], ['x', 'Sandcastle', '#d29a5c'], ['o', 'Hole', '#6b5440'], ['P', 'Your start', PLAYER.color]];
 const cleanLevelName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) || 'Untitled level';
 function cleanLevelRows(rows) {   // exactly ROWS x COLS of known characters, at most one start
@@ -4214,7 +4865,7 @@ function battleSpawnCells(def, n) {
 }
 
 let bldLevel = null, bldTool = '#', bldHover = null, bldPaint = null, bldTweakK = String(DIFFICULTY_ORDER[0]), bldHostPick = '';
-const isTankTool = t => t >= '1' && t <= '9';
+const isTankTool = t => typeof t === 'string' && t.length === 1 && !!TYPES[t];
 function bldDefaultRows() { const rows = Array.from({ length: ROWS }, () => '.'.repeat(COLS)); const r = Math.floor(ROWS / 2); rows[r] = '..P' + '.'.repeat(COLS - 3); return rows; }
 function bldNewLevel() {
   const list = loadLevels(); let n = list.length + 1; while (list.some(l => l.name === `My level ${n}`)) n++;
@@ -4229,7 +4880,7 @@ function bldSave() {
 function bldApply() {   // show the level on the board with every tank parked where it will start
   const def = parseMap(bldLevel.rows);
   grid = def.grid; wallsDirty = true;
-  tanks = []; bullets = []; mines = []; parts = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = [];
   player = makeTank(def.player.x, def.player.y, PLAYER, true); player.cos = myCos; tanks.push(player);
   for (const e of def.enemies) tanks.push(makeTank(e.x, e.y, TYPES[e.type], false, e));
 }
@@ -4253,7 +4904,7 @@ function bldPaintAt(c, r, tool) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
   const cells = bldLevel.rows.map(row => row.split('')), cur = cells[r][c];
   if (cur === tool || (cur === 'P' && tool !== 'P')) return;   // the start can be moved, never erased
-  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
+  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
   if (tool === 'P') for (const row of cells) { const i = row.indexOf('P'); if (i >= 0) row[i] = '.'; }
   cells[r][c] = tool;
   bldLevel.rows = cells.map(a => a.join('')); bldApply(); bldSave(); bldRenderCount();
@@ -4289,7 +4940,7 @@ function bldRenderPick() {
   $('bPick').value = bldLevel.id;
   if (document.activeElement !== $('bName')) $('bName').value = bldLevel.name;
 }
-function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
+function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
 function bldRenderTools() {
   $('bTools').innerHTML = BLD_TILES.map(([t, name, col]) => `<button data-t="${t}" class="${bldTool === t ? 'on' : ''}"><i style="background:${col}"></i>${name}</button>`).join('');
   $('bTanks').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-t="${k}" class="${bldTool === String(k) ? 'on' : ''}" title="${TYPES[k].archetype}"><i style="background:${TYPES[k].color}"></i>${TYPES[k].name}${bldLevel.tweaks[k] ? '<em class="tw" title="Tweaked in this level">&#9998;</em>' : ''}</button>`).join('');
@@ -4572,7 +5223,7 @@ let lbKey = '', lbSideKey = '', lbPausedIt = false;
 const lbModalOpen = () => !$('lbModal').classList.contains('hidden');
 function lbOpen() {
   if (lbModalOpen()) return lbClose();
-  if (!mp.active && state === 'play' && !paused) { setPaused(true); lbPausedIt = true; }   // single player: the game waits while you read
+  if (!mp.active && state === 'play' && !paused) { setPaused(true, false); lbPausedIt = true; }   // single player: the game waits while you read
   lbKey = ''; $('lbModal').classList.remove('hidden');
 }
 function lbClose() {
