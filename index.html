@@ -3059,7 +3059,10 @@ function drawTank(t) {
     if (c.weapon === 'none') return;   // Kamikaze: no gun
     if (c.rocket) { drawLauncher(); return; }
     if (c.weapon === 'taser') { drawProngs(); return; }
-    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill(); });
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => {   // the barrel's shaded underside (a stack of layers under the top)
+      ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill();
+      if (c.weapon === 'rail' && t.heat > 0) { ctx.fillStyle = `rgba(170,70,20,${0.6 * t.heat})`; rr(ctx, bl - rec, -3.3, 4, 6.6, 2); ctx.fill(); }   // railgun overheat: a slight, shaded glow under the hot tip
+    });
     layer(X, Y, 18, T, () => {
       const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
       const g = ctx.createLinearGradient(0, -3.3 * sd, 0, 3.3 * sd); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
@@ -3324,7 +3327,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.68 (30 Nov 2026)';
+const GAME_VERSION = '1.69 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
