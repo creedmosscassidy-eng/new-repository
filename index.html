@@ -2554,10 +2554,10 @@ function devHash(str) {   // small non-cryptographic hash (good enough to keep a
 }
 let devUnlocked = false;
 function setDevUnlocked(v) {
-  devUnlocked = v; store.set('mt_dev', v ? '1' : '0'); document.body.classList.toggle('devOn', v);
+  devUnlocked = v; document.body.classList.toggle('devOn', v);   // not saved: every visit starts with the dev tools closed
   if (!v) { showDebug(false); showTankDebug(false); }
 }
-setDevUnlocked(store.get('mt_dev') === '1');
+setDevUnlocked(false); try { localStorage.removeItem('mt_dev'); } catch (e) {}   // drop the old saved unlock from v1.22-1.26
 function dcLog(text, cls) {
   const log = $('dcLog'), d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
   log.append(d); while (log.childElementCount > 40) log.firstChild.remove(); log.scrollTop = log.scrollHeight;
@@ -2595,7 +2595,7 @@ function devRun(line) {
     else dcLog('Unknown code.', 'err');
     return;
   }
-  if (devHash(line) === DEV_CODE_HASH) return dcLog('Already unlocked.', 'ok');
+  if (devHash(line) === DEV_CODE_HASH) { setDevUnlocked(false); return dcLog('Code entered again: dev tools closed.', 'ok'); }
   const [cmd, ...args] = line.split(/\s+/), f = DEV_COMMANDS[cmd.toLowerCase()];
   if (f) f(...args); else dcLog(`Unknown command "${cmd}". Type "help".`, 'err');
 }
@@ -2921,7 +2921,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.26 (30 Nov 2026)';
+const GAME_VERSION = '1.27 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
