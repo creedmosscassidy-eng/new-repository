@@ -1088,13 +1088,21 @@ const TYPES = {
        speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
        weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
        turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.3 },   // notices about 3 in 10 of your shots (was 5 in 10)
+  // Davinci: the mission 20 boss. 4x size, never moves, takes 25 hits (mines count 3). No main barrel: ten cannons on a
+  // slowly turning ring. Every few seconds all ten fire at once; in between, the cannon facing you fires. Cannonballs
+  // don't bounce: they break on walls.
+  D: { name: 'Davinci', archetype: 'Boss tank',             unlock: 20, noGen: true, boss: true,
+       color: '#b0503a', barrel: '#93402e', muzzle: '#6a2a1e', score: 2000, r: 68, scale: 4, hp: 25,   // brick; cannons a darker brick; muzzles darker still
+       speed: 0, move: 'none',
+       weapon: 'cannons', bulletSpeed: 150, bounces: 0, maxBullets: 60, fireRate: 5,
+       turret: 0.35, aim: 1, rays: 0, spread: 0 },
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
 const typeKey = k => isNaN(k) ? String(k) : +k;   // tank keys are numbers, except the lettered ones (K, R)
 const DIFFICULTY_ORDER = Object.keys(TYPES).map(typeKey).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
 // Soundtrack role for each tank (see music.js ROLES), matched to its behaviour slot.
-const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow' };   // new tanks share a role with a similar one
+const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow', D: 'black' };   // new tanks share a role with a similar one
 for (const k in TYPES) TYPES[k].music = MUSIC_ROLE[k];
 
 // ---------- Missions (original layouts) ----------
@@ -1114,6 +1122,12 @@ const LEVELS = [
 // mission 10: Hornet (multi-shot) debut: you start in the middle, a Hornet in two opposite corners
 ['......................','....................5.','...##....xxxx....##...','...#..............#...','......................','......#........#......','......#...P....#......','......#........#......','......................','...#..............#...','...##....xxxx....##...','.5....................','......................'],
 ];
+// Hand-made missions that replace a generated one (missions 11+ are otherwise generated)
+const MISSION_OVERRIDES = {
+  // mission 20: the boss fight. Davinci in the middle, you on the left, a little cover to duck behind
+  20: ['......................','......................','...##.............##..','......................','......x.........x.....','......................','.P.........D..........','......................','......x.........x.....','......................','...##.............##..','......................','......................'],
+};
+const campaignMap = n => MISSION_OVERRIDES[n] ? parseMap(MISSION_OVERRIDES[n]) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
 // The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
 const CAMPAIGN_LENGTH = 20;
 // Shelved missions: out of the campaign but kept for later. To bring one back, add its rows to LEVELS (missions
@@ -1440,7 +1454,7 @@ function makeTank(x, y, cfg, isPlayer, spawn) {
 
 function loadMission(n, fresh) {
   const def = customMode && customLevel ? parseMap(customLevel.rows) : labMode ? parseMap(LAB_MAP) : devMode ? parseMap(DEV_MAP.map(row => row.replace('E', String(DEV_ORDER[n - 1]))))
-    : shelfMode && shelfRows ? parseMap(shelfRows) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
+    : shelfMode && shelfRows ? parseMap(shelfRows) : campaignMap(n);
   if (fresh) { grid = def.grid; spawnList = def.enemies.map(e => ({ ...e, dead: false })); kills = {}; diedThisMission = false; }
   playerSpawn = def.player;
   tanks = []; bullets = []; mines = []; parts = []; fields = [];
@@ -1727,14 +1741,23 @@ function tankDeathFx(t) {
 }
 
 // by = the tank whose shot/mine did it (may be the victim itself, or undefined)
-function killTank(t, by) {
+// Tanks with hp (the boss) take several hits: returns true while it's still standing
+function bossHit(t, dmg) {
+  if (!t.cfg.hp) return false;
+  t.hp = (t.hp ?? t.cfg.hp) - dmg; t.hitAt = gameTime;
+  puff(t.x, t.y - 40, 10, '#fff0c8', 120, 0.3, 4, { z: 30, glow: true }); beep(170, 0.1, 'square', 0.05, 90); shake = Math.max(shake, 3);
+  return t.hp > 0;
+}
+function killTank(t, by, dmg = 1) {   // dmg: hits it counts for on a tank with hp (mines: 3)
   if (!t.alive) return;
   if (mp.active) {                       // multiplayer: only the host decides, and only during a fight
     if (mp.role !== 'host' || mp.phase !== 'fight') return;
+    if (bossHit(t, dmg)) return;
     t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); taserGoesOff(t); return;
   }
   if (t.isPlayer && godMode) return;
   if (!t.isPlayer && (state === 'dying' || (player && !player.alive))) return;   // no kills after you've been destroyed
+  if (bossHit(t, dmg)) return;
   t.alive = false;
   if (!t.isPlayer) TankMusic.enemyDestroyed(t.cfg.music);
   tankDeathFx(t);
@@ -1827,6 +1850,42 @@ function drawZaps() {
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; zigzag(x0, y0, x1, y1, n, 4);
     for (let i = 0; i < 2; i++) { const s = rand() * 6.283; zigzag(x1, y1, x1 + Math.cos(s) * 16, y1 + Math.sin(s) * 12, 3, 3); }   // sparks on the target
     ctx.restore();
+  }
+}
+// ---------- Davinci (boss): ten cannons on a turning ring ----------
+const BOSS_GUNS = 10, BOSS_VOLLEY = 2.6, BOSS_SNIPE = 0.85, BOSS_TIP = 19;   // BOSS_TIP: cannon length in tank units (x scale)
+function bossThink(t, dt) {
+  const c = t.cfg, step = Math.PI * 2 / BOSS_GUNS;
+  t.turret += c.turret * dt;                                   // the ring keeps turning, so the gaps in a volley move
+  t.volleyT = (t.volleyT ?? 2) - dt; t.snipeT = (t.snipeT ?? 1.2) - dt;
+  if (!player.alive) return;
+  if (t.volleyT <= 0) {                                         // everything at once
+    t.volleyT = BOSS_VOLLEY; t.snipeT = Math.max(t.snipeT, 0.5);
+    for (let i = 0; i < BOSS_GUNS; i++) fireCannon(t, t.turret + i * step, i);
+    boom(0.3, 0.5); shake = Math.max(shake, 5);
+  } else if (t.snipeT <= 0) {                                   // the cannon facing you
+    t.snipeT = BOSS_SNIPE;
+    const want = Math.atan2(player.y - t.y, player.x - t.x); let best = 0, bd = 9;
+    for (let i = 0; i < BOSS_GUNS; i++) { const d = Math.abs(angDiff(want, t.turret + i * step)); if (d < bd) { bd = d; best = i; } }
+    fireCannon(t, t.turret + best * step, best); beep(120, 0.18, 'square', 0.05, 60);
+  }
+}
+function fireCannon(t, a, i) {
+  (t.gunAt || (t.gunAt = []))[i] = gameTime;   // that cannon shows an empty mouth while it reloads (looks only)
+  const d = (BOSS_TIP + 1) * (t.cfg.scale || 1), x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d, sp = shotSpeed(t.cfg);
+  if (bulletSolid(x, y)) return;                                // that cannon is pointing into a wall
+  bullets.push({ id: ++entitySeq, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, bounces: 0, owner: t, rocket: false, cannon: true, age: 0, dead: false });
+  puff(x, y - 60, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 }); t.recoil = 1;
+}
+// health bar over a tank with hp
+function drawBossBars() {
+  for (const t of tanks) {
+    if (!t.alive || !t.cfg.hp) continue;
+    const hp = Math.max(0, t.hp ?? t.cfg.hp), w = 150, x = t.x - w / 2, y = Math.max(-40, t.y - (t.cfg.scale || 1) * 20 - 112);   // above the cannons
+    ctx.fillStyle = 'rgba(40,20,10,.55)'; rr(ctx, x - 3, y - 3, w + 6, 14, 6); ctx.fill();
+    ctx.fillStyle = '#5a2a1e'; rr(ctx, x, y, w, 8, 4); ctx.fill();
+    ctx.fillStyle = gameTime - (t.hitAt ?? -9) < 0.12 ? '#fff2d0' : '#e2533b'; rr(ctx, x, y, w * hp / t.cfg.hp, 8, 4); ctx.fill();
+    ctx.fillStyle = '#fff4df'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(t.cfg.name.toUpperCase(), t.x, y - 7);
   }
 }
 function kamikazeThink(t, dt) {
@@ -1978,7 +2037,7 @@ function explode(x, y, owner) {
   mineBlastFx(x, y, owner);
   for (const t of tanks) if (t.alive && Math.hypot(t.x - x, t.y - y) < MINE_R + t.r * 0.4) {
     if (!t.isPlayer && !t.human && owner && !owner.isPlayer && !owner.human) friendlyStats.mine++;
-    killTank(t, owner);
+    killTank(t, owner, 3);   // a mine counts as 3 hits on the boss
   }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === 2) {
     const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
@@ -2006,7 +2065,7 @@ function updateBullets(dt) {
       const ny = b.y + (b.vy > 0 ? sy : -sy);
       if (bulletSolid(b.x, ny)) { b.vy = -b.vy; bounce(b); } else b.y = ny;
       if (b.dead) break;
-      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3) {
+      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3 && !(b.cannon && t === b.owner)) {
         b.dead = true;
         if (!t.isPlayer && !t.human && b.owner && !b.owner.isPlayer && !b.owner.human) friendlyStats[b.bounces < b.owner.cfg.bounces ? 'ricochet' : 'straight']++;
         killTank(t, b.owner); break;
@@ -2368,6 +2427,7 @@ function updateEnemy(t, dt) {
   // --- special weapons (no ordinary shots)
   if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
   if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railBlocked ? 'another railgun is in the way' : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
+  if (c.weapon === 'cannons') { bossThink(t, dt); t.behavior = 'turning · ' + (t.volleyT < 0.6 ? 'about to fire everything' : 'firing at you'); return; }
   if (c.weapon === 'taser') { taserThink(t, dt); t.behavior = `${t.taserState === 'flee' ? 'running off' : moveState} · ${t.zap ? 'zapping you' : t.taserState === 'flee' ? 'recharging' : 'closing in'}`; return; }
   if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
@@ -2714,7 +2774,7 @@ const STAT_FIELDS = [
   ['rays', 'Bank-shot search rays', 0, 96, 4], ['spread', 'Inaccuracy (rad)', 0, 0.5, 0.005],
   ['dodgeChance', 'Shots noticed (0–1)', 0, 1, 0.05],
 ];
-const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
+const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'cannons', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
 const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets'], ['kamikaze', 'Explodes when it reaches you']];
 $('tType').innerHTML = DIFFICULTY_ORDER.map(k => `<option value="${k}">${TYPES[k].name} — ${TYPES[k].archetype}</option>`).join('');
 let editK = DIFFICULTY_ORDER[0];
@@ -2779,6 +2839,7 @@ const TANK_TIPS = {
   5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
   8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
   9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  D: 'The boss: ten cannons on a turning ring. Every few seconds all ten fire at once; in between, the one facing you fires. Takes 25 hits (a mine counts as 3), and starts over if you lose a tank.',
   T: 'Harmless, but its beam halves your speed for 3 seconds at a time, and it leaves a slowing patch where it dies. Shoot it before it gets close.',
   K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
   R: 'Shows a blinking line for 1 second, then fires a beam across the whole board, straight through walls. Step out of the line!',
@@ -2788,6 +2849,7 @@ const TANK_TIPS = {
 const needsBrief = () => gameStarted && !labMode && !customMode;
 function missionType(types, count, debut) {   // a one-word flavour for the briefing card
   if (devMode) return TYPES[types[0]].archetype;
+  if (types.some(k => TYPES[k].boss)) return 'Boss fight';
   if (debut) return 'New enemy';
   if (types.some(k => TYPES[k].stealth)) return 'Ghost hunt';
   if (types.every(k => !TYPES[k].speed)) return 'Turret nest';
@@ -3086,6 +3148,55 @@ function drawTank(t) {
       ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
     });
   };
+  // Boss cannon: wide at the base, narrow at the tip, darker brick than the tank, darkest at the muzzle
+  const drawCannon = (a, i) => {
+    const BR = c.barrel || '#93402e', MZ = c.muzzle || '#6a2a1e', x0 = 10, x1 = BOSS_TIP - 2 - rec * 0.6, w0 = 2.4, w1 = 2.4, rw = 3.1;   // straight tubes; rw: the rim round the base (neighbours' rims just miss)
+    const tube = () => { ctx.beginPath(); ctx.moveTo(x0, -w0); ctx.lineTo(x1 + 2, -w1); ctx.lineTo(x1 + 2, w1); ctx.lineTo(x0, w0); ctx.closePath(); };   // runs under the muzzle, so a curved joint shows barrel behind it
+    const rim = () => rr(ctx, x0 - 0.5, -rw, 2.6, rw * 2, 0.9);   // collar where the cannon joins the tank
+    const away = Math.max(0, -Math.sin(a)), my = w1 + 0.8;
+    const muzzle = () => {   // pointing away: the joint with the barrel and the front end both curve (one shape, no seam)
+      if (away > 0.02) {
+        const rx = 0.3 + 1.7 * away, bx = x1 - 1.4, fx = x1 + 2;
+        ctx.beginPath(); ctx.moveTo(bx, -my); ctx.lineTo(fx, -my);
+        ctx.ellipse(fx, 0, rx, my, 0, -Math.PI / 2, Math.PI / 2);          // front end, bulging outwards
+        ctx.lineTo(bx, my);
+        ctx.ellipse(bx, 0, rx, my, 0, Math.PI / 2, -Math.PI / 2, true);    // back edge, bowing the same way
+        ctx.closePath();
+      } else rr(ctx, x1 - 1, -my, 3, my * 2, 1);
+    };
+    for (let z = 16.5; z < 18; z += 0.75) layer(X, Y, z, a, () => { ctx.fillStyle = shade(BR, -0.4); tube(); ctx.fill(); ctx.fillStyle = shade(MZ, -0.3); rim(); ctx.fill(); });   // underside: dark brick, kept thin (the boss is drawn 4x)
+    layer(X, Y, 18, a, () => {
+      const f = Math.sin(a) * LIGHT_X - Math.cos(a) * LIGHT_Y, sd = f >= 0 ? 1 : -1;
+      const g = ctx.createLinearGradient(0, -w0 * sd, 0, w0 * sd); g.addColorStop(0, shade(BR, 0.18)); g.addColorStop(1, shade(BR, -0.25));
+      if (away > 0.02) {   // pointing away: the collar's far half, under the barrel, so the muzzle wraps the barrel end
+        const rx = 0.3 + 1.7 * away, bx = x1 - 1.4, fx = x1 + 2;
+        ctx.fillStyle = shade(MZ, -0.25); ctx.beginPath(); ctx.moveTo(bx, -my);
+        ctx.ellipse(bx, 0, rx, my, 0, -Math.PI / 2, Math.PI / 2, true);    // the joint curve mirrored: bows back towards the tank
+        ctx.lineTo(fx, my);
+        ctx.ellipse(fx, 0, rx, my, 0, Math.PI / 2, -Math.PI / 2, true);    // filled forward to the front end
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = g; tube(); ctx.fill();
+      ctx.fillStyle = MZ; muzzle(); ctx.fill();   // muzzle
+      ctx.fillStyle = MZ; rim(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, x0 - 0.3, sd > 0 ? -rw + 0.3 : rw - 1.1, 2.2, 0.8, 0.4); ctx.fill();   // base rim, with a glint
+      // The mouth, for the 3D look: face-on when the cannon points down towards you, a sliver side-on, and gone
+      // behind the muzzle when it points away. A loaded cannonball sits in it (missing for a moment after firing).
+      const face = Math.max(0, Math.sin(a));
+      if (face > 0.02) {
+        const rx = 0.25 + 1.6 * face, ry = w1 - 0.4, cx = x1 + 2;
+        ctx.fillStyle = 'rgba(20,10,6,.85)'; ctx.beginPath(); ctx.ellipse(cx, 0, rx, ry, 0, 0, 6.283); ctx.fill();   // bore
+        const loaded = gameTime - ((t.gunAt && t.gunAt[i]) ?? -9) > 0.55;
+        if (loaded && face > 0.15) {
+          const br = Math.min(rx, ry) * 0.85, [hx, hy] = toLocal(LIGHT_X * br * 0.45, LIGHT_Y * br * 0.45, a);   // shine from the screen's light
+          ctx.save(); ctx.beginPath(); ctx.ellipse(cx, 0, rx, ry, 0, 0, 6.283); ctx.clip();
+          const bg = ctx.createRadialGradient(cx + hx, hy, 0.1, cx, 0, br * 1.2); bg.addColorStop(0, '#8d8783'); bg.addColorStop(0.5, '#3e3a38'); bg.addColorStop(1, '#151313');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(cx, 0, br * Math.min(1, rx / ry + 0.2), br, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        }
+      }
+      // shine along the top edge, starting past the base rim so the two don't overlap
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * (0.4 + 0.6 * Math.abs(f))})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 2.9, (sd > 0 ? -1 : 1) * (w0 - 1.2)); ctx.lineTo(x1 - 2, (sd > 0 ? -1 : 1) * (w1 - 0.9)); ctx.stroke();
+    });
+  };
   // Taser: two short electrode prongs instead of a barrel, their tips glowing while it zaps
   const drawProngs = () => {
     for (let z = 15; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); for (const s of [-1, 1]) { rr(ctx, 4, s * 3.2 - 1.4, 16, 2.8, 1.4); ctx.fill(); } });
@@ -3143,15 +3254,30 @@ function drawTank(t) {
     });
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(X - 4, tz - 5, 3, 1.6, -0.5, 0, 6.283); ctx.fill();
   };
-  if (Math.sin(T) > 0.15) { drawTurret(); drawBarrel(); } else { drawBarrel(); drawTurret(); }
+  if (c.weapon === 'cannons') {   // the boss: ten cannons round the dome, the ones pointing away drawn behind it
+    const step = Math.PI * 2 / BOSS_GUNS, angs = Array.from({ length: BOSS_GUNS }, (_, i) => T + i * step);
+    angs.forEach((a, i) => { if (Math.sin(a) <= 0.15) drawCannon(a, i); });
+    drawTurret();
+    angs.forEach((a, i) => { if (Math.sin(a) > 0.15) drawCannon(a, i); });
+    if (gameTime - (t.hitAt ?? -9) < 0.12) { ctx.fillStyle = 'rgba(255,245,225,.55)'; circ(ctx, X, Y - 20, 11); ctx.fill(); }   // hit flash
+  } else if (Math.sin(T) > 0.15) { drawTurret(); drawBarrel(); } else { drawBarrel(); drawTurret(); }
   ctx.restore();
 }
 
+// Boss cannonballs leave the cannon mouths up at barrel height and drop to rolling height over the next ~60px
+function drawCannonball(b) {
+  const o = b.owner, k = o ? clamp(1 - (Math.hypot(b.x - o.x, b.y - o.y) - (BOSS_TIP + 1) * (o.cfg.scale || 1)) / 60, 0, 1) : 0, z = 11 + 61 * k * k;
+  ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.beginPath(); ctx.ellipse(b.x + 4, b.y + 5, 7, 3.5, 0, 0, 6.283); ctx.fill();
+  const g = ctx.createRadialGradient(b.x - 2, b.y - z - 2, 0.5, b.x, b.y - z, 6.5); g.addColorStop(0, '#8d8783'); g.addColorStop(0.45, '#3e3a38'); g.addColorStop(1, '#151313');
+  ctx.fillStyle = g; circ(ctx, b.x, b.y - z, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; circ(ctx, b.x - 2, b.y - z - 2.2, 1.3); ctx.fill();
+}
 // Shots: one calm colour scheme (light blue = yours, warm gold = enemy), with a soft thin outline
 // so they still read against the light mat.
 const OUTLINE = 'rgba(90,60,30,.5)';
 const bulletColor = () => '#d8c7ad';   // trail puffs
 function drawBullet(b) {
+  if (b.cannon) { drawCannonball(b); return; }
   const a = Math.atan2(b.vy, b.vx), z = 11, mine = b.owner.isPlayer;
   ctx.fillStyle = 'rgba(70,45,20,.25)'; ctx.beginPath(); ctx.ellipse(b.x + 5, b.y + 6, b.rocket ? 8 : 6, 3, a, 0, 6.283); ctx.fill();
   layer(b.x, b.y, z, a, () => {
@@ -3260,6 +3386,7 @@ function draw() {
   drawParticles();
   drawRails();
   drawZaps();
+  drawBossBars();
   if (aiOverlay && !$('tdbg').classList.contains('hidden')) drawAIOverlay();
   if (state === 'build') drawBuildOverlay(); else drawReticle();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3325,9 +3452,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
+const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.70 (30 Nov 2026)';
+const GAME_VERSION = '1.71 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -3942,7 +4069,7 @@ function mpStartMatch() {
 }
 
 // ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
-function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n); }
+function missionDef(n) { return campaignMap(n); }
 // open squares nearest the mission's player start, one per player
 function coopSpawnCells(px, py, n, enemies = []) {
   // Spread the team out from the mission's start: the nearest open squares (walking distance, so nobody starts behind
@@ -4103,7 +4230,8 @@ function mpSnapshot() {
     fd: fields.map(f => [r1(f.x), r1(f.y), r1(f.t)]),                                        // shock patches
     rh: tanks.filter(t => t.pid && t.alive && t.heat > 0).map(t => [t.pid, r2(t.heat)]),   // railgun barrel heat (looks only)
     rg: tanks.filter(t => t.pid && t.alive && t.rail).map(t => [t.pid, t.rail.phase === 'beam' ? 2 : 1, r2(t.rail.ang), r2(t.rail.t)]),   // railgun aim lines / beams
-    bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
+    bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0, b.cannon ? 1 : 0]),
+    bh: tanks.filter(t => t.pid && t.alive && t.cfg.hp).map(t => [t.pid, t.hp ?? t.cfg.hp]),   // boss health
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
     fe: mp.feed.slice(-8), lb: mp.lb };
   if (gridVersion !== mp.lastGv) { s.g = encodeGrid(); mp.lastGv = gridVersion; }
@@ -4305,6 +4433,7 @@ function mpClientSnap(s) {
   const zaps = new Map((s.zp || []).map(a => [a[0], a[1]]));
   for (const t of mp.tankById.values()) { const v = zaps.get(t.pid); t.zap = v ? mp.tankById.get(v) || null : null; }
   fields = (s.fd || []).map(a => ({ x: +a[0], y: +a[1], t: +a[2] }));
+  for (const [pid, hp] of s.bh || []) { const t = mp.tankById.get(pid); if (t) { if (t.hp !== undefined && hp < t.hp) t.hitAt = gameTime; t.hp = hp; } }   // boss health
   const heats = new Map((s.rh || []).map(a => [a[0], +a[1] || 0]));
   for (const t of mp.tankById.values()) t.heat = heats.get(t.pid) || 0;
   // railguns: aim lines and beams (a beam appearing gets its flash and sound)
@@ -4321,7 +4450,7 @@ function mpClientSnap(s) {
     let b = mp.cBullets.get(a[0]);
     if (!b) {
       const owner = mp.tankById.get(a[6]) || null;
-      b = { id: a[0], owner, rocket: !!a[7], dead: false, bounces: a[5] };
+      b = { id: a[0], owner, rocket: !!a[7], cannon: !!a[8], dead: false, bounces: a[5] };
       mp.cBullets.set(a[0], b);
       puff(a[1], a[2], 4, '#fff0b0', 70, 0.15, 3, { z: 15, glow: true });
       if (owner && owner !== player) { owner.recoil = 1; beep(b.rocket ? 900 : 380, b.rocket ? 0.18 : 0.07, b.rocket ? 'sawtooth' : 'square', 0.03, b.rocket ? 200 : 180); }
@@ -4829,7 +4958,7 @@ loadMission(1, true); state = 'title';
 // Dev tools > Level Builder: paint bricks, sandcastles, holes, the player start and enemy tanks on the board, tweak each
 // tank type for this level only, then test it solo or host it (co-op or battle). Levels live in this browser's storage;
 // the host sends the layout and tweaks to everyone, so friends don't need a copy.
-const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRT';   // K, R, T: the lettered tanks
+const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRTD';   // K, R, T, D: the lettered tanks
 const BLD_TILES = [['.', 'Erase', '#e8cb93'], ['#', 'Lego brick', '#e0574f'], ['x', 'Sandcastle', '#d29a5c'], ['o', 'Hole', '#6b5440'], ['P', 'Your start', PLAYER.color]];
 const cleanLevelName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) || 'Untitled level';
 function cleanLevelRows(rows) {   // exactly ROWS x COLS of known characters, at most one start
@@ -4925,7 +5054,7 @@ function bldPaintAt(c, r, tool) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
   const cells = bldLevel.rows.map(row => row.split('')), cur = cells[r][c];
   if (cur === tool || (cur === 'P' && tool !== 'P')) return;   // the start can be moved, never erased
-  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
+  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
   if (tool === 'P') for (const row of cells) { const i = row.indexOf('P'); if (i >= 0) row[i] = '.'; }
   cells[r][c] = tool;
   bldLevel.rows = cells.map(a => a.join('')); bldApply(); bldSave(); bldRenderCount();
@@ -4961,7 +5090,7 @@ function bldRenderPick() {
   $('bPick').value = bldLevel.id;
   if (document.activeElement !== $('bName')) $('bName').value = bldLevel.name;
 }
-function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
+function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
 function bldRenderTools() {
   $('bTools').innerHTML = BLD_TILES.map(([t, name, col]) => `<button data-t="${t}" class="${bldTool === t ? 'on' : ''}"><i style="background:${col}"></i>${name}</button>`).join('');
   $('bTanks').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-t="${k}" class="${bldTool === String(k) ? 'on' : ''}" title="${TYPES[k].archetype}"><i style="background:${TYPES[k].color}"></i>${TYPES[k].name}${bldLevel.tweaks[k] ? '<em class="tw" title="Tweaked in this level">&#9998;</em>' : ''}</button>`).join('');
