@@ -1745,7 +1745,7 @@ function tankDeathFx(t) {
 function bossHit(t, dmg) {
   if (!t.cfg.hp) return false;
   t.hp = (t.hp ?? t.cfg.hp) - dmg; t.hitAt = gameTime;
-  puff(t.x, t.y - 40, 10, '#fff0c8', 120, 0.3, 4, { z: 30, glow: true }); beep(170, 0.1, 'square', 0.05, 90); shake = Math.max(shake, 3);
+  puff(t.x, t.y - 20, 10, '#fff0c8', 120, 0.3, 4, { z: 30, glow: true }); beep(170, 0.1, 'square', 0.05, 90); shake = Math.max(shake, 3);
   return t.hp > 0;
 }
 function killTank(t, by, dmg = 1) {   // dmg: hits it counts for on a tank with hp (mines: 3)
@@ -1853,7 +1853,7 @@ function drawZaps() {
   }
 }
 // ---------- Davinci (boss): ten cannons on a turning ring ----------
-const BOSS_GUNS = 10, BOSS_VOLLEY = 2.6, BOSS_SNIPE = 0.85, BOSS_TIP = 19;   // BOSS_TIP: cannon length in tank units (x scale)
+const BOSS_GUNS = 10, BOSS_VOLLEY = 2.6, BOSS_SNIPE = 0.85, BOSS_TIP = 19, BOSS_DROP = 6;   // BOSS_DROP: tread height it doesn't have (tank units)   // BOSS_TIP: cannon length in tank units (x scale)
 function bossThink(t, dt) {
   const c = t.cfg, step = Math.PI * 2 / BOSS_GUNS;
   t.turret += c.turret * dt;                                   // the ring keeps turning, so the gaps in a volley move
@@ -1881,7 +1881,7 @@ function fireCannon(t, a, i) {
 function drawBossBars() {
   for (const t of tanks) {
     if (!t.alive || !t.cfg.hp) continue;
-    const hp = Math.max(0, t.hp ?? t.cfg.hp), w = 150, x = t.x - w / 2, y = Math.max(-40, t.y - (t.cfg.scale || 1) * 20 - 112);   // above the cannons
+    const hp = Math.max(0, t.hp ?? t.cfg.hp), w = 150, x = t.x - w / 2, y = Math.max(-40, t.y - (t.cfg.scale || 1) * (20 - BOSS_DROP) - 112);   // above the cannons
     ctx.fillStyle = 'rgba(40,20,10,.55)'; rr(ctx, x - 3, y - 3, w + 6, 14, 6); ctx.fill();
     ctx.fillStyle = '#5a2a1e'; rr(ctx, x, y, w, 8, 4); ctx.fill();
     ctx.fillStyle = gameTime - (t.hitAt ?? -9) < 0.12 ? '#fff2d0' : '#e2533b'; rr(ctx, x, y, w * hp / t.cfg.hp, 8, 4); ctx.fill();
@@ -3091,16 +3091,19 @@ function drawTank(t) {
   if (c.scale) { ctx.translate(X, Y); ctx.scale(c.scale, c.scale); ctx.translate(-X, -Y); }   // the Taser is a smaller tank
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
+  if (c.boss) ctx.translate(0, BOSS_DROP);   // the boss has no treads: everything above sits lower, hull on the sand
+  else {
   // treads: rubbery sides then animated top with wheels
-  for (let z = 0; z < 7; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 2 ? '#15181c' : '#22262c'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill(); });
-  layer(X, Y, 7, B, () => {
-    ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
-    ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
-    for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
-    const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
-    if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
-    if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
-  });
+    for (let z = 0; z < 7; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 2 ? '#15181c' : '#22262c'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill(); });
+    layer(X, Y, 7, B, () => {
+      ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
+      ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
+      for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
+      const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
+      if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
+      if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
+    });
+  }
   // hull: extruded box
   for (let z = 6; z < 13; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 8 ? dark : mid; rr(ctx, -16, -12, 32, 24, 6); ctx.fill(); });
   layer(X, Y, 13, B, () => {
@@ -3264,10 +3267,11 @@ function drawTank(t) {
   ctx.restore();
 }
 
-// Boss cannonballs leave the cannon mouths up at barrel height and drop to rolling height over the next ~60px
+// Boss cannonballs fly at the cannons' height the whole way. What they hit is decided by the spot on the ground below them,
+// which their shadow marks.
 function drawCannonball(b) {
-  const o = b.owner, k = o ? clamp(1 - (Math.hypot(b.x - o.x, b.y - o.y) - (BOSS_TIP + 1) * (o.cfg.scale || 1)) / 60, 0, 1) : 0, z = 11 + 61 * k * k;
-  ctx.fillStyle = 'rgba(40,25,10,.3)'; ctx.beginPath(); ctx.ellipse(b.x + 4, b.y + 5, 7, 3.5, 0, 0, 6.283); ctx.fill();
+  const z = (18 - BOSS_DROP) * 4;   // cannon height (the boss is drawn 4x)
+  ctx.fillStyle = 'rgba(40,25,10,.38)'; ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 2, 7, 4, 0, 0, 6.283); ctx.fill();   // shadow: where it actually is
   const g = ctx.createRadialGradient(b.x - 2, b.y - z - 2, 0.5, b.x, b.y - z, 6.5); g.addColorStop(0, '#8d8783'); g.addColorStop(0.45, '#3e3a38'); g.addColorStop(1, '#151313');
   ctx.fillStyle = g; circ(ctx, b.x, b.y - z, 6); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.55)'; circ(ctx, b.x - 2, b.y - z - 2.2, 1.3); ctx.fill();
@@ -3454,7 +3458,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.71 (30 Nov 2026)';
+const GAME_VERSION = '1.73 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
