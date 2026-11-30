@@ -1082,12 +1082,12 @@ const TYPES = {
        turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
   // Taser: small, fast and harmless on its own. It runs at you and, within 2 tiles with a clear line, zaps you with
   // a beam that halves your speed, for 3 s at a time; then it runs off for 3 s and comes back. It crawls while
-  // zapping, notices about half your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
+  // zapping, notices about 3 in 10 of your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
   T: { name: 'Taser', archetype: 'Shock tank',             unlock: 98,    // held back for a later mission
        color: '#22336b', score: 250, r: 11, scale: 0.75,
        speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
        weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
-       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.5 },
+       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.3 },   // notices about 3 in 10 of your shots (was 5 in 10)
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
@@ -3309,7 +3309,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.64 (30 Nov 2026)';
+const GAME_VERSION = '1.65 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
