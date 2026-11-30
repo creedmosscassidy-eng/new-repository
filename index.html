@@ -182,6 +182,9 @@ body.touchPlay #hud .lbOpen,body.touchPlay #mpHud .lbOpen{display:none!important
 #tLb svg{width:24px;height:24px}
 /* narrow upright phones: four round buttons leave no room for the driving hint, so it goes (it fades after the first touch anyway) */
 @media (max-width:520px){body.touchPlay .touchBtns{gap:8px}body.touchPlay #tLb{height:42px}body.touchPlay #tLb svg{width:20px;height:20px}body.touchPlay #touchHint{display:none}}
+.musicVol{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#6b5440}
+#foot .musicVol{color:var(--muted);font-size:13px}
+.musicVol input{width:120px;accent-color:#e8b23a;cursor:pointer}
 #foot button,#mdbg button{font-size:13px;padding:3px 10px;border-radius:8px;box-shadow:0 2px 0 #a8761a}
 #mdbg{position:fixed;top:12px;right:12px;width:330px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--card);color:var(--cardInk);border-radius:16px;padding:12px 14px;box-shadow:0 6px 0 #b99b74,0 18px 40px #0009;font-size:13px;z-index:50;display:flex;flex-direction:column;gap:6px}
 #mdbg .mhead{display:flex;align-items:center;gap:8px}
@@ -359,7 +362,7 @@ body:not(.devOn) .devOnly{display:none!important}
       <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
     </div>
     <div class="soundRow">
-      <label>Music <input type="range" id="volMusic" min="0" max="100" step="5" aria-label="Music volume"></label>
+      <label class="musicVol">&#9835; Music volume <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
       <label>Effects <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"></label>
     </div>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
@@ -371,6 +374,7 @@ body:not(.devOn) .devOnly{display:none!important}
           <button id="devBtn" title="One mission per enemy tank, easiest to hardest" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Showcase</button>
           <button id="mpBtn" title="2–4 player online battles: host a game or join with a room code" style="background:#c0392b;color:#fff;box-shadow:0 5px 0 #7d241a">Multiplayer</button>
           <button id="custBtn" title="Your tank's colour, pattern, bullet trail, mine explosion and tread marks" style="background:#25a38f;color:#fff;box-shadow:0 5px 0 #17705f">Customization</button>
+          <button id="shipsBtn" title="The sister game: toy pirate ships in a paddling pool (early version)" onclick="location.href='ships.html'" style="background:#1f9bd1;color:#fff;box-shadow:0 5px 0 #13648a">&#9973; Me Ships</button>
         </div>
       </div>
       <div class="menuDivider devOnly"></div>
@@ -560,7 +564,7 @@ body:not(.devOn) .devOnly{display:none!important}
   <div class="muted" style="font-size:12px">Saved automatically in this browser. When you host, your friends get the level from you.</div>
 </div>
 <div id="lbSide" class="hidden"><div class="lbCard" id="lbSideCard"></div></div>
-<div id="foot"><button id="footFull">&#x26F6; Full screen (F)</button></div>
+<div id="foot"><label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label><button id="footFull">&#x26F6; Full screen (F)</button></div>
 <div id="mdbg" class="hidden">
   <div class="mhead"><b>&#9835; Music debug</b><span id="mClock"></span><button id="mClose" title="Close">&times;</button></div>
   <div id="mTotal"></div>
@@ -898,13 +902,13 @@ class MusicEngine {
   }
   pause() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+  setVolume(v) {
+    this.volume = v; if (!this.ctx || this.muted || !this.running) return;
+    const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(v, now, 0.05);
+  }
   setMuted(m) {
     this.muted = m; if (!this.ctx) return;
     const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(m || !this.running ? 0 : this.volume, now, 0.08);
-  }
-  setVolume(v) {   // 0..1 from the title-screen slider
-    this.volume = 0.55 * v; if (!this.ctx) return;
-    const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(this.muted || !this.running ? 0 : this.volume, now, 0.08);
   }
   tick() {
     const ctx = this.ctx;
@@ -2512,6 +2516,20 @@ document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
 document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
 document.getElementById('tFull').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); });
 document.getElementById('footFull').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
+// ---------- Music volume: sliders on the title card and under the board, kept in sync and remembered ----------
+const MUSIC_MAX = 1.1;   // 50% on the slider = the old fixed level (0.55)
+const volSliders = [...document.querySelectorAll('.musicVol input')];
+function setMusicVolume(pct, save = true) {
+  pct = clamp(Math.round(+pct || 0), 0, 100);
+  volSliders.forEach(s => { s.value = pct; });
+  TankMusic.setVolume(pct / 100 * MUSIC_MAX);
+  if (save) store.set('rb_musicVol', String(pct));
+}
+volSliders.forEach(s => {
+  s.addEventListener('input', () => setMusicVolume(s.value));
+  s.addEventListener('change', () => s.blur());   // so arrow keys go back to driving
+});
+{ const saved = store.get('rb_musicVol'); setMusicVolume(saved === null ? 50 : saved, false); }
 // hidden only when already running as a home-screen app (that is already full screen)
 document.getElementById('fullRow').classList.toggle('hidden', runningAsApp);
 document.getElementById('tFull').classList.toggle('hidden', runningAsApp);
@@ -2821,13 +2839,10 @@ function fillOverStats(cleared) {
   if (kills.childElementCount) el.append(kills);
 }
 
-// ---------- Sound settings (title screen) ----------
-let musicVol = clamp(+(store.get('mt_music') ?? 1) || 0, 0, 1);
-TankMusic.setVolume(musicVol);
-$('volMusic').value = Math.round(musicVol * 100); $('volSfx').value = Math.round(sfxVol * 100);
-$('volMusic').oninput = e => { musicVol = e.target.value / 100; store.set('mt_music', String(musicVol)); TankMusic.setVolume(musicVol); };
+// ---------- Sound effects volume (title screen; the music volume sliders are set up with the full-screen buttons) ----------
+$('volSfx').value = Math.round(sfxVol * 100);
 $('volSfx').oninput = e => { sfxVol = e.target.value / 100; store.set('mt_sfx', String(sfxVol)); if (sfxNode) sfxNode.gain.value = sfxVol; };
-$('volSfx').onchange = () => beep(660, 0.1, 'square', 0.04);   // a sample so you can hear the new level
+$('volSfx').onchange = e => { beep(660, 0.1, 'square', 0.04); e.target.blur(); };   // a sample so you can hear the new level; blur so the arrow keys drive again
 
 // ---------- Dev console: ` (or tap the version number 5 times) opens it; a code unlocks the dev tools ----------
 // Only a hash of the unlock code is kept here, so reading the page doesn't give it away. To change the code,
@@ -3294,7 +3309,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.61 (30 Nov 2026)';
+const GAME_VERSION = '1.62 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
