@@ -2452,6 +2452,8 @@ function debugDestroy(k) { const t = tanks.find(t => t.alive && !t.isPlayer && t
 $('roster').innerHTML = DIFFICULTY_ORDER.map(k => TYPES[k]).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
 
 // ---------- Mission briefing: a card between missions, then a short frozen look at the whole board ----------
+const BRIEF_S = 5;   // the briefing card moves on by itself after this long (any Start input skips it)
+let briefEnd = 0;    // real-clock deadline, so a slow device can't stretch the 5 seconds
 const PREVIEW_S = 1.5, ROCKET_WINDUP = 0.3, PHANTOM_SHIMMER_R = 120;
 const TANK_TIPS = {
   1: 'Stays put and fires slowly. A good one to practise bank shots on.',
@@ -2476,7 +2478,7 @@ function missionType(types, count, debut) {   // a one-word flavour for the brie
   return 'Skirmish';
 }
 function showBrief() {
-  state = 'brief';
+  state = 'brief'; briefEnd = performance.now() + BRIEF_S * 1000; briefCountdown();
   const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
   const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
   const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
@@ -2499,6 +2501,8 @@ function showBrief() {
   $('brief').classList.remove('hidden');
   setTimeout(() => { try { $('briefGo').focus({ preventScroll: true }); } catch (e) {} }, 0);
 }
+const briefLeft = () => (briefEnd - performance.now()) / 1000;
+function briefCountdown() { $('briefGo').textContent = `Start mission (${Math.max(1, Math.ceil(briefLeft()))})`; }
 function beginFight() {   // briefing -> frozen preview of the board -> fight
   if (state !== 'brief') return;
   $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
@@ -2614,6 +2618,7 @@ function update(dt) {
   gameTime += dt;
   for (const t of tanks) t.recoil = Math.max(0, t.recoil - dt * 6);
   if (mp.active) { mpTick(dt); updateParticles(dt); return; }   // multiplayer runs its own match loop
+  if (state === 'brief') { if (briefLeft() <= 0) beginFight(); else briefCountdown(); }
   if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; wantFire = wantMine = false; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
   if (state === 'play' || state === 'dying' || state === 'clear') {
     if (state === 'play' && player.alive) updatePlayer(dt); else { wantFire = wantMine = false; player.vx = player.vy = 0; }
@@ -2912,7 +2917,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.24 (30 Nov 2026)';
+const GAME_VERSION = '1.25 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
