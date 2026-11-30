@@ -1881,13 +1881,22 @@ function segDist(px, py, x0, y0, x1, y1) {
   const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, k = L ? clamp(((px - x0) * dx + (py - y0) * dy) / L, 0, 1) : 0;
   return Math.hypot(px - x0 - dx * k, py - y0 - dy * k);
 }
+// Barrel heat (looks only): full while the beam fires, then cools to nothing 1 s before the railgun is ready again
+const RAIL_COOL_EARLY = 1;
+function railHeat(t) {
+  const c = t.cfg, span = Math.max(0.1, (c.railCooldown || 5) - RAIL_COOL_EARLY);
+  t.heat = t.rail ? (t.rail.phase === 'beam' ? 1 : 0) : t.hasFired ? clamp((t.railCd - RAIL_COOL_EARLY) / span, 0, 1) : 0;
+}
 function railThink(t, dt) {
+  railThinkInner(t, dt); railHeat(t);
+}
+function railThinkInner(t, dt) {
   const c = t.cfg;
   if (t.railCd === undefined) t.railCd = 1 + rand() * 1.5;
   if (t.rail) {
     t.rail.t -= dt; t.turret = t.rail.ang;
     if (t.rail.phase === 'aim') { if (t.rail.t <= 0) { t.rail = { phase: 'beam', t: c.railBeam || 1, ang: t.rail.ang }; railFireFx(t); railBreak(t); railHits(t); } }
-    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; } }
+    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; t.hasFired = true; } }
     return;
   }
   t.railCd -= dt;
@@ -3060,6 +3069,18 @@ function drawTank(t) {
       if (c.weapon === 'rail') {   // glowing coils, brighter while it's locked on
         const hot = t.rail ? (t.rail.phase === 'beam' ? 1 : 0.5 + 0.5 * Math.sin(gameTime * 20)) : 0.35;
         ctx.fillStyle = `rgba(160,245,255,${0.35 + 0.65 * hot})`; for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
+        const h = t.heat || 0;
+        if (h > 0) {   // overheated after a shot: orange rings, and a tip glowing hottest at the very end
+          for (const cx of [10, 17, 24]) {
+            ctx.fillStyle = `rgba(255,120,30,${0.3 * h})`; rr(ctx, cx - 1.6 - rec, -5.5, 5.6, 11, 2.5); ctx.fill();          // glow
+            ctx.fillStyle = `rgba(255,${Math.round(110 + 70 * h)},40,${0.35 + 0.65 * h})`; rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill();
+          }
+          const x0 = bl - 9 - rec, x1 = bl + 5 - rec, tip = ctx.createLinearGradient(x0, 0, x1, 0);
+          tip.addColorStop(0, 'rgba(255,90,20,0)'); tip.addColorStop(0.55, `rgba(255,110,30,${0.55 * h})`); tip.addColorStop(1, `rgba(255,225,150,${0.95 * h})`);
+          ctx.fillStyle = tip; rr(ctx, x0, -3.3, bl + 4 - rec - x0, 6.6, 3.3); ctx.fill(); rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();
+          const g = ctx.createRadialGradient(x1, 0, 0, x1, 0, 8); g.addColorStop(0, `rgba(255,170,80,${0.45 * h})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+          ctx.fillStyle = g; circ(ctx, x1, 0, 8); ctx.fill();                                                               // heat haze off the tip
+        }
       }
     });
     if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
@@ -3309,7 +3330,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.65 (30 Nov 2026)';
+const GAME_VERSION = '1.66 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -4083,6 +4104,7 @@ function mpSnapshot() {
     tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil), t.boomed ? 2 : t.fuse > 0 ? 1 : 0]),
     zp: tanks.filter(t => t.pid && t.alive && t.zap && t.zap.pid).map(t => [t.pid, t.zap.pid]),   // Taser beams: [taser, target]
     fd: fields.map(f => [r1(f.x), r1(f.y), r1(f.t)]),                                        // shock patches
+    rh: tanks.filter(t => t.pid && t.alive && t.heat > 0).map(t => [t.pid, r2(t.heat)]),   // railgun barrel heat (looks only)
     rg: tanks.filter(t => t.pid && t.alive && t.rail).map(t => [t.pid, t.rail.phase === 'beam' ? 2 : 1, r2(t.rail.ang), r2(t.rail.t)]),   // railgun aim lines / beams
     bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
@@ -4286,6 +4308,8 @@ function mpClientSnap(s) {
   const zaps = new Map((s.zp || []).map(a => [a[0], a[1]]));
   for (const t of mp.tankById.values()) { const v = zaps.get(t.pid); t.zap = v ? mp.tankById.get(v) || null : null; }
   fields = (s.fd || []).map(a => ({ x: +a[0], y: +a[1], t: +a[2] }));
+  const heats = new Map((s.rh || []).map(a => [a[0], +a[1] || 0]));
+  for (const t of mp.tankById.values()) t.heat = heats.get(t.pid) || 0;
   // railguns: aim lines and beams (a beam appearing gets its flash and sound)
   const rails = new Map((s.rg || []).map(a => [a[0], a]));
   for (const t of mp.tankById.values()) {
