@@ -182,6 +182,9 @@ body.touchPlay #hud .lbOpen,body.touchPlay #mpHud .lbOpen{display:none!important
 #tLb svg{width:24px;height:24px}
 /* narrow upright phones: four round buttons leave no room for the driving hint, so it goes (it fades after the first touch anyway) */
 @media (max-width:520px){body.touchPlay .touchBtns{gap:8px}body.touchPlay #tLb{height:42px}body.touchPlay #tLb svg{width:20px;height:20px}body.touchPlay #touchHint{display:none}}
+.musicVol{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#6b5440}
+#foot .musicVol{color:var(--muted);font-size:13px}
+.musicVol input{width:120px;accent-color:#e8b23a;cursor:pointer}
 #foot button,#mdbg button{font-size:13px;padding:3px 10px;border-radius:8px;box-shadow:0 2px 0 #a8761a}
 #mdbg{position:fixed;top:12px;right:12px;width:330px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--card);color:var(--cardInk);border-radius:16px;padding:12px 14px;box-shadow:0 6px 0 #b99b74,0 18px 40px #0009;font-size:13px;z-index:50;display:flex;flex-direction:column;gap:6px}
 #mdbg .mhead{display:flex;align-items:center;gap:8px}
@@ -315,6 +318,7 @@ body.building #hud{visibility:hidden}
       <button id="fullBtn" class="ghostBtn" style="font-size:15px;padding:7px 18px">&#x26F6; Full screen</button>
       <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
     </div>
+    <label class="musicVol">&#9835; Music volume <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
       <div class="menuGroup">
@@ -487,7 +491,7 @@ body.building #hud{visibility:hidden}
   <div class="muted" style="font-size:12px">Saved automatically in this browser. When you host, your friends get the level from you.</div>
 </div>
 <div id="lbSide" class="hidden"><div class="lbCard" id="lbSideCard"></div></div>
-<div id="foot"><button id="footFull">&#x26F6; Full screen (F)</button></div>
+<div id="foot"><label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label><button id="footFull">&#x26F6; Full screen (F)</button></div>
 <div id="mdbg" class="hidden">
   <div class="mhead"><b>&#9835; Music debug</b><span id="mClock"></span><button id="mClose" title="Close">&times;</button></div>
   <div id="mTotal"></div>
@@ -825,6 +829,10 @@ class MusicEngine {
   }
   pause() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+  setVolume(v) {
+    this.volume = v; if (!this.ctx || this.muted || !this.running) return;
+    const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(v, now, 0.05);
+  }
   setMuted(m) {
     this.muted = m; if (!this.ctx) return;
     const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(m || !this.running ? 0 : this.volume, now, 0.08);
@@ -887,6 +895,7 @@ global.TankMusic = {
   pause: () => director.engine.pause(),
   resume: () => director.engine.resume(),
   setMuted: m => director.engine.setMuted(m),
+  setVolume: v => director.engine.setVolume(v),
   get current() { return director.current; },
   get playing() { return director.engine.running; },
   get audibleLayers() { return director.engine.activeLayers(); },
@@ -899,7 +908,7 @@ global.TankMusic = {
 if (!window.TankMusic) {
   const noop = () => {};
   window.TankMusic = { ROLES: new Proxy({}, { get: () => ({ label: '—', layers: [] }) }), LAYERS: new Proxy({}, { get: () => ({ label: '—' }) }), RULES: [], BPM: 0, evaluate: () => ({ layers: new Set(), counts: {}, total: 0, arrangement: '—', conditions: [] }),
-    director: { onChange: noop }, enemySpawned: noop, enemyDestroyed: noop, setEnemies: noop, start: noop, stop: noop, pause: noop, resume: noop, setMuted: noop,
+    director: { onChange: noop }, enemySpawned: noop, enemyDestroyed: noop, setEnemies: noop, start: noop, stop: noop, pause: noop, resume: noop, setMuted: noop, setVolume: noop,
     current: { layers: new Set(), counts: {}, total: 0, arrangement: 'Music unavailable', conditions: [] }, playing: false, audibleLayers: [] };
 }
 (() => {
@@ -2131,6 +2140,20 @@ document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
 document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
 document.getElementById('tFull').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); });
 document.getElementById('footFull').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
+// ---------- Music volume: sliders on the title card and under the board, kept in sync and remembered ----------
+const MUSIC_MAX = 1.1;   // 50% on the slider = the old fixed level (0.55)
+const volSliders = [...document.querySelectorAll('.musicVol input')];
+function setMusicVolume(pct, save = true) {
+  pct = clamp(Math.round(+pct || 0), 0, 100);
+  volSliders.forEach(s => { s.value = pct; });
+  TankMusic.setVolume(pct / 100 * MUSIC_MAX);
+  if (save) store.set('rb_musicVol', String(pct));
+}
+volSliders.forEach(s => {
+  s.addEventListener('input', () => setMusicVolume(s.value));
+  s.addEventListener('change', () => s.blur());   // so arrow keys go back to driving
+});
+{ const saved = store.get('rb_musicVol'); setMusicVolume(saved === null ? 50 : saved, false); }
 // hidden only when already running as a home-screen app (that is already full screen)
 document.getElementById('fullRow').classList.toggle('hidden', runningAsApp);
 document.getElementById('tFull').classList.toggle('hidden', runningAsApp);
@@ -2650,7 +2673,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.21 (30 Nov 2026)';
+const GAME_VERSION = '1.22 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
