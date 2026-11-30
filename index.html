@@ -3070,16 +3070,10 @@ function drawTank(t) {
         const hot = t.rail ? (t.rail.phase === 'beam' ? 1 : 0.5 + 0.5 * Math.sin(gameTime * 20)) : 0.35;
         ctx.fillStyle = `rgba(160,245,255,${0.35 + 0.65 * hot})`; for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
         const h = t.heat || 0;
-        if (h > 0) {   // overheated after a shot: orange rings, and a tip glowing hottest at the very end
-          for (const cx of [10, 17, 24]) {
-            ctx.fillStyle = `rgba(255,120,30,${0.3 * h})`; rr(ctx, cx - 1.6 - rec, -5.5, 5.6, 11, 2.5); ctx.fill();          // glow
-            ctx.fillStyle = `rgba(255,${Math.round(110 + 70 * h)},40,${0.35 + 0.65 * h})`; rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill();
-          }
-          const x0 = bl - 9 - rec, x1 = bl + 5 - rec, tip = ctx.createLinearGradient(x0, 0, x1, 0);
-          tip.addColorStop(0, 'rgba(255,90,20,0)'); tip.addColorStop(0.55, `rgba(255,110,30,${0.55 * h})`); tip.addColorStop(1, `rgba(255,225,150,${0.95 * h})`);
-          ctx.fillStyle = tip; rr(ctx, x0, -3.3, bl + 4 - rec - x0, 6.6, 3.3); ctx.fill(); rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();
-          const g = ctx.createRadialGradient(x1, 0, 0, x1, 0, 8); g.addColorStop(0, `rgba(255,170,80,${0.45 * h})`); g.addColorStop(1, 'rgba(255,120,40,0)');
-          ctx.fillStyle = g; circ(ctx, x1, 0, 8); ctx.fill();                                                               // heat haze off the tip
+        if (h > 0) {   // overheated after a shot: flat orange rings and tip, fading back into their own colours as it cools
+          ctx.fillStyle = `rgba(255,140,40,${h})`;
+          for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
+          rr(ctx, bl - 5 - rec, -3.3, 9, 6.6, 1.5); ctx.fill(); rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();   // the tip: front of the barrel and the muzzle
         }
       }
     });
@@ -3330,7 +3324,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.66 (30 Nov 2026)';
+const GAME_VERSION = '1.67 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
