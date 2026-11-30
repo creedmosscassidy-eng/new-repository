@@ -282,6 +282,47 @@ body.building #hud{visibility:hidden}
 #tdbg .edit input[type=range]{width:100%}
 #tdbg .edit select{font:inherit}
 #tdbg .muted{color:#8a7560}
+/* ---------- dev tools are hidden until unlocked from the dev console ---------- */
+body:not(.devOn) .devOnly{display:none!important}
+#devCon{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));background:#1d1611f2;color:#fff4df;border-radius:14px;padding:10px 12px;box-shadow:0 18px 40px #000a;z-index:60;display:flex;flex-direction:column;gap:6px;font-size:13px}
+#devCon .dcHead{display:flex;align-items:center;gap:8px}
+#devCon .dcHead b{flex:1;font-size:15px}
+#devCon button{font-size:13px;padding:2px 9px;border-radius:8px;box-shadow:none}
+#dcLog{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#d9c6ad;user-select:text}
+#dcLog .ok{color:#9fe0a8}
+#dcLog .err{color:#ff9a8a}
+#dcIn{font:600 15px ui-monospace,Consolas,monospace;background:#fff4df;color:#3a2a1e;border:0;border-radius:8px;padding:8px 10px;outline:none}
+/* ---------- mission briefing (between missions) ---------- */
+#brief{position:fixed;border-radius:0;z-index:40;background:#2a2019f5}   /* the whole screen, so it fits on a sideways phone */
+.briefCard{width:min(540px,100%);gap:10px}
+.briefType{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#c0392b;border-radius:999px;padding:3px 12px}
+#briefList{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px}
+#briefList li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;background:#fff;border-radius:12px;padding:7px 12px;box-shadow:inset 0 -3px 0 #e3d2b6;text-align:left}
+#briefList li.new{outline:3px solid #c0392b;outline-offset:-1px}
+#briefList i{width:16px;height:16px;border-radius:4px;grid-row:span 2;box-shadow:inset 0 -3px 0 #0003}
+#briefList .nm{font-weight:700}
+#briefList .nm small{font-weight:500;color:#8a7560;margin-left:6px}
+#briefList .nm em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;color:#fff;background:#c0392b;border-radius:999px;padding:1px 7px;margin-left:6px}
+#briefList .tip{font-size:13px;color:#8a7560;line-height:1.3}
+/* ---------- game over stats + sound settings ---------- */
+.overStats{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440}
+.overStats b{color:var(--cardInk)}
+.overStats .kills{flex-basis:100%;display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:center}
+.overStats i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:4px;box-shadow:inset 0 -2px 0 #0003}
+.soundRow{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440;font-weight:600}
+.soundRow label{display:flex;align-items:center;gap:6px}
+.soundRow input{width:110px;accent-color:#c0392b}
+/* sideways phones: a compact briefing so the Start button fits */
+@media (max-height:520px){
+  .briefCard{padding:12px 18px;gap:6px}
+  .briefCard h1{font-size:26px}
+  #briefKicker,#briefKeys{display:none}
+  #briefList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #briefList li{padding:4px 10px}
+  #briefList .tip{display:none}
+  #briefList li.new .tip{display:block}
+  .briefCard button{padding:6px 28px;font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -292,7 +333,7 @@ body.building #hud{visibility:hidden}
   <div class="pill">Score<b id="hScore">0</b></div>
   <div class="pill">Best<b id="hBest">0</b></div>
   <button class="pill lbOpen hidden" title="Leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="lbl">Leaderboard</span></button>
-  <button id="menuBtn" class="pill hidden" title="Back to the title screen (Q)" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
+  <button id="menuBtn" class="pill hidden" title="Back to the title screen (or pause, then Q)" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
 </div>
 <div id="mpHud" class="hidden">
   <div class="chips" id="mpChips"></div>
@@ -315,6 +356,10 @@ body.building #hud{visibility:hidden}
       <button id="fullBtn" class="ghostBtn" style="font-size:15px;padding:7px 18px">&#x26F6; Full screen</button>
       <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
     </div>
+    <div class="soundRow">
+      <label>Music <input type="range" id="volMusic" min="0" max="100" step="5" aria-label="Music volume"></label>
+      <label>Effects <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"></label>
+    </div>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
       <div class="menuGroup">
@@ -326,8 +371,8 @@ body.building #hud{visibility:hidden}
           <button id="custBtn" title="Your tank's colour, pattern, bullet trail, mine explosion and tread marks" style="background:#25a38f;color:#fff;box-shadow:0 5px 0 #17705f">Customization</button>
         </div>
       </div>
-      <div class="menuDivider"></div>
-      <div class="menuGroup">
+      <div class="menuDivider devOnly"></div>
+      <div class="menuGroup devOnly">
         <span class="menuLabel">Dev tools</span>
         <div class="menuRow">
           <button id="labBtn" class="devTool" title="Empty arena with the music debug panel: spawn and destroy tanks to hear the soundtrack change" style="background:#2f86e0;color:#fff;box-shadow:0 5px 0 #1b5a9e">Music Lab</button>
@@ -341,10 +386,22 @@ body.building #hud{visibility:hidden}
   <div id="over" class="overlay hidden"><div class="card">
     <h1 id="overTitle">GAME OVER</h1>
     <p id="overText"></p>
+    <div id="overStats" class="overStats"></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
       <button id="againBtn">Play again</button>
       <button id="overMenuBtn" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
     </div>
+  </div></div>
+
+  <!-- ===== Mission briefing: shown between missions, before a short frozen look at the board ===== -->
+  <div id="brief" class="overlay hidden"><div class="card briefCard">
+    <span id="briefKicker" class="menuLabel"></span>
+    <h1 id="briefTitle"></h1>
+    <span id="briefType" class="briefType"></span>
+    <p id="briefSub"></p>
+    <ul id="briefList"></ul>
+    <button id="briefGo">Start mission</button>
+    <span class="muted" id="briefKeys">Enter or Space to start</span>
   </div></div>
 
   <!-- ===== Level select (practice, separate from the campaign) ===== -->
@@ -416,6 +473,11 @@ body.building #hud{visibility:hidden}
   <div id="lbModal" class="overlay hidden"><div class="lbCard" id="lbModalCard"></div></div>
   <div id="cosNote" class="hidden"><div class="card"><h2>New cosmetics unlocked!</h2><ul id="cosNoteList"></ul><p style="font-size:13px;text-align:center">Equip them in Customization on the title screen. (Click to close.)</p></div></div>
   <div id="toast" class="hidden"></div>
+  <div id="devCon" class="hidden" role="dialog" aria-label="Dev console">
+    <div class="dcHead"><b>Console</b><button id="dcClose" title="Close (Esc)">&times;</button></div>
+    <div id="dcLog"></div>
+    <input id="dcIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a code and press Enter">
+  </div>
   <div id="mpFeed"></div>
   <div id="mpSpec" class="hidden">Eliminated &mdash; spectating. You're back in next round.</div>
   <div id="mpRoundBoard" class="hidden"><div class="board" id="mpBoardInner"></div></div>
@@ -829,6 +891,10 @@ class MusicEngine {
     this.muted = m; if (!this.ctx) return;
     const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(m || !this.running ? 0 : this.volume, now, 0.08);
   }
+  setVolume(v) {   // 0..1 from the title-screen slider
+    this.volume = 0.55 * v; if (!this.ctx) return;
+    const now = this.ctx.currentTime; this.master.gain.cancelScheduledValues(now); this.master.gain.setTargetAtTime(this.muted || !this.running ? 0 : this.volume, now, 0.08);
+  }
   tick() {
     const ctx = this.ctx;
     if (this.nextTime < ctx.currentTime - 0.2) this.nextTime = ctx.currentTime + 0.02; // recovered from a stall: stay on grid going forward
@@ -887,6 +953,7 @@ global.TankMusic = {
   pause: () => director.engine.pause(),
   resume: () => director.engine.resume(),
   setMuted: m => director.engine.setMuted(m),
+  setVolume: v => director.engine.setVolume(v),
   get current() { return director.current; },
   get playing() { return director.engine.running; },
   get audibleLayers() { return director.engine.activeLayers(); },
@@ -899,7 +966,7 @@ global.TankMusic = {
 if (!window.TankMusic) {
   const noop = () => {};
   window.TankMusic = { ROLES: new Proxy({}, { get: () => ({ label: '—', layers: [] }) }), LAYERS: new Proxy({}, { get: () => ({ label: '—' }) }), RULES: [], BPM: 0, evaluate: () => ({ layers: new Set(), counts: {}, total: 0, arrangement: '—', conditions: [] }),
-    director: { onChange: noop }, enemySpawned: noop, enemyDestroyed: noop, setEnemies: noop, start: noop, stop: noop, pause: noop, resume: noop, setMuted: noop,
+    director: { onChange: noop }, enemySpawned: noop, enemyDestroyed: noop, setEnemies: noop, start: noop, stop: noop, pause: noop, resume: noop, setMuted: noop, setVolume: noop,
     current: { layers: new Set(), counts: {}, total: 0, arrangement: 'Music unavailable', conditions: [] }, playing: false, audibleLayers: [] };
 }
 (() => {
@@ -1185,14 +1252,17 @@ function treadStamp(c, t, a) {   // one pair of tread marks under tank t, on can
 }
 
 // ---------- Audio ----------
-let AC = null, muted = false;
+let AC = null, muted = false, sfxNode = null;
+let sfxVol = clamp(+(store.get('mt_sfx') ?? 1) || 0, 0, 1);   // effects volume, 0..1 (title-screen slider)
+// every sound effect goes through one gain node, so the Effects slider sets them all
+function sfxOut(a) { if (!sfxNode) { sfxNode = a.createGain(); sfxNode.connect(a.destination); } sfxNode.gain.value = sfxVol; return sfxNode; }
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } return AC; }
 function beep(f, d, type = 'square', v = 0.04, f2) {
   const a = audio(); if (!a || muted) return;
   const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+  o.connect(g).connect(sfxOut(a)); o.start(t); o.stop(t + d + 0.02);
 }
 let noiseBuf = null;
 function boom(v = 0.3, d = 0.6) {
@@ -1201,7 +1271,7 @@ function boom(v = 0.3, d = 0.6) {
   const t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(80, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  s.connect(f).connect(g).connect(a.destination); s.start(t); s.stop(t + d);
+  s.connect(f).connect(g).connect(sfxOut(a)); s.start(t); s.stop(t + d);
 }
 
 // ---------- World ----------
@@ -1221,7 +1291,7 @@ const LAB_MAP = ['......................','......................','...##.......
 const DEV_ORDER = DIFFICULTY_ORDER; // Sentry, Rover, Lancer, Sapper, Hornet, Bastion, Keeper, Phantom, Warden
 const DEV_MAP = ['......................','......................','....##..........##....','....#............#....','......................','..........xx..........','.P........xx.......E..','..........xx..........','......................','....#............#....','....##..........##....','......................','......................'];
 let customMode = false, customLevel = null;   // a Level Builder test run
-let runKills = {}, runDeaths = 0;   // leaderboard tally for the whole run (kills by tank name)
+let runKills = {}, runDeaths = 0, runShots = 0, runMines = 0, bestAtStart = 0;   // runShots/runMines: game-over stats   // leaderboard tally for the whole run (kills by tank name)
 let state = 'title', stateT = 0, paused = false, spawnList = [], playerSpawn = null, kills = {}, shake = 0, gameTime = 0;
 let wallsDirty = true;
 
@@ -1269,15 +1339,20 @@ function genLevel(n) {
     // unlock schedule: earlier tanks stay in the pool; a tank's debut mission always features it
     const pool = DIFFICULTY_ORDER.filter(k => TYPES[k].unlock <= n);
     const debut = DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n);
-    const count = Math.min(3 + Math.floor((n - 10) / 2), 10);
+    // grows by one every 3 missions up to 9 (was every 2, up to 10); a tank's debut mission is one lighter
+    const count = Math.max(3, Math.min(3 + Math.floor((n - 10) / 3), 9) - (debut ? 1 : 0));
+    // no stacking the toughest tanks (6 Phantoms at once was possible): at most 2 of each from Keeper up, 3 of each mid-tier
+    const cap = k => TYPES[k].unlock >= 15 ? 2 : TYPES[k].unlock >= 10 ? 3 : 99, used = {};
     const cells = [...reach].map(k => [k % COLS, Math.floor(k / COLS)]).filter(([c, r]) => c >= 10 && Math.hypot(c - pc, r - pr) > 9);
     const enemies = [];
     for (let i = 0; i < cells.length && enemies.length < count; i++) {
       const j = i + Math.floor(R() * (cells.length - i)); [cells[i], cells[j]] = [cells[j], cells[i]];
       const [c, r] = cells[i];
       if (enemies.some(e => Math.hypot(e.c - c, e.r - r) < 3)) continue;
-      const idx = Math.min(pool.length - 1, Math.floor(Math.pow(R(), Math.max(0.35, 1 - n / 40)) * pool.length));
+      let idx = Math.min(pool.length - 1, Math.floor(Math.pow(R(), Math.max(0.35, 1 - n / 40)) * pool.length));
+      while (idx > 0 && (used[pool[idx]] || 0) >= cap(pool[idx])) idx--;   // that type is full: take the next easier one
       const type = (debut && enemies.length < 2) ? debut : pool[idx];
+      used[type] = (used[type] || 0) + 1;
       enemies.push({ c, r, type, x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
     }
     if (enemies.length < 2) continue;
@@ -1307,7 +1382,7 @@ function loadMission(n, fresh) {
   if (gameStarted) TankMusic.start();
   dctx.clearRect(0, 0, W, H);
   wallsDirty = true;
-  state = 'intro'; stateT = 2.2;
+  state = 'intro'; stateT = labMode || customMode ? 2.2 : PREVIEW_S;   // campaign/practice/showcase: a short frozen look at the board
 }
 
 // ---------- Static layers: play mat + toy blocks ----------
@@ -1551,6 +1626,7 @@ let gridVersion = 0;    // bumps whenever a crate is destroyed
 function fire(t) {
   const c = t.cfg, a = t.turret, mx = t.x + Math.cos(a) * (t.r + 11), my = t.y + Math.sin(a) * (t.r + 11);
   t.reveal = 1; t.recoil = 1;
+  if (t.isPlayer && !mp.active) runShots++;
   if (bulletSolid(mx, my)) { puff(mx, my, 6, '#e8e0d0', 40, 0.3, 4, { z: 14, grow: 6 }); beep(140, 0.08, 'triangle', 0.04); return; }
   bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * shotSpeed(c), vy: Math.sin(a) * shotSpeed(c), bounces: c.bounces, owner: t, rocket: !!c.rocket, age: 0, dead: false });
   puff(mx, my, 5, '#fff0b0', 80, 0.15, 3, { z: 15, glow: true });
@@ -1560,6 +1636,7 @@ function fire(t) {
 
 function layMine(t) {
   mines.push({ id: ++entitySeq, x: t.x, y: t.y, owner: t, age: 0, fuse: 10, dead: false });
+  if (t.isPlayer && !mp.active) runMines++;
   t.reveal = 1;
   beep(260, 0.1, 'triangle', 0.05, 330);
 }
@@ -1994,14 +2071,18 @@ function updateEnemy(t, dt) {
   let want;
   if (t.aim !== null) want = t.aim;
   else { t.idleT -= dt; if (t.idleT <= 0) { t.idleT = 1 + rand() * 2; t.idle = Math.atan2(player.y - t.y, player.x - t.x) + (rand() - 0.5) * 2.2; } want = t.idle; }
-  const d = angDiff(want, t.turret), turn = c.turret * dt; t.turret += clamp(d, -turn, turn);
+  const d = angDiff(want, t.turret), turn = c.turret * dt;
+  if (!t.windup) t.turret += clamp(d, -turn, turn);   // aim is locked while a rocket winds up, so the warning is honest
   // --- firing (never more than maxBullets of its own on screen)
   t.fireCd -= dt;
+  // rockets are fast, so they wind up first: the barrel glows for a moment and the player can see where it will come from
+  if (t.windup > 0) { t.windup -= dt; if (t.windup <= 0) { t.windup = 0; if (player.alive) { fire(t); t.fireCd = c.fireRate * (0.7 + rand() * 0.6); if (c.burst && c.maxBullets > 1 && rand() < c.burst) t.fireCd *= 0.3; } } }
   const ready = intercepting ? t.interceptCd <= 0 : t.fireCd <= 0;
-  if (t.aim !== null && Math.abs(angDiff(want, t.turret)) < (intercepting ? 0.08 : 0.05) && ready && ownBullets(t) < c.maxBullets && player.alive) {
+  if (!t.windup && t.aim !== null && Math.abs(angDiff(want, t.turret)) < (intercepting ? 0.08 : 0.05) && ready && ownBullets(t) < c.maxBullets && player.alive) {
     const s = simulateShot(t, t.turret, c.bounces, null);
     const blocked = s && (s.hit === 'self' || (s.hit === 'ally' && rand() >= CARELESS_CHANCE));
-    if (!blocked) {
+    if (!blocked && c.rocket && !intercepting) { t.windup = ROCKET_WINDUP; beep(200, ROCKET_WINDUP, 'sawtooth', 0.012, 640); }
+    else if (!blocked) {
       fire(t);
       if (intercepting) { t.interceptCd = 0.9; t.fireCd = Math.max(t.fireCd, 0.6); }
       else { t.fireCd = c.fireRate * (0.7 + rand() * 0.6); if (c.burst && c.maxBullets > 1 && rand() < c.burst) t.fireCd *= 0.3; }
@@ -2016,7 +2097,10 @@ function updateEnemy(t, dt) {
 const keys = {}; let mouse = { x: W / 2, y: H / 2 }, wantFire = false, wantMine = false;
 addEventListener('keydown', e => {
   if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a name or code
-  const k = e.key.toLowerCase(); keys[k] = true;
+  const k = e.key.toLowerCase();
+  if (k === '`') { e.preventDefault(); devConsole(); return; }
+  if (state === 'brief' && (k === 'enter' || k === ' ')) { e.preventDefault(); if (!e.repeat) beginFight(); return; }
+  keys[k] = true;
   if (k === 'f4') { e.preventDefault(); mpShowNetDebug(); }
   if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
   if (k === ' ' && !e.repeat) wantMine = true;
@@ -2026,9 +2110,10 @@ addEventListener('keydown', e => {
   }
   if (k === 'm') { muted = !muted; TankMusic.setMuted(muted); }
   if (k === 'f' && !e.repeat) toggleFullscreen();
-  if (k === '`' || k === 'f2') { e.preventDefault(); showDebug(); }
-  if (k === 'f3') { e.preventDefault(); showTankDebug(); }
-  if (k === 'q' && gameStarted && state !== 'title') returnToMenu();
+  if (k === 'f2' && devUnlocked) { e.preventDefault(); showDebug(); }
+  if (k === 'f3' && devUnlocked) { e.preventDefault(); showTankDebug(); }
+  // Q is right next to W and A, so it only quits from the pause screen (or a Level Builder test run)
+  if (k === 'q' && gameStarted && state !== 'title' && (paused || customMode)) returnToMenu();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // leaving the window/tab pauses: single-player, or a multiplayer game you're hosting (for everyone)
@@ -2048,7 +2133,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Touch controls: joystick to drive, tap the board to aim + fire, Mine and Pause buttons ----------
 const isTouch = (() => { try { return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } })();
-let touchMove = { x: 0, y: 0 }, joyId = null, touchShown = false;
+let touchMove = { x: 0, y: 0 }, joyId = null, touchShown = false, portraitHinted = false;
 const joyEl = document.getElementById('joy'), joyKnob = document.getElementById('joyKnob'), joyZone = document.getElementById('joyZone'), touchPanel = document.getElementById('touchPanel');
 const setKnob = (dx, dy) => { joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; };
 const hideTouchHint = () => { const h = document.getElementById('touchHint'); if (h) h.style.opacity = '0'; };
@@ -2143,6 +2228,7 @@ function touchUiTick() {
   document.getElementById('tPause').classList.toggle('hidden', mp.active && mp.role !== 'host');   // only the host pauses multiplayer
   if (playing === touchShown) return;
   touchShown = playing; touchPanel.classList.toggle('hidden', !playing);
+  if (playing && !portraitHinted && innerHeight > innerWidth) { portraitHinted = true; showToast('Turn your phone sideways for a bigger board', 5000); }
   document.body.classList.toggle('touchPlay', playing);   // shrinks the board to make room for the panel
   if (!playing) joyRelease();
 }
@@ -2180,9 +2266,10 @@ function begin(mode, startMission = 1) {
   selectMode = mode === 'select'; customMode = mode === 'custom' && !!customLevel;
   applyLevelTweaks(customMode ? customLevel.tweaks : null); bldClose();
   freezeAI = mode === 'lab'; godMode = labMode;
-  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; lbClose();
-  ['title', 'over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
+  mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; runShots = runMines = 0; bestAtStart = best; lbClose();
+  ['title', 'over', 'levelSel', 'brief'].forEach(id => $(id).classList.add('hidden')); $('menuBtn').classList.remove('hidden'); audio();
   loadMission(startMission, true);
+  if (needsBrief()) showBrief();
   if (mode === 'lab') showDebug(true);
   if (mode === 'tanklab') showTankDebug(true);
   syncDebugToggles();
@@ -2199,7 +2286,7 @@ function returnToMenu() {
   devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
   loadMission(1, true); state = 'title';        // mission 1 as the title backdrop
   showDebug(false); showTankDebug(false);
-  ['over', 'levelSel'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
+  ['over', 'levelSel', 'brief'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
 }
 
 // ---------- Level select ----------
@@ -2243,6 +2330,7 @@ function devDone() {
   state = 'over'; TankMusic.stop(1.2);
   $('overTitle').textContent = 'SHOWCASE COMPLETE';
   $('overText').textContent = `You beat all ${DEV_ORDER.length} tank types. Score ${score.toLocaleString()}.`;
+  fillOverStats(DEV_ORDER.length);
   $('over').classList.remove('hidden');
 }
 // ---------- Pause + music debug panel ----------
@@ -2346,7 +2434,156 @@ function debugSpawn(k) {
 }
 function debugDestroy(k) { const t = tanks.find(t => t.alive && !t.isPlayer && t.cfg === TYPES[k]); if (t) killTank(t); }
 
-$('roster').innerHTML = Object.values(TYPES).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
+$('roster').innerHTML = DIFFICULTY_ORDER.map(k => TYPES[k]).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
+
+// ---------- Mission briefing: a card between missions, then a short frozen look at the whole board ----------
+const PREVIEW_S = 1.5, ROCKET_WINDUP = 0.3, PHANTOM_SHIMMER_R = 120;
+const TANK_TIPS = {
+  1: 'Stays put and fires slowly. A good one to practise bank shots on.',
+  2: 'Moves between cover and banks its shots off walls.',
+  3: 'Fires fast rockets that don\'t bounce. Watch for the glowing barrel, then get out of the line.',
+  4: 'Darts about laying mines to block your routes. Mines blast through blocks.',
+  5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
+  8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
+  9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  6: 'Invisible once the fight starts. Watch for its tracks, shots and mines, and a shimmer up close.',
+  7: 'The elite hunter: fast, accurate rockets and mines. Keep moving.',
+};
+const needsBrief = () => gameStarted && !labMode && !customMode;
+function missionType(types, count, debut) {   // a one-word flavour for the briefing card
+  if (devMode) return TYPES[types[0]].archetype;
+  if (debut) return 'New enemy';
+  if (mission === ROSTER_MISSION) return 'Full roster';
+  if (types.some(k => TYPES[k].stealth)) return 'Ghost hunt';
+  if (types.every(k => !TYPES[k].speed)) return 'Turret nest';
+  if (count >= 7) return 'Swarm';
+  if (types.some(k => TYPES[k].mines)) return 'Minefield';
+  return 'Skirmish';
+}
+function showBrief() {
+  state = 'brief';
+  const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
+  const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
+  $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : selectMode ? 'Practice' : 'Campaign';
+  $('briefTitle').textContent = devMode ? TYPES[DEV_ORDER[mission - 1]].name : `Mission ${mission}`;
+  $('briefType').textContent = missionType(types, total, debut);
+  $('briefSub').textContent = `${total} enemy tank${total === 1 ? '' : 's'}  ·  ` +
+    (devMode || selectMode ? 'dying just retries' : `${Math.max(0, lives)} spare tank${lives === 1 ? '' : 's'}`);
+  const list = $('briefList'); list.innerHTML = '';
+  for (const k of types) {
+    const t = TYPES[k], li = document.createElement('li'), chip = document.createElement('i'), nm = document.createElement('span'), tip = document.createElement('span');
+    chip.style.background = t.color; nm.className = 'nm'; tip.className = 'tip';
+    nm.textContent = `${t.name} ×${counts[k]}`;
+    const arch = document.createElement('small'); arch.textContent = t.archetype; nm.append(arch);
+    if (+k === debut) { li.className = 'new'; const n = document.createElement('em'); n.textContent = 'NEW'; nm.append(n); }
+    tip.textContent = TANK_TIPS[k] || '';
+    li.append(chip, nm, tip); list.append(li);
+  }
+  $('briefKeys').textContent = isTouch ? 'Tap Start when you\'re ready' : 'Enter or Space to start';
+  $('brief').classList.remove('hidden');
+  setTimeout(() => { try { $('briefGo').focus({ preventScroll: true }); } catch (e) {} }, 0);
+}
+function beginFight() {   // briefing -> frozen preview of the board -> fight
+  if (state !== 'brief') return;
+  $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
+  state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false;
+}
+$('briefGo').onclick = beginFight;
+// small "Get ready" pill on the top rim during the frozen preview (the board itself stays clear)
+function drawGetReady() {
+  const k = clamp(stateT / PREVIEW_S, 0, 1), w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, x + 2, y + 4, w, h, 17); ctx.fill();
+  ctx.fillStyle = '#fff4df'; rr(ctx, x, y, w, h, 17); ctx.fill();
+  ctx.fillStyle = '#c0392b'; rr(ctx, x + 12, y + h - 7, (w - 24) * k, 3, 1.5); ctx.fill();
+  ctx.fillStyle = '#7d241a'; ctx.font = `700 17px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('Get ready…', CW / 2, y + 21);
+}
+
+// ---------- Game over stats ----------
+function fillOverStats(cleared) {
+  const el = $('overStats'); el.innerHTML = '';
+  const stat = (label, v) => { const s = document.createElement('span'); s.textContent = label + ' '; const b = document.createElement('b'); b.textContent = v; s.append(b); el.append(s); };
+  const total = Object.values(runKills).reduce((a, b) => a + b, 0);
+  stat('Missions cleared', Math.max(0, cleared)); stat('Tanks destroyed', total); stat('Shots fired', runShots); stat('Mines laid', runMines); stat('Tanks lost', runDeaths);
+  const kills = document.createElement('div'); kills.className = 'kills';
+  for (const k of DIFFICULTY_ORDER) { const t = TYPES[k], n = runKills[t.name]; if (!n) continue; const s = document.createElement('span'), i = document.createElement('i'); i.style.background = t.color; s.append(i, `${t.name} ×${n}`); kills.append(s); }
+  if (kills.childElementCount) el.append(kills);
+}
+
+// ---------- Sound settings (title screen) ----------
+let musicVol = clamp(+(store.get('mt_music') ?? 1) || 0, 0, 1);
+TankMusic.setVolume(musicVol);
+$('volMusic').value = Math.round(musicVol * 100); $('volSfx').value = Math.round(sfxVol * 100);
+$('volMusic').oninput = e => { musicVol = e.target.value / 100; store.set('mt_music', String(musicVol)); TankMusic.setVolume(musicVol); };
+$('volSfx').oninput = e => { sfxVol = e.target.value / 100; store.set('mt_sfx', String(sfxVol)); if (sfxNode) sfxNode.gain.value = sfxVol; };
+$('volSfx').onchange = () => beep(660, 0.1, 'square', 0.04);   // a sample so you can hear the new level
+
+// ---------- Dev console: ` (or tap the version number 5 times) opens it; a code unlocks the dev tools ----------
+// Only a hash of the unlock code is kept here, so reading the page doesn't give it away. To change the code,
+// open the console, unlock, type "hash <new code>", and paste the result into DEV_CODE_HASH.
+const DEV_CODE_HASH = 'hpd3rd6a3p';
+function devHash(str) {   // small non-cryptographic hash (good enough to keep a casual reader from seeing the code)
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of str.trim().toUpperCase()) { const c = ch.charCodeAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+let devUnlocked = false;
+function setDevUnlocked(v) {
+  devUnlocked = v; store.set('mt_dev', v ? '1' : '0'); document.body.classList.toggle('devOn', v);
+  if (!v) { showDebug(false); showTankDebug(false); }
+}
+setDevUnlocked(store.get('mt_dev') === '1');
+function dcLog(text, cls) {
+  const log = $('dcLog'), d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
+  log.append(d); while (log.childElementCount > 40) log.firstChild.remove(); log.scrollTop = log.scrollHeight;
+}
+function devConsole(show) {
+  const el = $('devCon'); show = show === undefined ? el.classList.contains('hidden') : show;
+  el.classList.toggle('hidden', !show);
+  if (show) {
+    if (!mp.active && state === 'play' && !paused) setPaused(true);   // don't get shot while typing
+    if (!$('dcLog').childElementCount) dcLog(devUnlocked ? 'Dev tools are unlocked. Type "help" for commands.' : 'Enter a code.');
+    setTimeout(() => $('dcIn').focus(), 0);
+  } else $('dcIn').blur();
+}
+const DEV_COMMANDS = {
+  help: () => dcLog('help · lock · god · skip · mission <n> · lives <n> · ghosts · music · tanks · hash <text>'),
+  lock: () => { setDevUnlocked(false); dcLog('Dev tools hidden again. Enter the code to unlock.', 'ok'); },
+  god: () => { godMode = !godMode; syncDebugToggles(); dcLog(`Invincible: ${godMode ? 'on' : 'off'}`, 'ok'); },
+  skip: () => {
+    if (!gameStarted || mp.active || !['play', 'intro', 'brief'].includes(state)) return dcLog('Start a mission first.', 'err');
+    if (state === 'brief') beginFight();
+    state = 'play'; for (const t of tanks) if (t.alive && !t.isPlayer) killTank(t, player); dcLog('Mission skipped.', 'ok');
+  },
+  mission: n => { n = Math.floor(+n); if (!(n >= 1 && n <= 99)) return dcLog('Usage: mission <1-99>', 'err'); if (mp.active) return dcLog('Not during multiplayer.', 'err'); devConsole(false); begin('normal', n); },
+  lives: n => { n = Math.floor(+n); if (!(n >= 0 && n <= 99)) return dcLog('Usage: lives <0-99>', 'err'); lives = n; dcLog(`Spare tanks: ${n}`, 'ok'); },
+  ghosts: () => { showStealth = !showStealth; syncDebugToggles(); dcLog(`Show invisible tanks: ${showStealth ? 'on' : 'off'}`, 'ok'); },
+  music: () => { showDebug(); dcLog('Toggled the music debug panel (F2).', 'ok'); },
+  tanks: () => { showTankDebug(); dcLog('Toggled the tank debug panel (F3).', 'ok'); },
+  hash: (...w) => dcLog(w.length ? devHash(w.join(' ')) : 'Usage: hash <text>', w.length ? 'ok' : 'err'),
+};
+function devRun(line) {
+  line = line.trim(); if (!line) return;
+  dcLog('> ' + line);
+  if (!devUnlocked) {
+    if (devHash(line) === DEV_CODE_HASH) { setDevUnlocked(true); dcLog('Code accepted: dev tools unlocked. Type "help" for commands.', 'ok'); }
+    else dcLog('Unknown code.', 'err');
+    return;
+  }
+  if (devHash(line) === DEV_CODE_HASH) return dcLog('Already unlocked.', 'ok');
+  const [cmd, ...args] = line.split(/\s+/), f = DEV_COMMANDS[cmd.toLowerCase()];
+  if (f) f(...args); else dcLog(`Unknown command "${cmd}". Type "help".`, 'err');
+}
+$('dcIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { devRun(e.target.value); e.target.value = ''; }
+  else if (e.key === 'Escape' || e.key === '`') { e.preventDefault(); devConsole(false); }
+  e.stopPropagation();
+});
+$('dcClose').onclick = () => devConsole(false);
+let verTaps = 0, verTapT = 0;   // phones have no ` key: tap the version number 5 times
+$('versionTag').addEventListener('click', () => { const now = performance.now(); verTaps = now - verTapT < 1500 ? verTaps + 1 : 1; verTapT = now; if (verTaps >= 5) { verTaps = 0; devConsole(true); } });
 
 function updateParticles(dt) {
   for (const p of parts) {
@@ -2362,7 +2599,7 @@ function update(dt) {
   gameTime += dt;
   for (const t of tanks) t.recoil = Math.max(0, t.recoil - dt * 6);
   if (mp.active) { mpTick(dt); updateParticles(dt); return; }   // multiplayer runs its own match loop
-  if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
+  if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; wantFire = wantMine = false; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
   if (state === 'play' || state === 'dying' || state === 'clear') {
     if (state === 'play' && player.alive) updatePlayer(dt); else { wantFire = wantMine = false; player.vx = player.vy = 0; }
     for (const t of tanks) if (t.alive && !t.isPlayer) { if (state === 'play' && !freezeAI) updateEnemy(t, dt); else { t.vx = t.vy = 0; t.reveal = Math.max(t.reveal, freezeAI ? 1 : 0); } }
@@ -2388,8 +2625,8 @@ function update(dt) {
     if (stateT <= 0) {
       if (customMode) bldBackFromTest();
       else if (selectMode) levelSelectDone();
-      else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); } }
-      else { mission++; loadMission(mission, true); }
+      else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); showBrief(); } }
+      else { mission++; loadMission(mission, true); showBrief(); }
     }
   }
   updateParticles(dt);
@@ -2399,7 +2636,8 @@ function update(dt) {
 function gameOver() {
   state = 'over'; TankMusic.stop(1.2);
   $('overTitle').textContent = 'GAME OVER';
-  $('overText').textContent = `You reached mission ${mission} with ${score.toLocaleString()} points.` + (score >= best && score > 0 ? ' New best!' : '');
+  $('overText').textContent = `You reached mission ${mission} with ${score.toLocaleString()} points.` + (score > bestAtStart ? ' New best!' : '');
+  fillOverStats(mission - 1);
   $('over').classList.remove('hidden');
 }
 
@@ -2419,7 +2657,14 @@ function drawTank(t) {
   // Phantom: completely invisible until it fires or lays a mine, then fades back out
   // Phantom: visible during the mission intro, invisible once play starts. Only its tracks, shots and mines show.
   // (Frozen in the lab, or with "Show stealth tanks" on in Tank debug, it is drawn see-through.)
-  if (c.stealth && (state === 'play' || (mp.active && mp.phase === 'fight'))) { if (freezeAI || showStealth) alpha = 0.35; else return; }
+  if (c.stealth && (state === 'play' || (mp.active && mp.phase === 'fight'))) {
+    if (freezeAI || showStealth) alpha = 0.35;
+    else {   // a faint shimmer when it gets close to you, so it's scary but not unbeatable
+      const d = !mp.active && player && player.alive ? dist(t, player) : Infinity;
+      if (d >= PHANTOM_SHIMMER_R) return;
+      alpha = (1 - d / PHANTOM_SHIMMER_R) * 0.3 * (0.75 + 0.25 * Math.sin(gameTime * 14));
+    }
+  }
   ctx.save(); ctx.globalAlpha = alpha;
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
@@ -2451,6 +2696,11 @@ function drawTank(t) {
       ctx.fillStyle = g; rr(ctx, 4 - rec, -3.3, 22, 6.6, 3.3); ctx.fill();
       ctx.fillStyle = shade(col, -0.45); rr(ctx, 22 - rec, -4.3, 5, 8.6, 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, 7 - rec, -2.4, 15, 1.4, 0.7); ctx.fill();
+    });
+    if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
+      const k = 1 - t.windup / ROCKET_WINDUP;
+      ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, 27 - rec, 0, 3 + 6 * k); ctx.fill();
+      ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, 27 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
     });
   };
   const drawTurret = () => {
@@ -2585,10 +2835,8 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (state === 'intro' && labMode && labKind === 'tank') banner('Tank Lab', 'Spawn tanks from the Tank debug panel · you can\'t be destroyed');
   else if (state === 'intro' && labMode) banner('Music Lab', 'Spawn tanks from the panel to build the orchestra');
-  else if (state === 'intro' && devMode) banner(`Showcase ${mission}/${DEV_ORDER.length}: ${TYPES[DEV_ORDER[mission - 1]].name}`, 'Dying just retries this tank');
   else if (state === 'intro' && customMode) banner(customLevel.name, `Test run  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries  ·  Q goes back to the builder`);
-  else if (state === 'intro' && selectMode) banner(`Mission ${mission}`, `Practice  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries`);
-  else if (state === 'intro') banner(`Mission ${mission}`, `${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  ${Math.max(0, lives)} spare`);
+  else if (state === 'intro') drawGetReady();
   else if (state === 'clear' && stateT < 2.6) {
     const killLine = Object.entries(kills).map(([k, v]) => `${k} ×${v}`).join('   ');
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
@@ -2650,7 +2898,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.21 (30 Nov 2026)';
+const GAME_VERSION = '1.22 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -3976,7 +4224,7 @@ function mpConfettiTick(dt) {
 function mpFanfare() {
   const a = audio(); if (!a || muted) return;
   const t0 = a.currentTime + 0.05;
-  const note = (f, at, d, type, v) => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + 0.02); g.gain.setValueAtTime(v, t0 + at + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d); o.connect(g).connect(a.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05); };
+  const note = (f, at, d, type, v) => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v, t0 + at + 0.02); g.gain.setValueAtTime(v, t0 + at + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d); o.connect(g).connect(sfxOut(a)); o.start(t0 + at); o.stop(t0 + at + d + 0.05); };
   [[523, 0, 0.14], [659, 0.14, 0.14], [784, 0.28, 0.14], [1047, 0.42, 0.34], [880, 0.8, 0.14], [988, 0.94, 0.14], [1047, 1.08, 0.7]].forEach(([f, at, d]) => { note(f, at, d, 'square', 0.05); note(f * 2, at, d, 'triangle', 0.02); });
   [[131, 0, 0.42], [175, 0.42, 0.38], [196, 0.8, 0.28], [131, 1.08, 0.7]].forEach(([f, at, d]) => note(f, at, d, 'triangle', 0.09));
   [1.08, 1.2, 1.32].forEach(at => note(2093, at, 0.25, 'sine', 0.03));
