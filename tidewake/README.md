@@ -16,6 +16,8 @@ and Atoll Abe's Outpost (the whaler or the steel hull: you can only have one).
 | 2 / 3 | Whaler: throw / toggle auto (if you bought him) |
 | P / M / F / Q | Pause / mute / full screen / menu (with music and effects volume) |
 
+These are the default controls: every one of them can be rebound to any key or mouse button in **Menu → Change controls**, and your choice is remembered.
+
 Finish the campaign to unlock a level select and a level builder (choose the waters and how many foes and hazards to face).
 
 On phones: drag on the left side to sail, tap the water to fire, and use the on-screen harpoon and war-shot buttons.
