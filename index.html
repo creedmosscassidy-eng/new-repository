@@ -1018,7 +1018,9 @@ const TYPES = {
   1: { name: 'Sentry',  archetype: 'Basic turret',          unlock: 1,  color: '#a7b1bb', score: 100,
        speed: 0,   move: 'none',
        weapon: 'bullet', bulletSpeed: 160, bounces: 1, maxBullets: 1, fireRate: 2.6,
-       turret: 0.9, aim: 0.9, aimChance: 0.45, rays: 12, spread: 0.12 },   // same search timing as before, now also tries bank shots (12 angles, like the Rover)
+       // looks for you 85% of the time (was 45%) and tries 36 bank-shot angles (was 12); aims where you are now, no
+       // leading, and keeps its inaccuracy. Measured on missions 1/3/4: about one shot every 7 s on average.
+       turret: 0.9, aim: 0.9, aimChance: 0.85, rays: 36, spread: 0.12 },
   2: { name: 'Rover',   archetype: 'Basic mobile',          unlock: 2,  color: '#f5c518', score: 150,
        speed: 42,  move: 'defensive', rethink: 3,
        weapon: 'bullet', bulletSpeed: 165, bounces: 1, maxBullets: 1, fireRate: 2.3,
@@ -3128,7 +3130,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.47 (30 Nov 2026)';
+const GAME_VERSION = '1.48 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
