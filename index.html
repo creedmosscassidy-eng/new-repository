@@ -1070,7 +1070,7 @@ const TYPES = {
   R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 22, color: '#18b3c9', score: 500,
        speed: 30,  move: 'keepaway', rethink: 3,
        weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
-       railAim: 2, railBeam: 1, railCooldown: 8,
+       railAim: 1.5, railBeam: 1, railCooldown: 5,
        turret: 1.4, aim: 1, rays: 0, spread: 0 },
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
@@ -1741,14 +1741,14 @@ function railThink(t, dt) {
   if (t.rail) {
     t.rail.t -= dt; t.turret = t.rail.ang;
     if (t.rail.phase === 'aim') { if (t.rail.t <= 0) { t.rail = { phase: 'beam', t: c.railBeam || 1, ang: t.rail.ang }; railFireFx(t); railBreak(t); railHits(t); } }
-    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 8; } }
+    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; } }
     return;
   }
   t.railCd -= dt;
   const want = Math.atan2(player.y - t.y, player.x - t.x), turn = c.turret * dt;
   t.turret += clamp(angDiff(want, t.turret), -turn, turn);
   // lock on: the aim is fixed from here, so stepping out of the blinking line is how you dodge it
-  if (t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04) { t.rail = { phase: 'aim', t: c.railAim || 2, ang: t.turret, beeps: 0 }; }
+  if (t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04) { t.rail = { phase: 'aim', t: c.railAim || 1.5, ang: t.turret, beeps: 0 }; }
 }
 function railHits(t) {   // the beam stays deadly for its whole second: anything in it is destroyed
   const [x0, y0, x1, y1] = railLine(t);
@@ -1782,7 +1782,7 @@ function drawRails() {
     ctx.save(); ctx.lineCap = 'round';
     if (t.rail.phase === 'aim') {
       // Blue, pulsing to red: 2 pulses a second at first, 7 just before it fires (cycles = the integral of that rate).
-      const A = t.cfg.railAim || 2, e = clamp(A - t.rail.t, 0, A), k = e / A, cyc = 2 * e + 2.5 * e * e / A;
+      const A = t.cfg.railAim || 1.5, e = clamp(A - t.rail.t, 0, A), k = e / A, cyc = 2 * e + 2.5 * e * e / A;
       const d = Math.abs((cyc % 1) - 0.5), m = d < 0.12 ? 1 : d < 0.3 ? 1 - (d - 0.12) / 0.18 : 0;   // 1 = red, with a short fade each way
       const n = Math.floor(cyc + 0.5);   // one beep at the peak of each red pulse, so they speed up with it
       if (n > (t.rail.beeps || 0)) { t.rail.beeps = n; beep(1000 + 500 * k, 0.07, 'square', 0.03 + 0.03 * k); }
@@ -2584,7 +2584,7 @@ const TANK_TIPS = {
   8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
   9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
   K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
-  R: 'Shows a blinking line for 2 seconds, then fires a beam across the whole board, straight through walls. Step out of the line!',
+  R: 'Shows a blinking line for 1.5 seconds, then fires a beam across the whole board, straight through walls. Step out of the line!',
   6: 'Invisible once the fight starts. Watch for its tracks, shots and mines, and a shimmer up close.',
   7: 'The elite hunter: fast, accurate rockets and mines. Keep moving.',
 };
@@ -3094,7 +3094,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.35 (30 Nov 2026)';
+const GAME_VERSION = '1.36 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
