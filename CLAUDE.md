@@ -17,14 +17,16 @@ within about 10 minutes.
 
 ## Rules
 
-- **Never push to `main`.** Work on a branch (`git checkout -b short-description`), push it, and open a pull
-  request.
-- **Contributors may merge their own pull requests**; there's no need to wait for the owner. Merge only when the
-  person you're working with asks, and only after the branch has the latest `main` merged in with conflicts
-  resolved, `GAME_VERSION` is bumped, and the checks under "Testing a change" pass. Merged changes go live within
-  about 10 minutes, so say what you tested in the pull request before merging.
-- **Keep pull requests small and focused.** Everything is in one file, so big or long-lived branches cause
-  merge conflicts. Before opening a PR, merge the latest `main` into the branch and resolve any conflicts.
+- **Contributors may commit straight to `main`**, including changes to `index.html`. No branch or pull request is
+  needed. Push only when the person you're working with asks. Before pushing:
+  1. Get the latest `main` (`git pull --rebase origin main`) and resolve any conflicts, keeping other people's work.
+  2. Bump `GAME_VERSION` (see below).
+  3. Run the checks under "Testing a change".
+
+  Pushes to `main` go live within about 10 minutes, so tell the person what you tested before you push. A branch
+  and pull request is still fine for a big or risky change, or when the person asks for one.
+- **Keep changes small and focused.** Everything is in one file, so pull often and push small commits; big
+  or long-lived changes cause merge conflicts. Never force-push `main`.
 - **Bump `GAME_VERSION`** (near `MP_VERSION` in `index.html`) in every change that will be merged, e.g.
   `'1.14 (29 Nov 2026)'` → `'1.15 (<today>)'`. Players read it on the title screen to tell whether they have
   the newest copy.
