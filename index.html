@@ -1076,13 +1076,21 @@ const TYPES = {
        weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
        railAim: 1, railBeam: 0.75, railCooldown: 5,
        turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
+  // Taser: small, fast and harmless on its own. It runs at you and, within 2 tiles with a clear line, zaps you with
+  // a beam that halves your speed, for 3 s at a time; then it runs off for 3 s and comes back. It crawls while
+  // zapping, notices about half your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
+  T: { name: 'Taser', archetype: 'Shock tank',             unlock: 98,    // held back: no campaign mission yet
+       color: '#22336b', score: 250, r: 11, scale: 0.75,
+       speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
+       weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
+       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.5 },
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
 const typeKey = k => isNaN(k) ? String(k) : +k;   // tank keys are numbers, except the lettered ones (K, R)
 const DIFFICULTY_ORDER = Object.keys(TYPES).map(typeKey).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
 // Soundtrack role for each tank (see music.js ROLES), matched to its behaviour slot.
-const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green' };   // new tanks share a role with a similar one
+const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow' };   // new tanks share a role with a similar one
 for (const k in TYPES) TYPES[k].music = MUSIC_ROLE[k];
 
 // ---------- Missions (original layouts) ----------
@@ -1331,6 +1339,7 @@ function boom(v = 0.3, d = 0.6) {
 
 // ---------- World ----------
 let grid = [], tanks = [], bullets = [], mines = [], parts = [], player = null;
+let fields = [];   // Taser shock patches on the ground { x, y, t }
 let mission = 1, lives = 3, score = 0, best = +(store.get('rb_best') || 0);
 // Flawless bonus: clear a mission without losing a tank -> +1 spare tank (max MAX_SPARES)
 const MAX_SPARES = 5;
@@ -1419,7 +1428,7 @@ function genLevel(n) {
 }
 
 function makeTank(x, y, cfg, isPlayer, spawn) {
-  return { x, y, vx: 0, vy: 0, r: 15, body: isPlayer ? 0 : Math.PI, turret: isPlayer ? 0 : Math.PI, cfg, isPlayer, spawn, alive: true,
+  return { x, y, vx: 0, vy: 0, r: (cfg && cfg.r) || 15, body: isPlayer ? 0 : Math.PI, turret: isPlayer ? 0 : Math.PI, cfg, isPlayer, spawn, alive: true,
     // enemies wait a random moment before their first shot; the player can fire as soon as the mission starts
     fireCd: isPlayer ? 0 : 0.8 + rand() * 1.2, mineCd: 2 + rand() * 3, path: [], thinkT: rand() * 0.5, aimT: rand() * 0.6, aim: null,
     idle: Math.PI, idleT: 0, trackAcc: 0, trackPhase: 0, reveal: 0, recoil: 0 };
@@ -1430,7 +1439,7 @@ function loadMission(n, fresh) {
     : shelfMode && shelfRows ? parseMap(shelfRows) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
   if (fresh) { grid = def.grid; spawnList = def.enemies.map(e => ({ ...e, dead: false })); kills = {}; diedThisMission = false; }
   playerSpawn = def.player;
-  tanks = []; bullets = []; mines = []; parts = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = [];
   player = makeTank(playerSpawn.x, playerSpawn.y, PLAYER, true); player.cos = myCos;
   tanks.push(player);
   for (const s of spawnList) if (!s.dead) tanks.push(makeTank(s.x, s.y, TYPES[s.type], false, s));
@@ -1718,7 +1727,7 @@ function killTank(t, by) {
   if (!t.alive) return;
   if (mp.active) {                       // multiplayer: only the host decides, and only during a fight
     if (mp.role !== 'host' || mp.phase !== 'fight') return;
-    t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); return;
+    t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); taserGoesOff(t); return;
   }
   if (t.isPlayer && godMode) return;
   if (!t.isPlayer && (state === 'dying' || (player && !player.alive))) return;   // no kills after you've been destroyed
@@ -1730,7 +1739,7 @@ function killTank(t, by) {
     // every shot still in the air fizzles out (the loop in updateBullets skips dead ones)
     for (const b of bullets) if (!b.dead) { b.dead = true; puff(b.x, b.y, 4, '#efe7da', 30, 0.35, 3, { z: 10, grow: 5 }); }
   }
-  else { t.spawn.dead = true; kamikazeGoesOff(t); if (by !== t) { score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; runKills[t.cfg.name] = (runKills[t.cfg.name] || 0) + 1; } }   // a Kamikaze going off isn't your kill
+  else { t.spawn.dead = true; kamikazeGoesOff(t); taserGoesOff(t); if (by !== t) { score += t.cfg.score; kills[t.cfg.name] = (kills[t.cfg.name] || 0) + 1; runKills[t.cfg.name] = (runKills[t.cfg.name] || 0) + 1; } }   // a Kamikaze going off isn't your kill
 }
 
 function mineBlastFx(x, y, owner) {
@@ -1745,6 +1754,77 @@ function crateDebrisFx(cx, cy) {
 }
 // ---------- Kamikaze and Railgun ----------
 const KAMIKAZE_REACH = 10, KAMIKAZE_FUSE = 0.25, RAIL_HALF = 6;
+// ---------- Taser: zaps you slow, runs off, comes back; leaves a shock patch where it dies ----------
+const SHOCK_SLOW = 0.5;                                   // shocked tanks move at half speed (beam or patch)
+const TASER_RANGE = 2 * CELL, TASER_HOLD = 2.6 * CELL;    // starts zapping within 2 tiles; the beam holds a little further
+const TASER_ZAP = 3, TASER_FLEE = 3, TASER_CRAWL = 30;    // zap seconds per go, seconds running off, speed while zapping (Lancer: 40)
+const FIELD_LIFE = 10;                                    // shock patch: lasts this long, a mine's radius
+function taserThink(t, dt) {
+  const c = t.cfg, tgt = player;
+  if (!t.taserState) { t.taserState = 'hunt'; t.zapLeft = TASER_ZAP; }
+  if (tgt) { const want = Math.atan2(tgt.y - t.y, tgt.x - t.x), turn = c.turret * dt; t.turret += clamp(angDiff(want, t.turret), -turn, turn); }
+  if (t.taserState === 'flee') {
+    t.zap = null; t.fleeT -= dt;
+    if (t.fleeT <= 0) { t.taserState = 'hunt'; t.zapLeft = TASER_ZAP; t.thinkT = 0; t.path = []; }
+  } else {
+    const d = tgt && tgt.alive ? dist(t, tgt) : Infinity;
+    const zapping = d <= (t.zap ? TASER_HOLD : TASER_RANGE) && mpClearLine(t, tgt);
+    if (zapping) {
+      if (!t.zap) beep(1400, 0.12, 'sawtooth', 0.03, 500);
+      t.zap = tgt; tgt.slowT = Math.max(tgt.slowT || 0, 0.15); t.zapLeft -= dt;
+      t.buzzT = (t.buzzT || 0) - dt; if (t.buzzT <= 0) { t.buzzT = 0.09; beep(700 + rand() * 900, 0.05, 'sawtooth', 0.012); }
+      if (t.zapLeft <= 0) { t.taserState = 'flee'; t.fleeT = TASER_FLEE; t.zap = null; t.thinkT = 0; t.path = []; }   // used up: run
+    } else t.zap = null;
+    if (t.taserState !== 'flee') t.taserState = t.zap ? 'zap' : 'hunt';
+  }
+  const mode = t.taserState === 'flee' ? 'keepaway' : 'charge';
+  if (t.moveMode !== mode) { t.moveMode = mode; t.thinkT = 0; t.path = []; }
+  t.speedMul = t.zap ? TASER_CRAWL / c.speed : 1;
+}
+function taserGoesOff(t) {   // however a Taser dies, it leaves a shock patch
+  if (t.cfg.weapon !== 'taser' || t.fielded) return; t.fielded = true; t.zap = null;
+  fields.push({ x: t.x, y: t.y, t: FIELD_LIFE });
+  beep(900, 0.35, 'sawtooth', 0.04, 120);
+}
+function updateFields(dt) {   // run by single player and the multiplayer host (from updateMines)
+  for (const f of fields) f.t -= dt;
+  fields = fields.filter(f => f.t > 0);
+  for (const f of fields) for (const t of tanks) if (t.alive && (t.isPlayer || t.human) && Math.hypot(t.x - f.x, t.y - f.y) < MINE_R) t.slowT = Math.max(t.slowT || 0, 0.15);
+}
+// shock patches on the ground (drawn under the tanks)
+function drawFields() {
+  for (const f of fields) {
+    const k = Math.min(1, f.t / 2), pulse = 0.85 + 0.15 * Math.sin(gameTime * 9 + f.x);   // fades over its last 2 s
+    ctx.save(); ctx.globalAlpha = k;
+    const g = ctx.createRadialGradient(f.x, f.y, 4, f.x, f.y, MINE_R);
+    g.addColorStop(0, 'rgba(90,170,255,.55)'); g.addColorStop(0.7, 'rgba(50,110,235,.38)'); g.addColorStop(1, 'rgba(50,110,235,.05)');
+    ctx.fillStyle = g; circ(ctx, f.x, f.y, MINE_R * pulse); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,195,255,.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -gameTime * 30;
+    circ(ctx, f.x, f.y, MINE_R - 3); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(225,245,255,.95)'; ctx.lineWidth = 2;   // crackling arcs, re-rolled every frame
+    for (let i = 0; i < 5; i++) { const a = rand() * 6.283, r0 = rand() * MINE_R * 0.5; zigzag(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0, f.x + Math.cos(a + 0.6) * (r0 + 20), f.y + Math.sin(a + 0.6) * (r0 + 20), 3, 4); }
+    ctx.restore();
+  }
+}
+function zigzag(x0, y0, x1, y1, n, amp) {   // a jagged electric line
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let i = 1; i < n; i++) { const k = i / n, o = (rand() - 0.5) * 2 * amp; ctx.lineTo(x0 + dx * k + nx * o, y0 + dy * k + ny * o); }
+  ctx.lineTo(x1, y1); ctx.stroke();
+}
+// Taser beams, drawn over the board from the prongs to the target
+function drawZaps() {
+  for (const t of tanks) {
+    const v = t.zap; if (!t.alive || !v || !v.alive) continue;
+    const a = t.turret, x0 = t.x + Math.cos(a) * 15, y0 = t.y - 13 + Math.sin(a) * 15, x1 = v.x, y1 = v.y - 12, n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 12));
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(90,150,255,.35)'; ctx.lineWidth = 9; zigzag(x0, y0, x1, y1, n, 5);
+    ctx.strokeStyle = 'rgba(170,215,255,.9)'; ctx.lineWidth = 3.5; zigzag(x0, y0, x1, y1, n, 6);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; zigzag(x0, y0, x1, y1, n, 4);
+    for (let i = 0; i < 2; i++) { const s = rand() * 6.283; zigzag(x1, y1, x1 + Math.cos(s) * 16, y1 + Math.sin(s) * 12, 3, 3); }   // sparks on the target
+    ctx.restore();
+  }
+}
 function kamikazeThink(t, dt) {
   t.turret = t.body;   // no gun: the "turret" is just a dome with a warning light
   if (t.fuse > 0) { t.fuse -= dt; if (t.fuse <= 0) kamikazeBlast(t); return; }
@@ -1932,6 +2012,7 @@ function updateBullets(dt) {
 }
 
 function updateMines(dt) {
+  updateFields(dt);
   for (const m of mines) {
     if (m.dead) continue;
     m.age += dt;
@@ -1958,7 +2039,8 @@ function collideGrid(t) {
 }
 
 function drive(t, dx, dy, dt) {
-  const sp = t.cfg.speed * TANK_SPEED_SCALE; let rev = false;
+  const slowed = t.slowT > 0; if (slowed) t.slowT -= dt;   // shocked by a Taser beam or patch: half speed
+  const sp = t.cfg.speed * TANK_SPEED_SCALE * (t.speedMul ?? 1) * (slowed ? SHOCK_SLOW : 1); let rev = false;
   if (sp > 0 && (dx || dy)) {
     const want = Math.atan2(dy, dx);
     let diff = angDiff(want, t.body);
@@ -2175,7 +2257,7 @@ function planPath(t) {
     }
   }
   // Movement personality: which squares count as a good place to go
-  const pc = player.x / CELL, pr = player.y / CELL, mode = t.cfg.move || 'wander';
+  const pc = player.x / CELL, pr = player.y / CELL, mode = t.moveMode || t.cfg.move || 'wander';   // moveMode: a Taser switching between chasing and fleeing
   let cands = [];
   for (const [k, d] of depth) {
     const c = k % COLS, r = (k - c) / COLS, pd = Math.hypot(c + 0.5 - pc, r + 0.5 - pr);
@@ -2273,6 +2355,7 @@ function updateEnemy(t, dt) {
   // --- special weapons (no ordinary shots)
   if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
   if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railBlocked ? 'another railgun is in the way' : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
+  if (c.weapon === 'taser') { taserThink(t, dt); t.behavior = `${t.taserState === 'flee' ? 'running off' : moveState} · ${t.zap ? 'zapping you' : t.taserState === 'flee' ? 'recharging' : 'closing in'}`; return; }
   if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
   t.aimT -= dt;
@@ -2604,7 +2687,7 @@ const STAT_FIELDS = [
   ['rays', 'Bank-shot search rays', 0, 96, 4], ['spread', 'Inaccuracy (rad)', 0, 0.5, 0.005],
   ['dodgeChance', 'Shots noticed (0–1)', 0, 1, 0.05],
 ];
-const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
+const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
 const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets'], ['kamikaze', 'Explodes when it reaches you']];
 $('tType').innerHTML = DIFFICULTY_ORDER.map(k => `<option value="${k}">${TYPES[k].name} — ${TYPES[k].archetype}</option>`).join('');
 let editK = DIFFICULTY_ORDER[0];
@@ -2669,6 +2752,7 @@ const TANK_TIPS = {
   5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
   8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
   9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  T: 'Harmless, but its beam halves your speed for 3 seconds at a time, and it leaves a slowing patch where it dies. Shoot it before it gets close.',
   K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
   R: 'Shows a blinking line for 1 second, then fires a beam across the whole board, straight through walls. Step out of the line!',
   6: 'Invisible once the fight starts. Watch for its tracks, shots and mines, and a shimmer up close.',
@@ -2918,6 +3002,7 @@ function drawTank(t) {
     }
   }
   ctx.save(); ctx.globalAlpha = alpha;
+  if (c.scale) { ctx.translate(X, Y); ctx.scale(c.scale, c.scale); ctx.translate(-X, -Y); }   // the Taser is a smaller tank
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
   // treads: rubbery sides then animated top with wheels
@@ -2949,6 +3034,7 @@ function drawTank(t) {
   const drawBarrel = () => {
     if (c.weapon === 'none') return;   // Kamikaze: no gun
     if (c.rocket) { drawLauncher(); return; }
+    if (c.weapon === 'taser') { drawProngs(); return; }
     for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill(); });
     layer(X, Y, 18, T, () => {
       const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
@@ -2965,6 +3051,18 @@ function drawTank(t) {
       const k = 1 - t.windup / ROCKET_WINDUP;
       ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
       ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
+    });
+  };
+  // Taser: two short electrode prongs instead of a barrel, their tips glowing while it zaps
+  const drawProngs = () => {
+    for (let z = 15; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); for (const s of [-1, 1]) { rr(ctx, 4, s * 3.2 - 1.4, 16, 2.8, 1.4); ctx.fill(); } });
+    layer(X, Y, 18, T, () => {
+      for (const s of [-1, 1]) { ctx.fillStyle = shade(col, 0.15); rr(ctx, 4, s * 3.2 - 1.4, 16, 2.8, 1.4); ctx.fill(); }
+      const hot = t.zap ? 0.6 + 0.4 * Math.sin(gameTime * 50) : 0.25;
+      for (const s of [-1, 1]) {
+        if (t.zap) { ctx.fillStyle = 'rgba(140,200,255,.45)'; circ(ctx, 20, s * 3.2, 5.5); ctx.fill(); }
+        ctx.fillStyle = `rgba(190,230,255,${0.5 + 0.5 * hot})`; circ(ctx, 20, s * 3.2, 2.4); ctx.fill();
+      }
     });
   };
   // Rocket tanks (Lancer, Bastion, Warden): a launcher that flares out into a wide bell mouth, with fins and a marker line
@@ -3110,6 +3208,7 @@ function draw() {
   ctx.drawImage(floorC, 0, 0, CW, CH);
   ctx.translate(OX, OY);
   ctx.drawImage(decalC, 0, 0, W, H);
+  drawFields();
   for (const m of mines) drawMine(m);
   // depth-sorted: each block row, then the tanks/bullets standing in that row
   const byRow = Array.from({ length: ROWS }, () => []);
@@ -3127,6 +3226,7 @@ function draw() {
   }
   drawParticles();
   drawRails();
+  drawZaps();
   if (aiOverlay && !$('tdbg').classList.contains('hidden')) drawAIOverlay();
   if (state === 'build') drawBuildOverlay(); else drawReticle();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3192,9 +3292,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
+const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.54 (30 Nov 2026)';
+const GAME_VERSION = '1.55 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -3484,7 +3584,7 @@ function mpMakeTank(pid, slot, name, x, y) {
   return t;
 }
 function mpResetWorld() {
-  tanks = []; bullets = []; mines = []; parts = []; player = null; dctx.clearRect(0, 0, W, H);
+  tanks = []; bullets = []; mines = []; parts = []; fields = []; player = null; dctx.clearRect(0, 0, W, H);
   mp.tankById = new Map(); mp.cBullets = new Map(); mp.cMines = new Map();
 }
 
@@ -3966,6 +4066,8 @@ function mpSnapshot() {
     md: mp.mode, mi: mp.mission, rx: mp.redos, cr: mp.coopResult, cs: mp.coopScore, pz: mp.paused ? 1 : 0,
     w: [...mp.players.values()].map(p => [p.pid, p.wins]),
     tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil), t.boomed ? 2 : t.fuse > 0 ? 1 : 0]),
+    zp: tanks.filter(t => t.pid && t.alive && t.zap && t.zap.pid).map(t => [t.pid, t.zap.pid]),   // Taser beams: [taser, target]
+    fd: fields.map(f => [r1(f.x), r1(f.y), r1(f.t)]),                                        // shock patches
     rg: tanks.filter(t => t.pid && t.alive && t.rail).map(t => [t.pid, t.rail.phase === 'beam' ? 2 : 1, r2(t.rail.ang), r2(t.rail.t)]),   // railgun aim lines / beams
     bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
@@ -4165,6 +4267,10 @@ function mpClientSnap(s) {
     if (t === player) mpReconcile(t, st);
   }
   if (deaths) mpMusic();
+  // Taser beams and shock patches
+  const zaps = new Map((s.zp || []).map(a => [a[0], a[1]]));
+  for (const t of mp.tankById.values()) { const v = zaps.get(t.pid); t.zap = v ? mp.tankById.get(v) || null : null; }
+  fields = (s.fd || []).map(a => ({ x: +a[0], y: +a[1], t: +a[2] }));
   // railguns: aim lines and beams (a beam appearing gets its flash and sound)
   const rails = new Map((s.rg || []).map(a => [a[0], a]));
   for (const t of mp.tankById.values()) {
@@ -4235,6 +4341,7 @@ function mpClientTick(dt, now) {
       if (inp.fire) { mp.fireCount++; if (bullets.filter(b => b.owner === player).length < PLAYER.maxBullets && player.fireCd <= 0) { player.recoil = 1; player.fireCd = 0.12; beep(520, 0.07, 'square', 0.035, 180); } }
       if (inp.mine) mp.mineCount++;
       player.fireCd -= dt;
+      if (tanks.some(t => t.alive && t.zap === player) || fields.some(f => Math.hypot(player.x - f.x, player.y - f.y) < MINE_R)) player.slowT = 0.15;   // match the host's shock slow
       drive(player, inp.mx, inp.my, dt);
       player.turret = inp.aim;
       if (mp.corr) { const f = Math.min(1, dt * 6); player.x += mp.corr.x * f; player.y += mp.corr.y * f; mp.corr.x *= 1 - f; mp.corr.y *= 1 - f; collideGrid(player); }
@@ -4686,7 +4793,7 @@ loadMission(1, true); state = 'title';
 // Dev tools > Level Builder: paint bricks, sandcastles, holes, the player start and enemy tanks on the board, tweak each
 // tank type for this level only, then test it solo or host it (co-op or battle). Levels live in this browser's storage;
 // the host sends the layout and tweaks to everyone, so friends don't need a copy.
-const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KR';   // K, R: the lettered tanks
+const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRT';   // K, R, T: the lettered tanks
 const BLD_TILES = [['.', 'Erase', '#e8cb93'], ['#', 'Lego brick', '#e0574f'], ['x', 'Sandcastle', '#d29a5c'], ['o', 'Hole', '#6b5440'], ['P', 'Your start', PLAYER.color]];
 const cleanLevelName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) || 'Untitled level';
 function cleanLevelRows(rows) {   // exactly ROWS x COLS of known characters, at most one start
@@ -4758,7 +4865,7 @@ function bldSave() {
 function bldApply() {   // show the level on the board with every tank parked where it will start
   const def = parseMap(bldLevel.rows);
   grid = def.grid; wallsDirty = true;
-  tanks = []; bullets = []; mines = []; parts = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = [];
   player = makeTank(def.player.x, def.player.y, PLAYER, true); player.cos = myCos; tanks.push(player);
   for (const e of def.enemies) tanks.push(makeTank(e.x, e.y, TYPES[e.type], false, e));
 }
@@ -4782,7 +4889,7 @@ function bldPaintAt(c, r, tool) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
   const cells = bldLevel.rows.map(row => row.split('')), cur = cells[r][c];
   if (cur === tool || (cur === 'P' && tool !== 'P')) return;   // the start can be moved, never erased
-  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KR]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
+  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
   if (tool === 'P') for (const row of cells) { const i = row.indexOf('P'); if (i >= 0) row[i] = '.'; }
   cells[r][c] = tool;
   bldLevel.rows = cells.map(a => a.join('')); bldApply(); bldSave(); bldRenderCount();
@@ -4818,7 +4925,7 @@ function bldRenderPick() {
   $('bPick').value = bldLevel.id;
   if (document.activeElement !== $('bName')) $('bName').value = bldLevel.name;
 }
-function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KR]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
+function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
 function bldRenderTools() {
   $('bTools').innerHTML = BLD_TILES.map(([t, name, col]) => `<button data-t="${t}" class="${bldTool === t ? 'on' : ''}"><i style="background:${col}"></i>${name}</button>`).join('');
   $('bTanks').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-t="${k}" class="${bldTool === String(k) ? 'on' : ''}" title="${TYPES[k].archetype}"><i style="background:${TYPES[k].color}"></i>${TYPES[k].name}${bldLevel.tweaks[k] ? '<em class="tw" title="Tweaked in this level">&#9998;</em>' : ''}</button>`).join('');
