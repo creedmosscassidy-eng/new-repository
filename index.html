@@ -3076,7 +3076,7 @@ function drawTank(t) {
         if (h > 0) {   // overheated after a shot: flat orange rings and tip, fading back into their own colours as it cools
           ctx.fillStyle = `rgba(255,140,40,${h})`;
           for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
-          rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();   // the tip: just the muzzle piece, not the barrel behind it
+          ctx.fillStyle = `rgba(215,98,28,${h})`; rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();   // the tip: just the muzzle piece, a deeper orange (the muzzle is darker than the rings)
         }
       }
     });
@@ -3327,7 +3327,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.69 (30 Nov 2026)';
+const GAME_VERSION = '1.70 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
