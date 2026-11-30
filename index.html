@@ -1059,16 +1059,16 @@ const TYPES = {
        mines: 2, mineStyle: 'pressure', mineCooldown: 3,
        turret: 3.4, aim: 0.25, rays: 0, spread: 0.015, lead: true, dodge: true, smart: true },
   // Letter keys: the digits are all taken, and a tank's key is also its map character (K and R in level maps).
-  // Kamikaze can't shoot: it runs you down and goes off with a mine's blast. A bit slower than you, and it
-  // doesn't avoid your mines, so outrunning it or mining its path both work.
+  // Kamikaze can't shoot: it runs you down and goes off with a mine's blast (however it dies). As fast as the
+  // Sapper, so faster than you; it doesn't avoid your mines, so mining its path or shooting it early both work.
   K: { name: 'Kamikaze', archetype: 'Rolling bomb',          unlock: 17, color: '#3b3f46', score: 300,
-       speed: 100, move: 'charge', rethink: 0.5, turnRate: 7,
+       speed: 135, move: 'charge', rethink: 0.5, turnRate: 7,   // the Sapper's speed
        weapon: 'none', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
        turret: 4, aim: 1, rays: 0, spread: 0, kamikaze: true },
   // Railgun: locks on with a blinking dotted line (railAim s), then a beam (railBeam s) crosses the whole board,
   // straight through walls; then railCooldown s before the next one. Slow, and stops while it shoots.
   R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 22, color: '#18b3c9', score: 500,
-       speed: 30,  move: 'keepaway', rethink: 3,
+       speed: 40,  move: 'keepaway', rethink: 3,   // the Lancer's speed, so it dodges as well as the Lancer does
        weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
        railAim: 1.5, railBeam: 0.75, railCooldown: 5,
        turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
@@ -1724,6 +1724,20 @@ function kamikazeBlast(t) { killTank(t, t); }   // reached you: it destroys itse
 // shooting one that's right next to you is as bad as letting it reach you. Called once it is already dead.
 function kamikazeGoesOff(t) { if (!t.cfg.kamikaze || t.boomed) return; t.boomed = true; explode(t.x, t.y, t); }
 // where a ray from (x, y) at angle a leaves the board
+// Other tanks are wary of rail lines: if one is in or near another railgun's aim line or beam, it gets a
+// direction straight out of it (away from the line, on the side it's already on). Sets t.railWary.
+const RAIL_WARY = 22;   // extra clearance it wants beyond the beam's edge
+function railEscape(t) {
+  t.railWary = false;
+  for (const o of tanks) {
+    if (o === t || !o.alive || !o.rail) continue;
+    const [x0, y0, x1, y1] = railLine(o), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+    const along = ((t.x - x0) * dx + (t.y - y0) * dy) / L; if (along < -t.r) continue;   // behind the railgun: safe
+    const side = ((t.x - x0) * dy - (t.y - y0) * dx) / L;                                   // signed distance from the line
+    if (Math.abs(side) < t.r + RAIL_HALF + RAIL_WARY) { t.railWary = true; const s = side >= 0 ? 1 : -1; return { x: dy / L * s, y: -dx / L * s }; }
+  }
+  return null;
+}
 function rayExit(x, y, a) {
   const dx = Math.cos(a), dy = Math.sin(a); let tm = 1e9;
   if (dx > 1e-6) tm = Math.min(tm, (W - x) / dx); else if (dx < -1e-6) tm = Math.min(tm, -x / dx);
@@ -2071,6 +2085,10 @@ function findThreat(t) {
 
 function dangerSet(t) {
   const s = new Set();
+  for (const o of tanks) {   // squares along another railgun's active line (aim or beam) are off-limits too
+    if (o === t || !o.alive || !o.rail) continue; const [x0, y0, x1, y1] = railLine(o);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (segDist(c * CELL + 20, r * CELL + 20, x0, y0, x1, y1) < CELL * 0.75) s.add(r * COLS + c);
+  }
   for (const m of mines) { if (!mineIsThreat(t, m)) continue;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (Math.hypot(c * CELL + 20 - m.x, r * CELL + 20 - m.y) < MINE_R + 20) s.add(r * COLS + c); }
   return s;
@@ -2144,8 +2162,9 @@ function updateEnemy(t, dt) {
   if (c.speed > 0) {
     if (t.unstickT > 0) { t.unstickT -= dt; mx = t.unstickX; my = t.unstickY; moveState = 'getting unstuck'; }
     else {
-      const threat = c.dodge ? findThreat(t) : null;
-      if (threat) { mx = threat.x; my = threat.y; t.fleeing = false; moveState = 'dodging'; }
+      const threat = c.dodge ? findThreat(t) : null, rl = railEscape(t);
+      if (rl) { mx = rl.x; my = rl.y; t.path = []; moveState = 'getting out of a rail line'; }   // top priority: a beam is coming or firing
+      else if (threat) { mx = threat.x; my = threat.y; t.fleeing = false; moveState = 'dodging'; }
       else if (inMineDanger(t)) {
         moveState = 'escaping mine';
         if (!t.fleeing || !t.path.length) { planFlee(t); t.fleeing = true; }
@@ -2158,7 +2177,7 @@ function updateEnemy(t, dt) {
       }
     }
   }
-  if (c.kamikaze && player.alive && !(t.unstickT > 0)) {   // close in: forget the route and go straight at you
+  if (c.kamikaze && player.alive && !(t.unstickT > 0) && !t.railWary) {   // close in: forget the route and go straight at you
     const d = dist(t, player); if (d < 110) { mx = (player.x - t.x) / d; my = (player.y - t.y) / d; moveState = 'charging'; }
   }
   if (t.rail) { mx = my = 0; moveState = 'charging the railgun'; }   // stands still while it aims and fires (this overrides dodging)
@@ -3094,7 +3113,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.37 (30 Nov 2026)';
+const GAME_VERSION = '1.38 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
