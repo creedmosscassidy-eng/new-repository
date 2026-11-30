@@ -1070,8 +1070,8 @@ const TYPES = {
   R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 22, color: '#18b3c9', score: 500,
        speed: 30,  move: 'keepaway', rethink: 3,
        weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
-       railAim: 1.5, railBeam: 1, railCooldown: 5,
-       turret: 1.4, aim: 1, rays: 0, spread: 0 },
+       railAim: 1.5, railBeam: 0.75, railCooldown: 5,
+       turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
@@ -2161,7 +2161,7 @@ function updateEnemy(t, dt) {
   if (c.kamikaze && player.alive && !(t.unstickT > 0)) {   // close in: forget the route and go straight at you
     const d = dist(t, player); if (d < 110) { mx = (player.x - t.x) / d; my = (player.y - t.y) / d; moveState = 'charging'; }
   }
-  if (t.rail) { mx = my = 0; moveState = 'charging the railgun'; }   // stands still while it aims and fires
+  if (t.rail) { mx = my = 0; moveState = 'charging the railgun'; }   // stands still while it aims and fires (this overrides dodging)
   const ox = t.x, oy = t.y;
   drive(t, mx, my, dt);
   // --- anti-stuck: wanted to move but barely did for a while -> back off at an angle and re-plan
@@ -3094,7 +3094,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.36 (30 Nov 2026)';
+const GAME_VERSION = '1.37 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
