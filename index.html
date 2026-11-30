@@ -293,6 +293,8 @@ body:not(.devOn) .devOnly{display:none!important}
 #dcLog .err{color:#ff9a8a}
 #dcIn{font:600 15px ui-monospace,Consolas,monospace;background:#fff4df;color:#3a2a1e;border:0;border-radius:8px;padding:8px 10px;outline:none}
 /* ---------- mission briefing (between missions) ---------- */
+.briefBar{width:min(260px,70%);height:6px;border-radius:3px;background:#e3d2b6;overflow:hidden}
+.briefBar i{display:block;height:100%;width:100%;background:#c0392b;border-radius:3px;transform-origin:left}
 #brief{position:fixed;border-radius:0;z-index:40;background:#2a2019f5}   /* the whole screen, so it fits on a sideways phone */
 .briefCard{width:min(540px,100%);gap:10px}
 .briefType{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#c0392b;border-radius:999px;padding:3px 12px}
@@ -410,6 +412,7 @@ body:not(.devOn) .devOnly{display:none!important}
     <ul id="briefList"></ul>
     <button id="briefGo">Start mission</button>
     <span class="muted" id="briefKeys">Enter or Space to start</span>
+    <div class="briefBar" title="The mission starts by itself when this runs out"><i id="briefBarFill"></i></div>
   </div></div>
 
   <!-- ===== Level select (practice, separate from the campaign) ===== -->
@@ -2497,12 +2500,13 @@ function showBrief() {
     tip.textContent = TANK_TIPS[k] || '';
     li.append(chip, nm, tip); list.append(li);
   }
-  $('briefKeys').textContent = isTouch ? 'Tap Start when you\'re ready' : 'Enter or Space to start';
+  $('briefKeys').textContent = isTouch ? 'Tap Start when you\'re ready, or wait for the bar' : 'Enter or Space to start, or wait for the bar';
   $('brief').classList.remove('hidden');
   setTimeout(() => { try { $('briefGo').focus({ preventScroll: true }); } catch (e) {} }, 0);
 }
 const briefLeft = () => (briefEnd - performance.now()) / 1000;
-function briefCountdown() { $('briefGo').textContent = `Start mission (${Math.max(1, Math.ceil(briefLeft()))})`; }
+// a shrinking bar under the button (kept off the button so nobody thinks they must wait for it)
+function briefCountdown() { $('briefBarFill').style.transform = `scaleX(${clamp(briefLeft() / BRIEF_S, 0, 1)})`; }
 function beginFight() {   // briefing -> frozen preview of the board -> fight
   if (state !== 'brief') return;
   $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
@@ -2917,7 +2921,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.25 (30 Nov 2026)';
+const GAME_VERSION = '1.26 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
