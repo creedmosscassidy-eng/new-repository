@@ -333,7 +333,7 @@ body:not(.devOn) .devOnly{display:none!important}
   <div class="pill">Score<b id="hScore">0</b></div>
   <div class="pill">Best<b id="hBest">0</b></div>
   <button class="pill lbOpen hidden" title="Leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffcf4a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span class="lbl">Leaderboard</span></button>
-  <button id="menuBtn" class="pill hidden" title="Back to the title screen (or pause, then Q)" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
+  <button id="menuBtn" class="pill hidden" title="Back to the title screen" style="font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:0">&#9776; Menu</button>
 </div>
 <div id="mpHud" class="hidden">
   <div class="chips" id="mpChips"></div>
@@ -349,7 +349,7 @@ body:not(.devOn) .devOnly{display:none!important}
       <kbd>Mouse</kbd><span>Aim turret</span>
       <kbd>Click</kbd><span>Fire (5 shots out, 1 bounce)</span>
       <kbd>Space / Right-click</kbd><span>Drop mine (2 max)</span>
-      <kbd>P / Esc &middot; M</kbd><span>Pause &middot; Mute</span>
+      <kbd>P / Esc / Q &middot; M</kbd><span>Pause menu &middot; Mute</span>
     </div>
     <div id="roster"></div>
     <div id="fullRow" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px">
@@ -382,6 +382,14 @@ body:not(.devOn) .devOnly{display:none!important}
         </div>
       </div>
     </div>
+  </div></div>
+  <div id="pauseMenu" class="overlay hidden"><div class="card">
+    <h1>PAUSED</h1>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+      <button id="pauseGo">Continue</button>
+      <button id="pauseQuit" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
+    </div>
+    <span id="pauseHint" class="muted">P, Esc or Q to continue</span>
   </div></div>
   <div id="over" class="overlay hidden"><div class="card">
     <h1 id="overTitle">GAME OVER</h1>
@@ -2113,7 +2121,7 @@ addEventListener('keydown', e => {
   if (k === 'f2' && devUnlocked) { e.preventDefault(); showDebug(); }
   if (k === 'f3' && devUnlocked) { e.preventDefault(); showTankDebug(); }
   // Q is right next to W and A, so it only quits from the pause screen (or a Level Builder test run)
-  if (k === 'q' && gameStarted && state !== 'title' && (paused || customMode)) returnToMenu();
+  if (k === 'q' && !mp.active && gameStarted) { if (customMode && !paused) returnToMenu(); else if (state === 'play' || state === 'intro') setPaused(!paused); }   // Q: same pause menu as P/Esc
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // leaving the window/tab pauses: single-player, or a multiplayer game you're hosting (for everyone)
@@ -2334,7 +2342,14 @@ function devDone() {
   $('over').classList.remove('hidden');
 }
 // ---------- Pause + music debug panel ----------
-function setPaused(v) { paused = v; if (v) TankMusic.pause(); else TankMusic.resume(); }
+// menu = false pauses without the pause menu (e.g. while the leaderboard is open over the game)
+function setPaused(v, menu = true) {
+  paused = v; if (v) TankMusic.pause(); else TankMusic.resume();
+  $('pauseMenu').classList.toggle('hidden', !(v && menu && !mp.active));
+  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : 'P, Esc or Q to continue'; }
+}
+$('pauseGo').onclick = () => setPaused(false);
+$('pauseQuit').onclick = () => returnToMenu();
 const DEBUG_ORDER = Object.keys(TYPES).sort((a, b) => Object.keys(TankMusic.ROLES).indexOf(TYPES[a].music) - Object.keys(TankMusic.ROLES).indexOf(TYPES[b].music));
 $('mTable').innerHTML = DEBUG_ORDER.map(k => { const t = TYPES[k]; return `<tr><td><i style="background:${t.color}"></i></td><td>${t.name}</td><td class="r">${TankMusic.ROLES[t.music].label} &middot; ${TankMusic.ROLES[t.music].layers.map(l => TankMusic.LAYERS[l].label).join(', ')}</td><td class="n" id="mc${k}">0</td><td class="b"><button data-a="+" data-k="${k}" title="Spawn ${t.name}">+</button> <button data-a="-" data-k="${k}" title="Destroy a ${t.name}">&minus;</button></td></tr>`; }).join('');
 $('mTable').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === '+') debugSpawn(b.dataset.k); else debugDestroy(b.dataset.k); };
@@ -2842,8 +2857,7 @@ function draw() {
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
   }
   else if (state === 'dying' && stateT < 1.3) banner('Tank Down', lives > 0 ? `${lives} spare tank${lives === 1 ? '' : 's'} left` : 'No spares left…');
-  if (paused) banner('Paused', isTouch ? 'Tap the board or the II button to resume' : 'Click or press P to resume · Q for main menu');
-  if (mp.active) mpDrawOverlay();
+    if (mp.active) mpDrawOverlay();
 }
 // Tank debug overlay: route target (dashed line), aim point (red x), behaviour label
 function drawAIOverlay() {
@@ -2898,7 +2912,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.23 (30 Nov 2026)';
+const GAME_VERSION = '1.24 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -4796,7 +4810,7 @@ let lbKey = '', lbSideKey = '', lbPausedIt = false;
 const lbModalOpen = () => !$('lbModal').classList.contains('hidden');
 function lbOpen() {
   if (lbModalOpen()) return lbClose();
-  if (!mp.active && state === 'play' && !paused) { setPaused(true); lbPausedIt = true; }   // single player: the game waits while you read
+  if (!mp.active && state === 'play' && !paused) { setPaused(true, false); lbPausedIt = true; }   // single player: the game waits while you read
   lbKey = ''; $('lbModal').classList.remove('hidden');
 }
 function lbClose() {
