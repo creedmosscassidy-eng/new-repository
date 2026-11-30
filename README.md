@@ -38,6 +38,7 @@ The host's browser runs the match. Other players send their controls and receive
 | Path | What it is |
 |---|---|
 | `index.html` | The game. Everything (code, art, music) is in this one file. **This is the file to edit.** |
+| `ships.html` | **Me Ships**, the sister game: toy pirate ships in a paddling pool (early version). Opened from the Me Tanks title screen. |
 | `relay/` | The multiplayer relay server (Cloudflare Worker + Durable Objects). See `relay/README.md`. |
 | `artifact.html`, `build-artifact.ps1` | An experimental copy for publishing on claude.ai. Not used by the website. |
 

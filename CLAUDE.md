@@ -11,6 +11,10 @@ within about 10 minutes.
   - The game script follows, in sections marked with `// ----------` comments: tank roster (`TYPES`),
     missions, combat, enemy AI, input and touch controls, full screen, game flow, rendering, multiplayer.
   - Enemy behaviour is data-driven: most balance changes are numbers in the `TYPES` table.
+- `ships.html`: **Me Ships**, the sister game (toy pirate ships in a paddling pool), opened from the Me Ships button
+  on the Me Tanks title screen. Its own single file with no build step, same rules as `index.html`. Early version:
+  sailing physics, broadside cannons, cannonball arcs/skips/bounces, health bars, waves of one enemy type.
+  Ship types are data in `SHIP_TYPES`; `window.__ships` is its test hook. "We Ships" (multiplayer) isn't built yet.
 - `manifest.webmanifest`: lets phones add the game to the home screen and open it full screen.
 - `relay/`: the multiplayer relay (Cloudflare Worker). See "Don't" below.
 - `artifact.html`, `build-artifact.ps1`, `*-variants.html`: old experiments and design sheets, not part of the site.

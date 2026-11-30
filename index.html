@@ -328,6 +328,7 @@ body.building #hud{visibility:hidden}
           <button id="devBtn" title="One mission per enemy tank, easiest to hardest" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Showcase</button>
           <button id="mpBtn" title="2–4 player online battles: host a game or join with a room code" style="background:#c0392b;color:#fff;box-shadow:0 5px 0 #7d241a">Multiplayer</button>
           <button id="custBtn" title="Your tank's colour, pattern, bullet trail, mine explosion and tread marks" style="background:#25a38f;color:#fff;box-shadow:0 5px 0 #17705f">Customization</button>
+          <button id="shipsBtn" title="The sister game: toy pirate ships in a paddling pool (early version)" onclick="location.href='ships.html'" style="background:#1f9bd1;color:#fff;box-shadow:0 5px 0 #13648a">&#9973; Me Ships</button>
         </div>
       </div>
       <div class="menuDivider"></div>
@@ -2673,7 +2674,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 3, MP_MAX = 4;   // 3: players choose their own colour and cosmetics
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.22 (30 Nov 2026)';
+const GAME_VERSION = '1.23 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
