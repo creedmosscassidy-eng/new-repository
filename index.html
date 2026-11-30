@@ -1762,7 +1762,21 @@ function railThink(t, dt) {
   const want = Math.atan2(player.y - t.y, player.x - t.x), turn = c.turret * dt;
   t.turret += clamp(angDiff(want, t.turret), -turn, turn);
   // lock on: the aim is fixed from here, so stepping out of the blinking line is how you dodge it
-  if (t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04) { t.rail = { phase: 'aim', t: c.railAim || 1.5, ang: t.turret, beeps: 0 }; }
+  if (t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04 && railSafe(t)) { t.rail = { phase: 'aim', t: c.railAim || 1.5, ang: t.turret, beeps: 0 }; }
+}
+// Before a railgun stops to charge, it makes sure nothing will hit it while it stands still: no bullet on course to
+// reach it before its beam ends (charge + beam time), no mine about to catch it, and not standing in another
+// railgun's line. Until then it keeps dodging and moving as normal.
+function railSafe(t) {
+  if (t.railWary || inMineDanger(t)) return false;
+  const look = (t.cfg.railAim || 1.5) + (t.cfg.railBeam || 0.75);
+  for (const b of bullets) {
+    if (b.dead) continue;
+    const dx = t.x - b.x, dy = t.y - b.y, v2 = b.vx * b.vx + b.vy * b.vy; if (!v2) continue;
+    const tca = (dx * b.vx + dy * b.vy) / v2; if (tca < 0 || tca > look) continue;
+    if (Math.hypot(b.x + b.vx * tca - t.x, b.y + b.vy * tca - t.y) < t.r + 10) return false;
+  }
+  return true;
 }
 function railHits(t) {   // the beam stays deadly for its whole second: anything in it is destroyed
   const [x0, y0, x1, y1] = railLine(t);
@@ -2206,7 +2220,7 @@ function updateEnemy(t, dt) {
   }
   // --- special weapons (no ordinary shots)
   if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
-  if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : 'tracking you'}`; return; }
+  if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
   if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
   t.aimT -= dt;
@@ -3113,7 +3127,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.38 (30 Nov 2026)';
+const GAME_VERSION = '1.39 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
