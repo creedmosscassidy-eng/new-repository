@@ -1501,7 +1501,7 @@ function blockColor(c, r, k) { if (k === 9) return RIM; return BLOCK_COLORS[((c 
 
 function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   // x,y: local top-left of the top face. Front face spans y+CELL..y+CELL+HB
-  const g = 1; // gap between toy blocks
+  const g = 0; // no gap between toy blocks: neighbours sit flush (they always filled the whole square for collisions)
   if (kind === 2) { drawSandTower(x, y, frontVisible, seed); return; }
   if (kind === 9) { drawFramePlank(x, y, frontVisible, horiz, seed); return; }
   // ---- toy building brick: glossy plastic, 2x2 studs on top ----
@@ -1514,7 +1514,7 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
   }
   const tg = x_.createLinearGradient(x, y, x + CELL * 0.7, y + CELL);
   tg.addColorStop(0, shade(color, 0.2)); tg.addColorStop(1, shade(color, -0.06));
-  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 2); x_.fill();
+  x_.fillStyle = tg; rr(x_, x + g, y + g, CELL - 2 * g, CELL - 2 * g, 0.5); x_.fill();
   x_.fillStyle = 'rgba(255,255,255,.32)'; x_.fillRect(x + g, y + g, CELL - 2 * g, 2); x_.fillRect(x + g, y + g, 2, CELL - 2 * g);
   x_.fillStyle = 'rgba(0,0,0,.12)'; x_.fillRect(x + g, y + CELL - g - 2, CELL - 2 * g, 2); x_.fillRect(x + CELL - g - 2, y + g, 2, CELL - 2 * g);
   for (const sy of [y + 11, y + 28]) for (const sx of [x + 11, x + 29]) {
@@ -1530,7 +1530,7 @@ function drawBlock(x, y, color, kind, frontVisible, horiz, seed) {
 function drawSandTower(x, y, frontVisible, seed) {
   const R = mulberry32(seed * 17 + 3);
   const WET = '#cb8c48', WET_DARK = '#9c6430', WET_LIGHT = '#e0aa66', EDGE = 'rgba(85,45,12,.8)';
-  const m = 2, L = x + m, Rt = x + CELL - m, T = y + m, B = y + CELL - m, gx = x + CELL / 2, gb = B + HB;
+  const m = 0, L = x + m, Rt = x + CELL - m, T = y + m, B = y + CELL - m, gx = x + CELL / 2, gb = B + HB;   // m = 0: sandcastles sit flush
   // front wall with an arched gate and trowel lines
   const fg = x_.createLinearGradient(0, B, 0, B + HB);
   fg.addColorStop(0, WET); fg.addColorStop(1, WET_DARK);
@@ -3294,7 +3294,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.60 (30 Nov 2026)';
+const GAME_VERSION = '1.61 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
