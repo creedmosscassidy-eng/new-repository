@@ -1107,8 +1107,8 @@ const LEVELS = [
 // mission 8: Sapper (mine layer) debut: you start in a sandcastle fort in the middle, a Sapper on each side, Rovers on the diagonals
 ['......................','.....2....4.....2.....','...#..............#...','......xx......xx......','........xx..xx........','........x....x........','....4.....P......4....','........x....x........','........xx..xx........','......xx......xx......','...#..............#...','.....2....4.....2.....','......................'],
 ['......................','...........o..........','....4......o..........','..#....#...o....3.##..','...........o......##..','...........o..........','....P...4..o..........','...........o..........','...........o......##..','..#....#...o....3.##..','....4......o..........','...........o..........','......................'],
-// mission 10: Hornet (multi-shot) debut
-['......................','......................','...##....xxxx....##...','...#..............#...','..........##......5...','......#...##...#......','.P....#........#...1..','......#...##...#......','..........##......5...','...#..............#...','...##....xxxx....##...','......................','......................'],
+// mission 10: Hornet (multi-shot) debut: you start in the middle, a Hornet in two opposite corners
+['......................','....................5.','...##....xxxx....##...','...#..............#...','......................','......#........#......','......#...P....#......','......#........#......','......................','...#..............#...','...##....xxxx....##...','.5....................','......................'],
 ];
 // The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
 const CAMPAIGN_LENGTH = 20;
@@ -3294,7 +3294,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.59 (30 Nov 2026)';
+const GAME_VERSION = '1.60 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
