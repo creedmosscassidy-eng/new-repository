@@ -82,11 +82,11 @@ Useful address options:
 ## Contributing
 
 1. Get access to the GitHub repo (the owner adds you under Settings → Collaborators), then clone it.
-2. Make a branch: `git checkout -b my-change`.
-3. Edit `index.html` (or files in `relay/`), and test locally as above. Check single-player still works
-   and, for multiplayer changes, a host + client match through the relay.
-4. Commit, push the branch, and open a pull request.
-5. Merge it yourself once it's tested and has the latest `main` merged in. It goes live within about 10 minutes.
+2. Edit `index.html` (or files in `relay/`), and test locally as above. Check single-player still works
+   and, for multiplayer changes, a host + client match through the relay. Bump `GAME_VERSION`.
+3. Pull the latest changes (`git pull --rebase origin main`), fix any conflicts, then commit and push
+   straight to `main`. It goes live within about 10 minutes.
+4. For a big or risky change you can still use a branch and a pull request instead.
 
 Code layout inside `index.html`: the music engine is the first `<script>`; the game script follows, in
 sections marked with `// ----------` comments (tank roster, missions, combat, enemy AI, input, game flow,
