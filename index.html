@@ -1731,9 +1731,8 @@ function kamikazeGoesOff(t) { if (!t.cfg.kamikaze || t.boomed) return; t.boomed 
 const RAIL_WARY = 22;   // extra clearance it wants beyond the beam's edge
 function railEscape(t) {
   t.railWary = false;
-  for (const o of tanks) {
-    if (o === t || !o.alive || !o.rail) continue;
-    const [x0, y0, x1, y1] = railLine(o), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  for (const [x0, y0, x1, y1] of railLines(t)) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
     const along = ((t.x - x0) * dx + (t.y - y0) * dy) / L; if (along < -t.r) continue;   // behind the railgun: safe
     const side = ((t.x - x0) * dy - (t.y - y0) * dx) / L;                                   // signed distance from the line
     if (Math.abs(side) < t.r + RAIL_HALF + RAIL_WARY) { t.railWary = true; const s = side >= 0 ? 1 : -1; return { x: dy / L * s, y: -dx / L * s }; }
@@ -1746,7 +1745,25 @@ function rayExit(x, y, a) {
   if (dy > 1e-6) tm = Math.min(tm, (H - y) / dy); else if (dy < -1e-6) tm = Math.min(tm, -y / dy);
   return [x + dx * tm, y + dy * tm];
 }
-function railLine(t) { const a = t.rail.ang, x0 = t.x + Math.cos(a) * (t.r + 20), y0 = t.y + Math.sin(a) * (t.r + 20); return [x0, y0, ...rayExit(x0, y0, a)]; }
+function lineFrom(t, a) { const x0 = t.x + Math.cos(a) * (t.r + 20), y0 = t.y + Math.sin(a) * (t.r + 20); return [x0, y0, ...rayExit(x0, y0, a)]; }
+function railLine(t) { return lineFrom(t, t.rail.ang); }
+// The lines tank t should keep out of: every railgun's active line (aim or beam), and, for railguns only, the line
+// another railgun is about to fire along: ready within RAIL_SOON s, so it will lock on towards the player.
+const RAIL_SOON = 1.5;
+function railLines(t) {
+  const out = [];
+  for (const o of tanks) {
+    if (o === t || !o.alive) continue;
+    if (o.rail) out.push(railLine(o));
+    else if (t.cfg.weapon === 'rail' && o.cfg.weapon === 'rail' && (o.railCd ?? 9) < RAIL_SOON && player.alive) out.push(lineFrom(o, Math.atan2(player.y - o.y, player.x - o.x)));
+  }
+  return out;
+}
+// A railgun won't lock on while another railgun stands anywhere along its beam's path (to the edge of the board)
+function railLineClear(t, a) {
+  const [x0, y0, x1, y1] = lineFrom(t, a);
+  return !tanks.some(o => o !== t && o.alive && o.cfg.weapon === 'rail' && segDist(o.x, o.y, x0, y0, x1, y1) < o.r + RAIL_HALF + 8);
+}
 function segDist(px, py, x0, y0, x1, y1) {
   const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, k = L ? clamp(((px - x0) * dx + (py - y0) * dy) / L, 0, 1) : 0;
   return Math.hypot(px - x0 - dx * k, py - y0 - dy * k);
@@ -1764,7 +1781,11 @@ function railThink(t, dt) {
   const want = Math.atan2(player.y - t.y, player.x - t.x), turn = c.turret * dt;
   t.turret += clamp(angDiff(want, t.turret), -turn, turn);
   // lock on: the aim is fixed from here, so stepping out of the blinking line is how you dodge it
-  if (t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04 && railSafe(t)) { t.rail = { phase: 'aim', t: c.railAim || 1, ang: t.turret, beeps: 0 }; }
+  const ready = t.railCd <= 0 && player.alive && Math.abs(angDiff(want, t.turret)) < 0.04 && railSafe(t);
+  t.railBlocked = ready && !railLineClear(t, t.turret);
+  if (t.railBlocked) {   // another railgun is in the way: hold fire, and after a second pick somewhere else to stand
+    t.railBlockT = (t.railBlockT || 0) + dt; if (t.railBlockT > 1) { t.railBlockT = 0; t.thinkT = 0; t.path = []; }
+  } else if (ready) { t.railBlockT = 0; t.rail = { phase: 'aim', t: c.railAim || 1, ang: t.turret, beeps: 0 }; }
 }
 // Before a railgun stops to charge, it makes sure nothing will hit it while it stands still: no bullet on course to
 // reach it before its beam ends (charge + beam time), no mine about to catch it, and not standing in another
@@ -2102,8 +2123,7 @@ function findThreat(t) {
 
 function dangerSet(t) {
   const s = new Set();
-  for (const o of tanks) {   // squares along another railgun's active line (aim or beam) are off-limits too
-    if (o === t || !o.alive || !o.rail) continue; const [x0, y0, x1, y1] = railLine(o);
+  for (const [x0, y0, x1, y1] of railLines(t)) {   // squares along rail lines (see railLines) are off-limits too
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (segDist(c * CELL + 20, r * CELL + 20, x0, y0, x1, y1) < CELL * 0.75) s.add(r * COLS + c);
   }
   for (const m of mines) { if (!mineIsThreat(t, m)) continue;
@@ -2223,7 +2243,7 @@ function updateEnemy(t, dt) {
   }
   // --- special weapons (no ordinary shots)
   if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
-  if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
+  if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railBlocked ? 'another railgun is in the way' : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
   if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
   t.aimT -= dt;
@@ -3130,7 +3150,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.48 (30 Nov 2026)';
+const GAME_VERSION = '1.49 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
