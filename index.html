@@ -1055,7 +1055,8 @@ const TYPES = {
        weapon: 'bullet', bulletSpeed: 200, bounces: 1, maxBullets: 5, fireRate: 0.6, burst: 0.4,
        mines: 2, mineStyle: 'random', mineCooldown: 4,
        turret: 2.2, aim: 0.4, rays: 32, spread: 0.05, smart: true, stealth: true },
-  7: { name: 'Warden',  archetype: 'Elite assault tank',    unlock: 25, color: '#d23c3c', score: 600,
+  7: { name: 'Warden',  archetype: 'Elite assault tank',    unlock: 100,   // held back: no campaign mission yet (debuted at 25, now shelved)
+       color: '#d23c3c', score: 600,
        speed: 155, move: 'hunter', rethink: 0.8, turnRate: 6,
        weapon: 'rocket', bulletSpeed: 400, bounces: 0, maxBullets: 2, fireRate: 0.8, burst: 0.5,
        mines: 2, mineStyle: 'pressure', mineCooldown: 3,
@@ -1069,7 +1070,8 @@ const TYPES = {
        turret: 4, aim: 1, rays: 0, spread: 0, kamikaze: true },
   // Railgun: locks on with a blinking dotted line (railAim s), then a beam (railBeam s) crosses the whole board,
   // straight through walls; then railCooldown s before the next one. Slow, and stops while it shoots.
-  R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 22, color: '#18b3c9', score: 500,
+  R: { name: 'Railgun', archetype: 'Beam sniper',            unlock: 99,    // held back: no campaign mission yet (debuted at 22, now shelved)
+       color: '#18b3c9', score: 500,
        speed: 40,  move: 'keepaway', rethink: 3,   // the Lancer's speed, so it dodges as well as the Lancer does
        weapon: 'rail', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
        railAim: 1, railBeam: 0.75, railCooldown: 5,
@@ -1100,9 +1102,34 @@ const LEVELS = [
 // mission 10: Hornet (multi-shot) debut
 ['......................','......................','...##....xxxx....##...','...#..............#...','..........##......5...','......#...##...#......','.P....#........#...1..','......#...##...#......','..........##......5...','...#..............#...','...##....xxxx....##...','......................','......................'],
 ];
-// Mission 25 "Full Roster": the Warden's debut, alongside one of every other tank
-const ROSTER_MISSION = 25;
-const ROSTER_MAP = ['......................','.......#......#....1..','..x....#..2...#.......','..x....#......#..3....','..x..........####.....','.........oo...........','.P.......oo.....9...4.','.........oo...........','..x..........####.....','..x....#......#..8....','..x....#..6...#.......','.......#......#....5..','...........7..........'];
+// The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
+const CAMPAIGN_LENGTH = 20;
+// Shelved missions: out of the campaign but kept for later. To bring one back, add its rows to LEVELS (missions
+// 11+ are generated, so LEVELS would need entries up to that number) or raise CAMPAIGN_LENGTH. Play one with the
+// dev console: "shelf" lists them, "shelf 25" plays one (dying retries). Missions 21-30 were shelved on 30 Nov 2026,
+// captured exactly as they played then (the generated ones included).
+const SHELVED_LEVELS = [
+  { was: 21, name: "generated", // Bastion, Phantom, Phantom, Kamikaze, Keeper, Bastion
+    rows: ['......................','...................8..','..............oo......','..............xoxoo...','............9.........','..................6...','.P..#####....#####....','.............K........','......................','...ooxox..6........8..','......oo..............','......................','......................'] },
+  { was: 22, name: "generated", // Railgun, Railgun, Kamikaze, Keeper, Keeper, Kamikaze
+    rows: ['......................','.xx...................','.........o....R..R.xx.','.........oKxxxxxx#....','.........o.x.x........','.........o.x..........','.........oooo.........','.P........x.o...9...K.','........x.x.o.........','....#xxxxxx.o.........','.xx.........o...9.....','...................xx.','......................'] },
+  { was: 23, name: "generated", // Phantom, Railgun, Railgun, Phantom, Kamikaze, Kamikaze, Keeper
+    rows: ['..................R...','..............#####..K','....#####.#...........','......ooooo..R........','..o.....##ooooo.......','oooo....###o.#...6....','###.....#....#.....###','........#.o###....oooo','.......ooooo##.....o.K','.P.........ooooo......','..........6#.#####....','...#####........9.....','......................'] },
+  { was: 24, name: "generated", // Phantom, Phantom, Railgun, Kamikaze, Sapper, Kamikaze, Railgun
+    rows: ['..........x..........K','.....xxx..x.....#.....','..........x.6...#..x..','..........x........x..','....ooo...............','............R.......6.','...............4......','......................','.P.............oooK...','...........x..R.......','..x..#.....x..........','.....#.....x..xxx.....','...........x..........'] },
+  { was: 25, name: "Full roster (hand-made: the Warden's debut, with one of every other tank)", // Sentry, Rover, Lancer, Keeper, Sapper, Bastion, Phantom, Hornet, Warden
+    rows: ['......................','.......#......#....1..','..x....#..2...#.......','..x....#......#..3....','..x..........####.....','.........oo...........','.P.......oo.....9...4.','.........oo...........','..x..........####.....','..x....#......#..8....','..x....#..6...#.......','.......#......#....5..','...........7..........'] },
+  { was: 26, name: "generated", // Bastion, Phantom, Warden, Sapper, Kamikaze, Phantom, Railgun, Keeper
+    rows: ['...............9......','..............#...6o..','..............#....oo.','.....##......oooo.....','.....###......o....###','.....#................','............7..4......','................#....6','.......o......###.....','.P...oooo...R..##.....','.......#..............','..o....#............8.','..........K...........'] },
+  { was: 27, name: "generated", // Phantom, Phantom, Bastion, Kamikaze, Bastion, Warden, Keeper, Keeper
+    rows: ['..................#...','..................#...','....#.....6...xx.8#...','....#......#.......#..','....#......##.6....##.','.P.........#..........','......................','..........#....9....7.','.##......##......#....','..#.......#......#....','...#..xx....9....#....','...#...........8......','...#................K.'] },
+  { was: 28, name: "generated", // Kamikaze, Phantom, Kamikaze, Warden, Phantom, Railgun, Keeper, Keeper, Railgun
+    rows: ['................9....R','..o...................','oooo.....#..K..x......','.......###.....xx.....','.P.o.x#.##.....xx.....','...oox#..#.....xx.####','.....x####..####x....R','####.xx.....#..#xooooo','.....xx.....##.#x.o...','.....xx.....###.9...K.','......x.....#.....oooo','...................o..','..........7...6......6'] },
+  { was: 29, name: "generated", // Lancer, Phantom, Warden, Hornet, Keeper, Phantom, Warden, Hornet, Railgun
+    rows: ['........x..........5..','........x....#9.......','.............#........','.............#........','..........o..#R.....6.','..........oo.#.....xxx','.P......oooooo...6....','........#.oo.........5','........#..o..........','........#..7..7.......','........#.............','........#....x........','.............x.....3..'] },
+  { was: 30, name: "generated", // Warden, Keeper, Phantom, Kamikaze, Keeper, Railgun, Bastion, Warden, Kamikaze
+    rows: ['..............xR......','......o......ooooo....','......o.####..x...K...','........xxxx.K.....#..','...................#..','..........##..####....','.........####.7..6...9','.P..####..##..........','...........7..........','..#.......xxxx........','.......x..####.o......','....ooooo.9...8o......','.......x..............'] },
+];
 
 // ---------- Utilities ----------
 const rand = Math.random;
@@ -1312,7 +1339,9 @@ let diedThisMission = false, clearBonus = '';
 let devMode = false;
 // Level select: practise one mission on its own (dying retries; no lives, bonuses or best score)
 let selectMode = false;
-const LEVEL_SELECT_COUNT = 30;
+// Shelf: play a shelved mission on its own (dev console "shelf <n>"); works like practice, back to the menu when cleared
+let shelfMode = false, shelfRows = null;
+const LEVEL_SELECT_COUNT = CAMPAIGN_LENGTH;
 // Music Lab: empty arena for testing the soundtrack; spawn/destroy tanks from the debug panel.
 let labMode = false, labKind = 'music', freezeAI = false, godMode = false, gameStarted = false, showStealth = false, aiOverlay = true;
 const LAB_MAP = ['......................','......................','...##............##...','......................','......................','......................','.P....................','......................','......................','......................','...##............##...','......................','......................'];
@@ -1398,7 +1427,7 @@ function makeTank(x, y, cfg, isPlayer, spawn) {
 
 function loadMission(n, fresh) {
   const def = customMode && customLevel ? parseMap(customLevel.rows) : labMode ? parseMap(LAB_MAP) : devMode ? parseMap(DEV_MAP.map(row => row.replace('E', String(DEV_ORDER[n - 1]))))
-    : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n);
+    : shelfMode && shelfRows ? parseMap(shelfRows) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
   if (fresh) { grid = def.grid; spawnList = def.enemies.map(e => ({ ...e, dead: false })); kills = {}; diedThisMission = false; }
   playerSpawn = def.player;
   tanks = []; bullets = []; mines = []; parts = [];
@@ -2447,7 +2476,8 @@ let lastMode = 'normal';
 function begin(mode, startMission = 1) {
   lastMode = mode;
   devMode = mode === 'dev'; labMode = mode === 'lab' || mode === 'tanklab'; labKind = mode === 'tanklab' ? 'tank' : 'music';
-  selectMode = mode === 'select'; customMode = mode === 'custom' && !!customLevel;
+  shelfMode = mode === 'shelf'; if (!shelfMode) shelfRows = null;
+  selectMode = mode === 'select' || shelfMode; customMode = mode === 'custom' && !!customLevel;
   applyLevelTweaks(customMode ? customLevel.tweaks : null); bldClose();
   freezeAI = mode === 'lab'; godMode = labMode;
   mission = startMission; lives = 3; score = 0; gameStarted = true; setPaused(false); runKills = {}; runDeaths = 0; runShots = runMines = 0; bestAtStart = best; lbClose();
@@ -2467,7 +2497,7 @@ function returnToMenu() {
   if (customMode) { bldBackFromTest(); return; }   // a test run goes back to the builder
   TankMusic.stop(0.5); applyLevelTweaks(null);
   setPaused(false);
-  devMode = labMode = selectMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
+  devMode = labMode = selectMode = shelfMode = false; freezeAI = godMode = false; gameStarted = false; lbClose();
   loadMission(1, true); state = 'title';        // mission 1 as the title backdrop
   showDebug(false); showTankDebug(false);
   ['over', 'levelSel', 'brief'].forEach(id => $(id).classList.add('hidden')); $('title').classList.remove('hidden'); $('menuBtn').classList.add('hidden');
@@ -2536,7 +2566,7 @@ function syncDebugToggles() { $('mFreeze').checked = $('tFreeze').checked = free
 $('mFreeze').addEventListener('change', syncDebugToggles); $('mGod').addEventListener('change', syncDebugToggles);
 
 // ---------- Tank debug panel ----------
-$('tSpawn').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-k="${k}" style="--c:${TYPES[k].color}" title="${TYPES[k].archetype} (mission ${TYPES[k].unlock}+)">${TYPES[k].name}</button>`).join('') + '<button id="tClear" style="--c:#c0392b">Destroy all</button>';
+$('tSpawn').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-k="${k}" style="--c:${TYPES[k].color}" title="${TYPES[k].archetype} (${TYPES[k].unlock > CAMPAIGN_LENGTH ? 'not in the campaign yet' : 'mission ' + TYPES[k].unlock + '+'})">${TYPES[k].name}</button>`).join('') + '<button id="tClear" style="--c:#c0392b">Destroy all</button>';
 $('tSpawn').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'tClear') tanks.filter(t => t.alive && !t.isPlayer).forEach(killTank); else debugSpawn(b.dataset.k); };
 $('tFreeze').onchange = e => { freezeAI = e.target.checked; syncDebugToggles(); };
 $('tGod').onchange = e => { godMode = e.target.checked; syncDebugToggles(); };
@@ -2648,7 +2678,6 @@ const needsBrief = () => gameStarted && !labMode && !customMode;
 function missionType(types, count, debut) {   // a one-word flavour for the briefing card
   if (devMode) return TYPES[types[0]].archetype;
   if (debut) return 'New enemy';
-  if (mission === ROSTER_MISSION) return 'Full roster';
   if (types.some(k => TYPES[k].stealth)) return 'Ghost hunt';
   if (types.every(k => !TYPES[k].speed)) return 'Turret nest';
   if (count >= 7) return 'Swarm';
@@ -2660,7 +2689,7 @@ function showBrief() {
   const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
   const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
   const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
-  $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : selectMode ? 'Practice' : 'Campaign';
+  $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : shelfMode ? 'Shelved mission' : selectMode ? 'Practice' : 'Campaign';
   $('briefTitle').textContent = devMode ? TYPES[DEV_ORDER[mission - 1]].name : `Mission ${mission}`;
   $('briefType').textContent = missionType(types, total, debut);
   $('briefSub').textContent = `${total} enemy tank${total === 1 ? '' : 's'}  ·  ` +
@@ -2750,7 +2779,13 @@ function devConsole(show) {
   } else $('dcIn').blur();
 }
 const DEV_COMMANDS = {
-  help: () => dcLog('help · lock · god · skip · mission <n> · lives <n> · ghosts · music · tanks · hash <text>'),
+  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · lives <n> · ghosts · music · tanks · hash <text>'),
+  shelf: n => {
+    if (n === undefined) return dcLog('Shelved missions: ' + SHELVED_LEVELS.map(l => l.was).join(', ') + '. Type "shelf <number>" to play one.');
+    const l = SHELVED_LEVELS.find(l => l.was === Math.floor(+n)); if (!l) return dcLog('No shelved mission ' + n + '. Type "shelf" for the list.', 'err');
+    if (mp.active) return dcLog('Not during multiplayer.', 'err');
+    devConsole(false); shelfRows = l.rows; begin('shelf', l.was);
+  },
   lock: () => { setDevUnlocked(false); dcLog('Dev tools hidden again. Enter the code to unlock.', 'ok'); },
   god: () => { godMode = !godMode; syncDebugToggles(); dcLog(`Invincible: ${godMode ? 'on' : 'off'}`, 'ok'); },
   skip: () => {
@@ -2758,7 +2793,7 @@ const DEV_COMMANDS = {
     if (state === 'brief') beginFight();
     state = 'play'; for (const t of tanks) if (t.alive && !t.isPlayer) killTank(t, player); dcLog('Mission skipped.', 'ok');
   },
-  mission: n => { n = Math.floor(+n); if (!(n >= 1 && n <= 99)) return dcLog('Usage: mission <1-99>', 'err'); if (mp.active) return dcLog('Not during multiplayer.', 'err'); devConsole(false); begin('normal', n); },
+  mission: n => { n = Math.floor(+n); if (!(n >= 1 && n <= CAMPAIGN_LENGTH)) return dcLog(`Usage: mission <1-${CAMPAIGN_LENGTH}> (later ones are shelved: see "shelf")`, 'err'); if (mp.active) return dcLog('Not during multiplayer.', 'err'); devConsole(false); begin('normal', n); },
   lives: n => { n = Math.floor(+n); if (!(n >= 0 && n <= 99)) return dcLog('Usage: lives <0-99>', 'err'); lives = n; dcLog(`Spare tanks: ${n}`, 'ok'); },
   ghosts: () => { showStealth = !showStealth; syncDebugToggles(); dcLog(`Show invisible tanks: ${showStealth ? 'on' : 'off'}`, 'ok'); },
   music: () => { showDebug(); dcLog('Toggled the music debug panel (F2).', 'ok'); },
@@ -2826,8 +2861,10 @@ function update(dt) {
     stateT -= dt;
     if (stateT <= 0) {
       if (customMode) bldBackFromTest();
+      else if (shelfMode) returnToMenu();
       else if (selectMode) levelSelectDone();
       else if (devMode) { if (mission >= DEV_ORDER.length) devDone(); else { mission++; loadMission(mission, true); showBrief(); } }
+      else if (mission >= CAMPAIGN_LENGTH) campaignDone();
       else { mission++; loadMission(mission, true); showBrief(); }
     }
   }
@@ -2835,6 +2872,13 @@ function update(dt) {
   if (!selectMode && !customMode && score > best) { best = score; store.set('rb_best', String(best)); }
 }
 
+function campaignDone() {   // cleared the last campaign mission
+  state = 'over'; TankMusic.stop(1.2); mpFanfare();
+  $('overTitle').textContent = 'CAMPAIGN COMPLETE';
+  $('overText').textContent = `You cleared all ${CAMPAIGN_LENGTH} missions with ${score.toLocaleString()} points.` + (score > bestAtStart ? ' New best!' : '');
+  fillOverStats(CAMPAIGN_LENGTH);
+  $('over').classList.remove('hidden');
+}
 function gameOver() {
   state = 'over'; TankMusic.stop(1.2);
   $('overTitle').textContent = 'GAME OVER';
@@ -3150,7 +3194,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 4, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.51 (30 Nov 2026)';
+const GAME_VERSION = '1.52 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -3765,7 +3809,7 @@ function mpStartMatch() {
 }
 
 // ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
-function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : n === ROSTER_MISSION ? parseMap(ROSTER_MAP) : genLevel(n); }
+function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n); }
 // open squares nearest the mission's player start, one per player
 function coopSpawnCells(px, py, n, enemies = []) {
   // Spread the team out from the mission's start: the nearest open squares (walking distance, so nobody starts behind
@@ -3819,7 +3863,7 @@ function mpStartCoopMission(fresh) {
   mpSetPhase('countdown', 3);
 }
 function mpEndCoopMission(passed) {
-  if (passed && mp.customLevel) {   // a built level is a single stage: clearing it wins the match
+  if (passed && (mp.customLevel || mp.mission >= CAMPAIGN_LENGTH)) {   // a built level is a single stage, and the campaign ends at CAMPAIGN_LENGTH: clearing it wins
     mp.coopResult = 'won';
     mpBroadcast({ t: 'end', coop: 1, won: 1, mi: mp.mission, cs: mp.coopScore, sc: [...mp.players.values()].map(p => [p.pid, p.name, p.slot, 0]) });
     mpSetPhase('matchEnd', 0); return;
@@ -4379,7 +4423,7 @@ function mpRenderRoundBoard() {
 function mpRenderEnd() {
   const sc = mp.role === 'host' ? mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]) : (mp.finalScores && mp.finalScores.length ? mp.finalScores : mpPlayers().map(p => [p.pid, p.name, p.slot, p.wins]));
   const box = $('mpEndScores'); box.innerHTML = '';
-  if (mp.mode === 'coop') box.append(mpEl('span', '', mp.coopResult === 'won' ? `Level cleared: ${mp.levelName} · Team score ${mp.coopScore}`
+  if (mp.mode === 'coop') box.append(mpEl('span', '', mp.coopResult === 'won' ? (mp.levelName ? `Level cleared: ${mp.levelName} · Team score ${mp.coopScore}` : `Campaign complete! All ${CAMPAIGN_LENGTH} missions · Team score ${mp.coopScore}`)
     : mp.levelName ? `Out of redos on ${mp.levelName} · Team score ${mp.coopScore}` : `Your team reached mission ${mp.mission} · Team score ${mp.coopScore}`));
   else for (const [pid, name, slot, wins] of [...sc].sort((a, b) => b[3] - a[3])) { const s = mpEl('span'); s.append(mpDot(slot), document.createTextNode(` ${cleanName(name)}: ${wins | 0} round${wins === 1 ? '' : 's'}`)); box.append(s); }
   const btns = $('mpEndBtns'); btns.innerHTML = '';
@@ -4446,7 +4490,7 @@ function mpDrawPodium() {
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = 'rgba(30,18,8,.55)'; ctx.fillRect(0, 0, CW, CH);
     ctx.restore();
-    if (mp.coopResult === 'won') banner('Level cleared!', `${mp.levelName}  ·  team score ${mp.coopScore}`);
+    if (mp.coopResult === 'won') banner(mp.levelName ? 'Level cleared!' : 'Campaign complete!', `${mp.levelName || 'All ' + CAMPAIGN_LENGTH + ' missions'}  ·  team score ${mp.coopScore}`);
     else if (mp.levelName) banner('Out of redos', `${mp.levelName}  ·  team score ${mp.coopScore}`);
     else banner('Campaign over', `Your team reached mission ${mp.mission}  ·  team score ${mp.coopScore}`);
     return;

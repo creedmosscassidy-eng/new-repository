@@ -17,7 +17,8 @@ Open `index.html` in Chrome, Edge or Firefox. That's the whole game: one file, n
 | M | Mute |
 
 **Title screen**
-- **Start**: the campaign. New enemy types join at missions 2, 5, 8, 10, 12, 15, 20 and 25; missions 11+ are generated.
+- **Start**: the campaign: 20 missions for now. New enemy types join at missions 2, 5, 8, 10, 12, 15, 17 and 20;
+  missions 11+ are generated. The Railgun and Warden aren't in the campaign yet (missions 21-30 are shelved for later).
 - **Showcase**: one mission per enemy tank, easiest to hardest.
 - **Multiplayer**: host a game and share the 4-letter code, or join one. Last tank standing, best of 3/5/7.
 - **Dev tools**: Music Lab and Tank Lab, empty arenas with debug panels (F2 music, F3 tanks, F4 network).
