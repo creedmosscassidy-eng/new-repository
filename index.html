@@ -1079,7 +1079,7 @@ const TYPES = {
   // Taser: small, fast and harmless on its own. It runs at you and, within 2 tiles with a clear line, zaps you with
   // a beam that halves your speed, for 3 s at a time; then it runs off for 3 s and comes back. It crawls while
   // zapping, notices about half your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
-  T: { name: 'Taser', archetype: 'Shock tank',             unlock: 7, noGen: true,   // first appears at mission 7; kept out of the generated missions (11+) for now
+  T: { name: 'Taser', archetype: 'Shock tank',             unlock: 98,    // held back for a later mission
        color: '#22336b', score: 250, r: 11, scale: 0.75,
        speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
        weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
@@ -1103,7 +1103,7 @@ const LEVELS = [
 // mission 5: Lancer (rocket tank) debut
 ['......................','......................','.....##.........2.....','.....##...............','............ooooo.....','.........#............','.P.......#.........3..','.........#............','............ooooo.....','.....##...............','.....##.........2.....','......................','......................'],
 ['......................','......................','....##....##....##....','....##..1.##..1.##....','......................','......................','.P..............3.....','......................','......................','....##..1.##..1.##....','....##....##....##....','......................','......................'],
-['......................','......oooo............','......oooo.......T....','......................','..............xxxx....','........##............','.P......##.........3..','........##............','..............xxxx....','......................','......oooo.......T....','......oooo............','......................'],
+['......................','......oooo............','......oooo.......3....','......................','..............xxxx....','........##............','.P......##.........3..','........##............','..............xxxx....','......................','......oooo.......3....','......oooo............','......................'],
 // mission 8: Sapper (mine layer) debut: you start in a sandcastle fort in the middle, a Sapper on each side, Rovers on the diagonals
 ['......................','.....2....4.....2.....','...#..............#...','......xx......xx......','........xx..xx........','........x....x........','....4.....P......4....','........x....x........','........xx..xx........','......xx......xx......','...#..............#...','.....2....4.....2.....','......................'],
 ['......................','...#..........x...3...','...#..xxxx....x.......','...#..........x...###.','......####............','..........o.......4...','.P........o...........','..........o.......1...','......####............','...#..........x...###.','...#..xxxx....x.......','...#..........x...2...','......................'],
@@ -3294,7 +3294,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.56 (30 Nov 2026)';
+const GAME_VERSION = '1.57 (30 Nov 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
