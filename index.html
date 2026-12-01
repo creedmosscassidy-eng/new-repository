@@ -1872,10 +1872,11 @@ function bossThink(t, dt) {
 }
 function fireCannon(t, a, i) {
   (t.gunAt || (t.gunAt = []))[i] = gameTime;   // that cannon shows an empty mouth while it reloads (looks only)
-  const d = (BOSS_TIP + 1) * (t.cfg.scale || 1), x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d, sp = shotSpeed(t.cfg);
+  // starts where the cannon mouth appears on screen (it's raised, so up by its height less a bullet's), so the ball you see is its hitbox
+  const d = (BOSS_TIP + 1) * (t.cfg.scale || 1), x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d - ((18 - BOSS_DROP) * 4 - 11), sp = shotSpeed(t.cfg);
   if (bulletSolid(x, y)) return;                                // that cannon is pointing into a wall
   bullets.push({ id: ++entitySeq, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, bounces: 0, owner: t, rocket: false, cannon: true, age: 0, dead: false });
-  puff(x, y - 60, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 }); t.recoil = 1;
+  puff(x, y - 23, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 }); t.recoil = 1;   // smoke at the mouth (y is already raised)
 }
 // health bar over a tank with hp
 function drawBossBars() {
@@ -3267,11 +3268,10 @@ function drawTank(t) {
   ctx.restore();
 }
 
-// Boss cannonballs fly at the cannons' height the whole way. What they hit is decided by the spot on the ground below them,
-// which their shadow marks.
+// Boss cannonballs: drawn like any shot (same height and shadow), so the ball you see is what hits
 function drawCannonball(b) {
-  const z = (18 - BOSS_DROP) * 4;   // cannon height (the boss is drawn 4x)
-  ctx.fillStyle = 'rgba(40,25,10,.38)'; ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 2, 7, 4, 0, 0, 6.283); ctx.fill();   // shadow: where it actually is
+  const z = 11;   // a shot's height
+  ctx.fillStyle = 'rgba(70,45,20,.25)'; ctx.beginPath(); ctx.ellipse(b.x + 5, b.y + 6, 7, 3.5, 0, 0, 6.283); ctx.fill();   // shadow, offset like other shots'
   const g = ctx.createRadialGradient(b.x - 2, b.y - z - 2, 0.5, b.x, b.y - z, 6.5); g.addColorStop(0, '#8d8783'); g.addColorStop(0.45, '#3e3a38'); g.addColorStop(1, '#151313');
   ctx.fillStyle = g; circ(ctx, b.x, b.y - z, 6); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.55)'; circ(ctx, b.x - 2, b.y - z - 2.2, 1.3); ctx.fill();
@@ -3458,7 +3458,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.73 (30 Nov 2026)';
+const GAME_VERSION = '1.74 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
