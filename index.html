@@ -1756,7 +1756,7 @@ function bossHit(t, dmg, by) {
     t.next = -1;   // the next attack starts phase 2's order from the top
     t.phase2 = true; t.invulnT = BOSS.hatchTime; t.hp = BOSS.hp2; t.cfg.hp = BOSS.hp2; t.barrageT = BOSS.hatchTime + 0.5;
     t.atk = 'halt'; t.atkT = BOSS.halt; t.haltFrom = 0;   // stops still for the rage, then starts phase 2's attacks
-    shake = Math.max(shake, 12); boom(0.5, 1.2); trainWhistle(Math.min(2.4, BOSS.hatchTime));
+    shake = Math.max(shake, 12); boom(0.5, 1.2); trainWhistle();
     return true;
   }
   if (t.cfg.boss && t.phase2 && t.hp <= 0 && t.dyingT === undefined) {   // phase 2 over: the death sequence
@@ -1912,6 +1912,7 @@ const BOSS = {
   flashIn: 0.25,        // seconds for the screen to go white
   flashHold: 0.5,       // seconds fully white (it explodes at the start of this)
   flashOut: 1.3,        // seconds for the white to fade
+  whistleTime: 4,       // seconds the train whistle lasts when the rage starts
   clearHold: 5.5,       // seconds after it blows up before the campaign-complete screen (the X stays in view)
   barrageEvery: 5,      // seconds between barrages
   barrageCount: 4,      // missiles per barrage
@@ -1995,21 +1996,33 @@ function drawMissiles() {
     if (rand() < 0.6) puff(x, y + (up ? 14 : -14), 1, '#e9e1d4', 15, 0.6, 3, { grow: 6 });
   }
 }
-// a steam train's whistle: a three-note chord with a rush of steam, swelling in and dying away
-function trainWhistle(d) {
+// A steam train's whistle (original synthesis): three pipes in a slightly sour chord. Each starts low, slides up to
+// its note and holds it, breathy and wavering a little, with a hiss of steam; fades away at the end.
+function trainWhistle(d = BOSS.whistleTime) {
   const a = audio(); if (!a || muted) return;
-  const t0 = a.currentTime, out = sfxOut(a), g = a.createGain(), f = a.createBiquadFilter();
-  f.type = 'lowpass'; f.frequency.value = 2600; g.connect(f).connect(out);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.18); g.gain.setValueAtTime(0.09, t0 + d - 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  for (const hz of [370, 440, 523]) {   // F#4, A4, C5: the classic slightly sour chord
-    const o = a.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(hz * 0.94, t0); o.frequency.exponentialRampToValueAtTime(hz, t0 + 0.2);   // scoops up as the steam hits
-    o.connect(g); o.start(t0); o.stop(t0 + d + 0.05);
+  const t0 = a.currentTime + 0.02, out = sfxOut(a), rise = Math.min(0.75, d * 0.2), end = t0 + d;
+  const bus = a.createGain(), body = a.createBiquadFilter();                       // hollow, pipe-like tone
+  body.type = 'bandpass'; body.frequency.value = 900; body.Q.value = 0.8; bus.connect(body).connect(out);
+  bus.gain.setValueAtTime(0.0001, t0); bus.gain.exponentialRampToValueAtTime(0.16, t0 + 0.12);
+  bus.gain.setValueAtTime(0.16, end - 0.45); bus.gain.linearRampToValueAtTime(0, end);   // holds right up to a short fade at 4 s
+  const wob = a.createOscillator(), wobG = a.createGain(); wob.frequency.value = 5.5; wobG.gain.value = 0.006; wob.connect(wobG);   // a slight waver
+  for (const [hz, v] of [[311, 0.5], [370, 0.45], [466, 0.35]]) {                 // E♭4, F♯4, B♭4: the sour steam-whistle chord
+    for (const [type, mul, vol] of [['triangle', 1, 1], ['sawtooth', 1.004, 0.35]]) {   // a soft core plus a little buzz, a hair out of tune
+      const o = a.createOscillator(), g = a.createGain(), f = hz * mul;
+      o.type = type; o.frequency.setValueAtTime(f * 0.55, t0);                   // starts low...
+      o.frequency.exponentialRampToValueAtTime(f * 0.97, t0 + rise);              // ...slides up...
+      o.frequency.exponentialRampToValueAtTime(f, t0 + rise + 0.25);              // ...and settles on its note
+      const pm = a.createGain(); pm.gain.value = f; wobG.connect(pm).connect(o.frequency);
+      g.gain.value = v * vol; o.connect(g).connect(bus); o.start(t0); o.stop(end + 0.05);
+    }
   }
+  wob.start(t0); wob.stop(end + 0.05);
   if (!noiseBuf) boom(0, 0.01);                                                   // makes the shared noise buffer
-  const n = a.createBufferSource(), ng = a.createGain(), nf = a.createBiquadFilter(); n.buffer = noiseBuf; n.loop = true;
-  nf.type = 'bandpass'; nf.frequency.value = 3000; ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.05, t0 + 0.1); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  n.connect(nf).connect(ng).connect(out); n.start(t0); n.stop(t0 + d + 0.05);
+  const n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain(); n.buffer = noiseBuf; n.loop = true;   // the steam
+  nf.type = 'bandpass'; nf.frequency.value = 2400; nf.Q.value = 0.6;
+  ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.07, t0 + 0.08); ng.gain.exponentialRampToValueAtTime(0.025, t0 + 0.8);
+  ng.gain.setValueAtTime(0.025, end - 0.45); ng.gain.linearRampToValueAtTime(0, end);
+  n.connect(nf).connect(ng).connect(out); n.start(t0); n.stop(end + 0.05);
 }
 let bossFlashAt = null, cosLater = 0;   // cosLater: a boss mission's cosmetic unlocks, shown once the finale's over   // gameTime the death flash started (screen space white)
 function bossDeathFx(t) {
@@ -3262,7 +3275,8 @@ function devConsole(show) {
   } else $('dcIn').blur();
 }
 const DEV_COMMANDS = {
-  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · boss [name value] · lives <n> · ghosts · music · tanks · hash <text>'),
+  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · boss [name value] · whistle · lives <n> · ghosts · music · tanks · hash <text>'),
+  whistle: () => { audio(); trainWhistle(); dcLog(`Playing the train whistle (${BOSS.whistleTime} s).`, 'ok'); },
   boss: (k, v) => {   // tune the boss fight live (lasts until you reload; to keep a change, edit BOSS in index.html)
     if (k === undefined) return dcLog('Boss settings: ' + Object.entries(BOSS).map(([n, x]) => `${n} ${Array.isArray(x) ? x.join(',') : x}`).join(' · ') + '. Type "boss <name> <value>" to change one.');
     if (!(k in BOSS)) return dcLog(`No boss setting "${k}". Type "boss" for the list.`, 'err');
@@ -3817,7 +3831,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 8, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2 · 8: boss rage and death
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.90 (1 Dec 2026)';
+const GAME_VERSION = '1.91 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -4802,7 +4816,7 @@ function mpClientSnap(s) {
   { const was = missiles.length, now = (s.ms || []).map(a => ({ x: +a[0], y: +a[1], tx: +a[2], ty: +a[3], phase: ['rise', 'wait', 'fall'][a[4]] || 'wait', t: +a[5] }));
     for (const m of missiles) if (m.phase === 'fall' && !now.some(n => n.tx === m.tx && n.ty === m.ty)) { shake = Math.max(shake, 8); ring(m.tx, m.ty, BOSS.missileRadius + 6); puff(m.tx, m.ty, 20, '#ffe08a', 150, 0.45, 5, { z: 8, glow: true }); boom(0.35, 0.8); }   // landed
     missiles = now; }
-  for (const [pid, h, inv, dy] of s.bp || []) { const t = mp.tankById.get(pid); if (t) { if (!t.phase2) trainWhistle(Math.min(2.4, BOSS.hatchTime)); t.phase2 = true; t.hatch = +h; t.invulnT = inv ? 1 : 0; t.dyingT = dy >= 0 ? +dy : undefined; } }
+  for (const [pid, h, inv, dy] of s.bp || []) { const t = mp.tankById.get(pid); if (t) { if (!t.phase2) trainWhistle(); t.phase2 = true; t.hatch = +h; t.invulnT = inv ? 1 : 0; t.dyingT = dy >= 0 ? +dy : undefined; } }
   if (typeof s.bf === 'number') bossFlashAt = s.bf >= 0 ? gameTime - s.bf : (bossFlashAt !== null && gameTime - bossFlashAt > 3 ? null : bossFlashAt);
   for (const [pid, hp] of s.bh || []) { const t = mp.tankById.get(pid); if (t) { if (t.hp !== undefined && hp < t.hp) t.hitAt = gameTime; t.hp = hp; } }   // boss health
   const heats = new Map((s.rh || []).map(a => [a[0], +a[1] || 0]));
