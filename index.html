@@ -1082,19 +1082,28 @@ const TYPES = {
        turret: 1.4, aim: 1, rays: 0, spread: 0, dodge: true },   // sidesteps shots like the Lancer (but never while charging or firing)
   // Taser: small, fast and harmless on its own. It runs at you and, within 2 tiles with a clear line, zaps you with
   // a beam that halves your speed, for 3 s at a time; then it runs off for 3 s and comes back. It crawls while
-  // zapping, notices about half your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
+  // zapping, notices about 3 in 10 of your shots, and leaves a 10 s shock patch (a mine's radius) where it dies.
   T: { name: 'Taser', archetype: 'Shock tank',             unlock: 98,    // held back for a later mission
        color: '#22336b', score: 250, r: 11, scale: 0.75,
        speed: 145, move: 'charge', rethink: 0.5, turnRate: 8,
        weapon: 'taser', bulletSpeed: 160, bounces: 0, maxBullets: 1, fireRate: 5,
-       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.5 },
+       turret: 5, aim: 1, rays: 0, spread: 0, dodge: true, dodgeChance: 0.3 },   // notices about 3 in 10 of your shots (was 5 in 10)
+  // Davinci: the mission 20 boss. 4x size, never moves, takes 25 hits (mines count 3). No main barrel: ten cannons on a
+  // turning ring, running scripted attacks (see bossThink): a rev-up spin, and steady half-step volleys. Cannonballs
+  // don't bounce: they break on walls.
+  D: { name: 'Davinci', archetype: 'Boss tank',             unlock: 20, noGen: true, boss: true,
+       title: 'DaVinci', color: '#b0503a', barrel: '#93402e', muzzle: '#6a2a1e', score: 2000, r: 68, scale: 4, hp: 25,   // hp: see BOSS.hp
+         // brick; cannons a darker brick; muzzles darker still
+       speed: 0, move: 'none',
+       weapon: 'cannons', bulletSpeed: 150, bounces: 0, maxBullets: 60, fireRate: 5,
+       turret: 0.35, aim: 1, rays: 0, spread: 0 },
 };
 for (const k in TYPES) { const c = TYPES[k]; c.turnRate = c.turnRate || 4; c.rocket = c.weapon === 'rocket'; c.mines = c.mines || 0; }
 const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug panel's Reset
 const typeKey = k => isNaN(k) ? String(k) : +k;   // tank keys are numbers, except the lettered ones (K, R)
 const DIFFICULTY_ORDER = Object.keys(TYPES).map(typeKey).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
 // Soundtrack role for each tank (see music.js ROLES), matched to its behaviour slot.
-const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow' };   // new tanks share a role with a similar one
+const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow', D: 'black' };   // new tanks share a role with a similar one
 for (const k in TYPES) TYPES[k].music = MUSIC_ROLE[k];
 
 // ---------- Missions (original layouts) ----------
@@ -1110,10 +1119,16 @@ const LEVELS = [
 ['......................','......oooo............','......oooo.......3....','......................','..............xxxx....','........##............','.P......##.........3..','........##............','..............xxxx....','......................','......oooo.......3....','......oooo............','......................'],
 // mission 8: Sapper (mine layer) debut: you start in a sandcastle fort in the middle, a Sapper on each side, Rovers on the diagonals
 ['......................','.....2....4.....2.....','...#..............#...','......xx......xx......','........xx..xx........','........x....x........','....4.....P......4....','........x....x........','........xx..xx........','......xx......xx......','...#..............#...','.....2....4.....2.....','......................'],
-['......................','...........o..........','....4......o..........','..#....#...o....3.##..','...........o......##..','...........o..........','....P...4..o..........','...........o..........','...........o......##..','..#....#...o....3.##..','....4......o..........','...........o..........','......................'],
+['......................','......4....o..........','...........o..........','..#....#...o....3.##..','...........o......##..','...........o..........','....P......o..........','...........o..........','...........o......##..','..#....#...o....3.##..','...........o..........','......4....o..........','......................'],
 // mission 10: Hornet (multi-shot) debut: you start in the middle, a Hornet in two opposite corners
 ['......................','....................5.','...##....xxxx....##...','...#..............#...','......................','......#........#......','......#...P....#......','......#........#......','......................','...#..............#...','...##....xxxx....##...','.5....................','......................'],
 ];
+// Hand-made missions that replace a generated one (missions 11+ are otherwise generated)
+const MISSION_OVERRIDES = {
+  // mission 20: the boss fight. An empty arena: Davinci in the middle, you on the left
+  20: ['......................','......................','......................','......................','......................','......................','.P.........D..........','......................','......................','......................','......................','......................','......................'],
+};
+const campaignMap = n => MISSION_OVERRIDES[n] ? parseMap(MISSION_OVERRIDES[n]) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
 // The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
 const CAMPAIGN_LENGTH = 20;
 // Shelved missions: out of the campaign but kept for later. To bring one back, add its rows to LEVELS (missions
@@ -1440,10 +1455,10 @@ function makeTank(x, y, cfg, isPlayer, spawn) {
 
 function loadMission(n, fresh) {
   const def = customMode && customLevel ? parseMap(customLevel.rows) : labMode ? parseMap(LAB_MAP) : devMode ? parseMap(DEV_MAP.map(row => row.replace('E', String(DEV_ORDER[n - 1]))))
-    : shelfMode && shelfRows ? parseMap(shelfRows) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
+    : shelfMode && shelfRows ? parseMap(shelfRows) : campaignMap(n);
   if (fresh) { grid = def.grid; spawnList = def.enemies.map(e => ({ ...e, dead: false })); kills = {}; diedThisMission = false; }
   playerSpawn = def.player;
-  tanks = []; bullets = []; mines = []; parts = []; fields = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = []; missiles = [];
   player = makeTank(playerSpawn.x, playerSpawn.y, PLAYER, true); player.cos = myCos;
   tanks.push(player);
   for (const s of spawnList) if (!s.dead) tanks.push(makeTank(s.x, s.y, TYPES[s.type], false, s));
@@ -1453,6 +1468,8 @@ function loadMission(n, fresh) {
   dctx.clearRect(0, 0, W, H);
   wallsDirty = true;
   state = 'intro'; stateT = labMode || customMode ? 2.2 : PREVIEW_S;   // campaign/practice/showcase: a short frozen look at the board
+  stopWhistle(bossIntro); bossIntro = null; bossIntroPending = false; noReadyBar = false;
+  if (fresh && !labMode && !devMode && !customMode && !shelfMode && !mp.active && tanks.some(t => t.cfg.boss)) { stageBossIntro(); bossIntroPending = !!bossIntro; }
 }
 
 // ---------- Static layers: play mat + toy blocks ----------
@@ -1727,14 +1744,33 @@ function tankDeathFx(t) {
 }
 
 // by = the tank whose shot/mine did it (may be the victim itself, or undefined)
-function killTank(t, by) {
+// Tanks with hp (the boss) take several hits: returns true while it's still standing
+function bossHit(t, dmg) {
+  if (!t.cfg.hp) return false;
+  if (t.cfg.boss) t.cfg.hp = t.phase2 ? BOSS.hp2 : BOSS.hp;   // the boss reads its health from the settings
+  if (t.invulnT > 0) { puff(t.x, t.y - 20, 6, '#ffe6b0', 60, 0.2, 3, { z: 30 }); beep(900, 0.05, 'triangle', 0.03); return true; }   // hatch opening: shots glance off
+  t.hp = (t.hp ?? t.cfg.hp) - dmg; t.hitAt = gameTime;
+  if (t.cfg.boss && !t.phase2 && t.hp <= 0) {   // phase 1 over: it doesn't die, it opens up
+    t.next = -1;   // the next attack starts phase 2's order from the top
+    t.phase2 = true; t.invulnT = BOSS.hatchTime; t.hp = BOSS.hp2; t.cfg.hp = BOSS.hp2; t.barrageT = BOSS.hatchTime + 0.5;
+    shake = Math.max(shake, 12); boom(0.5, 1.2); beep(220, 0.8, 'sawtooth', 0.05, 70);
+    return true;
+  }
+  puff(t.x, t.y - 20, 10, '#fff0c8', 120, 0.3, 4, { z: 30, glow: true }); beep(170, 0.1, 'square', 0.05, 90); shake = Math.max(shake, 3);
+  return t.hp > 0;
+}
+function killTank(t, by, dmg = 1) {   // dmg: hits it counts for on a tank with hp (mines: 3)
   if (!t.alive) return;
   if (mp.active) {                       // multiplayer: only the host decides, and only during a fight
     if (mp.role !== 'host' || mp.phase !== 'fight') return;
+    if (bossHit(t, dmg)) return;
+    if (t.cfg.boss) missiles = [];   // boss defeated: its missiles and their markers vanish
     t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); taserGoesOff(t); return;
   }
   if (t.isPlayer && godMode) return;
   if (!t.isPlayer && (state === 'dying' || (player && !player.alive))) return;   // no kills after you've been destroyed
+  if (bossHit(t, dmg)) return;
+  if (t.cfg.boss) missiles = [];   // boss defeated: its missiles and their markers vanish
   t.alive = false;
   if (!t.isPlayer) TankMusic.enemyDestroyed(t.cfg.music);
   tankDeathFx(t);
@@ -1829,6 +1865,269 @@ function drawZaps() {
     ctx.restore();
   }
 }
+// ---------- Davinci (boss): ten cannons on a turning ring ----------
+// ==================== BOSS SETTINGS (Davinci, mission 20) ====================
+// Every number for the boss fight is here. Change them here, or live from the dev console: "boss" lists them,
+// "boss revFast 3" sets one (it lasts until you reload). Speeds are in radians per second (6.28 = one full turn
+// a second); times are in seconds.
+const BOSS = {
+  // the tank
+  hp: 25,               // hits it takes to destroy
+  mineHits: 3,          // how many hits a mine counts for
+  ballSpeed: 150,       // cannonball speed (regular enemy bullets: 160-230)
+  ballBounces: 0,       // wall bounces per cannonball (0 = they break on the first wall)
+  // attack order: the list runs in order and repeats; between attacks it slows to a halt and reverses direction
+  script: ['rev', 'steady'],
+  // "rev" attack: starts slow, revs up to a fast spin, holds it, winds down, firing all ten cannons on a timer
+  revSlow: 0.25,        // starting and finishing speed
+  revFast: 2.2,         // top speed
+  revUp: 3,             // seconds to rev up
+  revHold: 1.5,         // seconds at top speed
+  revDown: 3,           // seconds to wind down
+  revFireSlow: 0.7,     // seconds between volleys at its slowest...
+  revFireFast: 0.175,   // ...and at top speed (it fires faster the faster it spins)
+  // "steady" attack: constant speed; all ten fire each time the barrels get halfway to the next barrel's place
+  steadySpeed: 0.7,     // speed (also sets how often it fires: faster turning = more volleys; 0.7 = one every ~0.45 s)
+  steadyTime: 6,        // seconds it lasts
+  steadyRamp: 0.3,      // seconds to get up to speed
+  // between attacks
+  halt: 1,              // seconds to slow to a halt before reversing
+  // phase 2: when phase 1's health runs out it doesn't die. It goes invincible while its hatch opens, then refills
+  // to hp2 and adds a missile barrage on top of its normal attacks
+  hp2: 25,              // phase 2 health
+  script2: ['rev', 'rev', 'steady'],   // phase 2 attack order (it still reverses direction between every attack)
+  revFireFast2: 0.2,    // phase 2: seconds between rev volleys at top speed
+  hatchTime: 2,         // seconds of invincibility while the hatch opens
+  barrageEvery: 5,      // seconds between barrages
+  barrageCount: 4,      // missiles per barrage
+  barrageGap: 0.3,      // seconds between missiles in a barrage
+  missileRise: 0.6,     // seconds a missile takes to climb off the top of the screen (it has no hitbox)
+  missileWarn: 4,       // seconds the impact marker shows before the missile lands
+  missileFall: 0.35,    // seconds the missile takes to fall onto the marker
+  missileRadius: 40,    // blast radius in pixels (40 = 1 tile, so 2 tiles across; a mine is 66)
+  missileSpread: 70,    // pixels: missiles after the first land up to this far from where you were
+  // the intro (first arrival at the mission, not retries): a Sentry between two walls, a growing shadow, impact, dust
+  introCalm: 1.2,       // seconds of calm before the shadow appears (the Get ready bar starts, then stalls)
+  introBar: 0.75,       // how far the Get ready bar drains (0-1 of its way) before it stalls: 0.75 leaves it 25% full
+  introShadow: 2.6,     // seconds for the shadow to grow from a dot to full size
+  introBlur: 0.18,      // seconds the falling blur is visible before impact
+  dustHold: 1,          // seconds the dust hides the whole screen
+  dustFade: 1.8,        // seconds for the dust to clear
+  // looks (changing these alters the drawing)
+  guns: 10,             // cannons round the ring
+  tip: 19,              // cannon length (tank units, drawn 4x)
+  drop: 6,              // how much lower it sits (the tread height it doesn't have)
+};
+const ease = k => k * k * (3 - 2 * k);
+// ---------- Boss phase 2: missile barrages ----------
+// A missile climbs out of the hatch and off the screen (no hitbox); as it leaves, a marker appears where it will
+// land; missileWarn s later it falls straight down onto the marker and goes off with a mine's blast.
+let missiles = [];   // { x, y (launch), tx, ty (target), phase: 'rise' | 'wait' | 'fall', t, owner }
+function bossPhase2(t, dt) {
+  if (t.invulnT > 0) t.invulnT -= dt;
+  t.hatch = Math.min(1, (t.hatch || 0) + dt / Math.max(0.1, BOSS.hatchTime * 0.8));
+  if (t.invulnT > 0 || !player.alive) return;
+  t.barrageT -= dt;
+  if (t.barrageT <= 0) { t.barrageT = BOSS.barrageEvery; t.barrageLeft = BOSS.barrageCount; t.missileT = 0; }
+  if (t.barrageLeft > 0) {
+    t.missileT -= dt;
+    if (t.missileT <= 0) {
+      t.missileT = BOSS.barrageGap;
+      const first = t.barrageLeft === BOSS.barrageCount, a = rand() * 6.283, d = first ? 0 : rand() * BOSS.missileSpread;
+      missiles.push({ x: t.x, y: t.y, tx: clamp(player.x + Math.cos(a) * d, 20, W - 20), ty: clamp(player.y + Math.sin(a) * d, 20, H - 20), phase: 'rise', t: 0, owner: t });
+      t.barrageLeft--; beep(600, 0.25, 'sawtooth', 0.03, 1400); puff(t.x, t.y - 75, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 });
+    }
+  }
+}
+function updateMissiles(dt) {
+  for (const m of missiles) {
+    m.t += dt;
+    if (m.phase === 'rise' && m.t >= BOSS.missileRise) { m.phase = 'wait'; m.t = 0; }
+    else if (m.phase === 'wait' && m.t >= BOSS.missileWarn) { m.phase = 'fall'; m.t = 0; beep(1400, BOSS.missileFall, 'sine', 0.05, 300); }
+    else if (m.phase === 'fall' && m.t >= BOSS.missileFall) { m.dead = true; explode(m.tx, m.ty, m.owner, true, BOSS.missileRadius); }
+  }
+  missiles = missiles.filter(m => !m.dead);
+}
+// markers on the ground (under the tanks)
+function drawMissileMarkers() {
+  for (const m of missiles) {
+    if (m.phase === 'rise') continue;
+    const k = m.phase === 'fall' ? 1 : m.t / BOSS.missileWarn, blink = Math.sin(gameTime * (4 + 20 * k * k)) > 0;   // blinks faster as it gets close
+    ctx.save();
+    const R = BOSS.missileRadius;
+    ctx.fillStyle = `rgba(200,40,30,${0.05 + 0.07 * k})`; circ(ctx, m.tx, m.ty, R); ctx.fill();
+    ctx.strokeStyle = blink ? 'rgba(230,50,40,.9)' : 'rgba(150,30,25,.6)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); circ(ctx, m.tx, m.ty, R); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = `rgba(200,40,30,${0.12 + 0.18 * k})`; circ(ctx, m.tx, m.ty, R * k); ctx.fill();   // fills in (faintly) as the time runs out
+    ctx.strokeStyle = 'rgba(120,20,15,.8)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(m.tx - 9, m.ty); ctx.lineTo(m.tx + 9, m.ty); ctx.moveTo(m.tx, m.ty - 9); ctx.lineTo(m.tx, m.ty + 9); ctx.stroke();
+    ctx.restore();
+  }
+}
+// the missiles themselves: climbing out of the hatch, and falling onto the marker
+function drawMissiles() {
+  for (const m of missiles) {
+    let x, y;
+    if (m.phase === 'rise') { const k = m.t / BOSS.missileRise; x = m.x; y = m.y - 75 - k * k * (m.y + 200); }
+    else if (m.phase === 'fall') { const k = m.t / BOSS.missileFall; x = m.tx; y = m.ty - (1 - k * k) * (m.ty + 200); }
+    else continue;
+    const up = m.phase === 'rise';
+    ctx.save(); ctx.translate(x, y); if (!up) ctx.rotate(Math.PI);
+    ctx.fillStyle = rand() < 0.5 ? '#ffb347' : '#ffe08a'; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(0, 17 + rand() * 6); ctx.lineTo(3, 9); ctx.fill();   // flame
+    ctx.fillStyle = '#e8e2d8'; rr(ctx, -3.5, -9, 7, 18, 3); ctx.fill();
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(-3.5, -6); ctx.lineTo(0, -13); ctx.lineTo(3.5, -6); ctx.closePath(); ctx.fill();   // nose
+    ctx.fillStyle = '#93402e'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 3.5, 4); ctx.lineTo(s * 7, 10); ctx.lineTo(s * 3.5, 9); ctx.closePath(); ctx.fill(); }   // fins
+    ctx.restore();
+    if (rand() < 0.6) puff(x, y + (up ? 14 : -14), 1, '#e9e1d4', 15, 0.6, 3, { grow: 6 });
+  }
+}
+function bossThink(t, dt) {
+  if (t.phase2) bossPhase2(t, dt);
+  const step = Math.PI * 2 / BOSS.guns;
+  if (!t.atk) { t.atk = BOSS.script[0]; t.atkT = 0; t.dir = 1; t.spin = 0; t.next = 0; t.fireT = BOSS.revFireSlow; }
+  t.atkT += dt;
+  let want = 0;                                                                // ring speed this frame (rad/s, unsigned)
+  if (t.atk === 'rev') {
+    const k = t.atkT;
+    want = k < BOSS.revUp ? BOSS.revSlow + (BOSS.revFast - BOSS.revSlow) * ease(k / BOSS.revUp)
+         : k < BOSS.revUp + BOSS.revHold ? BOSS.revFast
+         : BOSS.revFast - (BOSS.revFast - BOSS.revSlow) * ease(Math.min(1, (k - BOSS.revUp - BOSS.revHold) / BOSS.revDown));
+    t.fireT -= dt;
+    // fires faster the faster it spins: the gap goes from revFireSlow (at revSlow) to revFireFast (at revFast)
+    const sp = clamp((want - BOSS.revSlow) / Math.max(0.01, BOSS.revFast - BOSS.revSlow), 0, 1), fast = t.phase2 ? BOSS.revFireFast2 : BOSS.revFireFast, gap = BOSS.revFireSlow + (fast - BOSS.revFireSlow) * sp;
+    t.fireT = Math.min(t.fireT, gap);   // revving up: don't sit on an old, longer wait
+    if (t.fireT <= 0 && player.alive) { t.fireT += gap; bossVolley(t); }
+    if (k >= BOSS.revUp + BOSS.revHold + BOSS.revDown) bossHalt(t);
+  } else if (t.atk === 'steady') {
+    want = BOSS.steadySpeed * ease(Math.min(1, t.atkT / BOSS.steadyRamp));
+    t.half = (t.half || 0) + Math.abs(t.spin) * dt;                            // how far it's turned since the last volley
+    if (t.half >= step / 2) { t.half -= step / 2; if (player.alive) bossVolley(t); }
+    if (t.atkT >= BOSS.steadyTime) bossHalt(t);
+  } else {   // halt: slow to a stop, then straight into the next attack, turning the other way
+    want = t.haltFrom * (1 - Math.min(1, t.atkT / BOSS.halt));
+    if (t.atkT >= BOSS.halt) {
+      const script = t.phase2 ? BOSS.script2 : BOSS.script;
+      t.dir = -t.dir; t.next = (t.next + 1) % script.length; t.atk = script[t.next]; t.atkT = 0;
+      t.fireT = BOSS.revFireSlow; t.half = 0; want = 0;
+    }
+  }
+  t.spin = t.dir * want; t.turret += t.spin * dt;
+}
+// ---------- Boss intro ----------
+// Staged on a fresh arrival at the boss mission: a decoy Sentry where the boss will land, a 3-wide brick wall one tile
+// above and below it, the real boss hidden. Then a shadow grows over the Sentry, a blur falls, impact: dust covers
+// everything, the Sentry and walls are gone and the boss is there. Then the usual Get ready.
+let bossIntroPending = false, bossIntro = null, noReadyBar = false;   // noReadyBar: the wait after the boss lands has no bar   // { boss, decoy, walls: [[c, r]], impact }
+function stageBossIntro() {
+  const boss = tanks.find(t => t.cfg.boss); if (!boss) return;
+  const c = Math.floor(boss.x / CELL), r = Math.floor(boss.y / CELL), walls = [];
+  for (const dr of [-2, 2]) for (let dc = -1; dc <= 1; dc++) { const cc = c + dc, rr_ = r + dr; if (cc >= 0 && rr_ >= 0 && cc < COLS && rr_ < ROWS && !grid[rr_][cc]) { grid[rr_][cc] = 1; walls.push([cc, rr_]); } }
+  const decoy = makeTank(boss.x, boss.y, TYPES[1], false); decoy.decoy = true; tanks.push(decoy);
+  boss.hidden = true; wallsDirty = true;
+  bossIntro = { boss, decoy, walls, impact: false };
+}
+const introImpactAt = () => BOSS.introCalm + BOSS.introShadow;
+function bossLands(I) {   // the decoy and its walls are crushed and the boss is there
+  tanks = tanks.filter(t => t !== I.decoy);
+  for (const [c, r] of I.walls) { grid[r][c] = 0; crateDebrisFx(c * CELL + CELL / 2, r * CELL + CELL / 2); }
+  wallsDirty = true; gridVersion++; I.boss.hidden = false;
+}
+// a falling bomb's whistle over d seconds: starts quiet and high, ends loud and low (stopped early by the crash)
+function bombWhistle(d) {
+  const a = audio(); if (!a || muted || d <= 0) return null;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain(), v = a.createOscillator(), vg = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(1700, t); o.frequency.exponentialRampToValueAtTime(330, t + d);
+  v.frequency.value = 7; vg.gain.value = 12; v.connect(vg).connect(o.frequency);                 // a slight warble, like air rushing past
+  g.gain.setValueAtTime(0.0015, t); g.gain.exponentialRampToValueAtTime(0.11, t + d);
+  o.connect(g).connect(sfxOut(a)); o.start(t); v.start(t); o.stop(t + d + 0.05); v.stop(t + d + 0.05);
+  return { o, v, g, a };
+}
+function stopWhistle(I) {
+  const w = I && I.osc; if (!w) return; I.osc = null;
+  const t = w.a.currentTime; try { w.g.gain.cancelScheduledValues(t); w.g.gain.setValueAtTime(0, t); w.o.stop(t + 0.01); w.v.stop(t + 0.01); } catch (e) {}
+}
+function bossIntroTick(dt) {   // state 'bossIntro': stateT counts up
+  const I = bossIntro; if (!I) { state = 'intro'; stateT = PREVIEW_S; return; }
+  stateT += dt;
+  const T = introImpactAt();
+  if (!I.whistle && stateT >= BOSS.introCalm) { I.whistle = true; I.osc = bombWhistle(T - stateT); }   // something coming down
+  if (!I.impact && stateT >= T) {
+    I.impact = true; stopWhistle(I); bossLands(I);
+    shake = 22; boom(0.7, 1.6); beep(55, 0.9, 'sine', 0.25, 30);
+    for (let i = 0; i < 70; i++) { const a = rand() * 6.283, d = rand() * 90; puff(I.boss.x + Math.cos(a) * d, I.boss.y + Math.sin(a) * d * 0.8, 1, '#e7cf9f', 160 + rand() * 160, 1.2 + rand() * 1.2, 14 + rand() * 12, { z: 6, grow: 40, vz: 20 }); }
+  }
+  if (stateT >= T + BOSS.dustHold + BOSS.dustFade) { bossIntro = null; state = 'intro'; stateT = PREVIEW_S; noReadyBar = true; wantFire = wantMine = false; }
+}
+// drawn over the board (in board space): the growing shadow, then the falling blur just before impact
+function drawBossIntroWorld() {
+  const I = bossIntro; if (!I || I.impact) return;
+  const X = I.boss.x, Y = I.boss.y, k = clamp((stateT - BOSS.introCalm) / BOSS.introShadow, 0, 1);
+  if (k > 0) {
+    const g = k * k, rx = 0.5 + 108 * g, ry = 0.5 + 100 * g;                                      // a dot that grows faster and faster, to cover the walls
+    const sh = ctx.createRadialGradient(X, Y, 0, X, Y, rx); sh.addColorStop(0, `rgba(30,18,8,${0.25 + 0.4 * k})`); sh.addColorStop(0.7, `rgba(30,18,8,${0.2 + 0.35 * k})`); sh.addColorStop(1, 'rgba(30,18,8,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(X, Y, rx, ry, 0, 0, 6.283); ctx.fill();
+  }
+  const left = introImpactAt() - stateT;
+  if (left < BOSS.introBlur) {   // a blurred brick-red mass dropping onto the spot, streaked by its speed
+    const f = 1 - left / BOSS.introBlur, y = Y - 70 - (1 - f) * 520;
+    ctx.save(); ctx.filter = 'blur(10px)';
+    const g = ctx.createLinearGradient(0, y - 260, 0, y); g.addColorStop(0, 'rgba(176,80,58,0)'); g.addColorStop(1, 'rgba(150,64,46,.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(X, y - 110, 70, 150, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(120,48,34,.95)'; ctx.beginPath(); ctx.ellipse(X, y, 85, 55, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+}
+// drawn over the whole screen (canvas space): dust that hides everything, then clears
+function drawBossIntroDust() {
+  const I = bossIntro; if (!I || !I.impact) return;
+  const t = stateT - introImpactAt(), a = t < BOSS.dustHold ? 1 : 1 - clamp((t - BOSS.dustHold) / BOSS.dustFade, 0, 1);
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = '#d9bf8e'; ctx.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 14; i++) {   // big drifting billows so the cloud has some shape as it thins
+    const bx = (i * 173 % CW) + Math.sin(gameTime * 0.7 + i) * 40, by = (i * 97 % CH) + Math.cos(gameTime * 0.5 + i * 2) * 30, br = 120 + (i % 4) * 40;
+    const g = ctx.createRadialGradient(bx, by, 0, bx, by, br); g.addColorStop(0, i % 2 ? 'rgba(240,222,186,.8)' : 'rgba(190,160,112,.6)'); g.addColorStop(1, 'rgba(217,191,142,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+function bossHalt(t) { t.haltFrom = Math.abs(t.spin); t.atk = 'halt'; t.atkT = 0; }
+function bossVolley(t) {   // all ten cannons at once
+  const step = Math.PI * 2 / BOSS.guns;
+  for (let i = 0; i < BOSS.guns; i++) fireCannon(t, t.turret + i * step, i);
+  boom(0.22, 0.4); shake = Math.max(shake, 4);
+}
+function fireCannon(t, a, i) {
+  (t.gunAt || (t.gunAt = []))[i] = gameTime;   // that cannon shows an empty mouth while it reloads (looks only)
+  // starts where the cannon mouth appears on screen (it's raised, so up by its height less a bullet's), so the ball you see is its hitbox
+  const d = (BOSS.tip + 1) * (t.cfg.scale || 1), x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d - ((18 - BOSS.drop) * 4 - 11), sp = BOSS.ballSpeed * SHOT_SPEED_SCALE;
+  if (bulletSolid(x, y)) return;                                // that cannon is pointing into a wall
+  bullets.push({ id: ++entitySeq, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, bounces: BOSS.ballBounces, owner: t, rocket: false, cannon: true, age: 0, dead: false });
+  puff(x, y - 23, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 }); t.recoil = 1;   // smoke at the mouth (y is already raised)
+}
+// Boss health bar across the top of the screen, shown once the fight is on. Phase 1 is dark red; as it drains it
+// uncovers phase 2's brighter red; in phase 2 that drains to show translucent black. Damage eases down smoothly.
+function drawBossBars() {
+  const t = tanks.find(t => t.alive && t.cfg.boss && !t.hidden);
+  if (!t || !(state === 'play' || state === 'dying' || state === 'clear' || (mp.active && mp.phase !== 'lobby'))) return;
+  const hp = Math.max(0, t.hp ?? (t.phase2 ? BOSS.hp2 : BOSS.hp));
+  const p1 = t.phase2 ? 0 : hp / BOSS.hp, p2 = t.phase2 ? hp / BOSS.hp2 : 1;
+  const glide = (v, to) => v === undefined || Math.abs(to - v) < 0.002 ? to : v + (to - v) * 0.12;   // slowly reveals what's underneath
+  t.barP1 = glide(t.barP1, p1); t.barP2 = glide(t.barP2, p2);
+  const x = 60, w = CW - 120, y = 11, h = 22, r = 11;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, x + 2, y + 3, w, h, r); ctx.fill();      // drop shadow
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x, y, w, h, r); ctx.fill();             // empty: translucent black
+  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip();
+  ctx.fillStyle = '#d23b2a'; ctx.fillRect(x, y, w * t.barP2, h);                     // phase 2: brighter red
+  ctx.fillStyle = '#7a1a12'; ctx.fillRect(x, y, w * t.barP1, h);                     // phase 1: dark red
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x, y, w, h * 0.4);           // a little gloss on top
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, r); ctx.stroke();
+  ctx.font = `700 16px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(t.cfg.title || t.cfg.name, CW / 2, y + h / 2 + 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(t.cfg.title || t.cfg.name, CW / 2, y + h / 2 + 1);
+  ctx.restore();
+}
 function kamikazeThink(t, dt) {
   t.turret = t.body;   // no gun: the "turret" is just a dome with a warning light
   if (t.fuse > 0) { t.fuse -= dt; if (t.fuse <= 0) kamikazeBlast(t); return; }
@@ -1881,13 +2180,22 @@ function segDist(px, py, x0, y0, x1, y1) {
   const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, k = L ? clamp(((px - x0) * dx + (py - y0) * dy) / L, 0, 1) : 0;
   return Math.hypot(px - x0 - dx * k, py - y0 - dy * k);
 }
+// Barrel heat (looks only): full while the beam fires, then cools to nothing 1 s before the railgun is ready again
+const RAIL_COOL_EARLY = 1;
+function railHeat(t) {
+  const c = t.cfg, span = Math.max(0.1, (c.railCooldown || 5) - RAIL_COOL_EARLY);
+  t.heat = t.rail ? (t.rail.phase === 'beam' ? 1 : 0) : t.hasFired ? clamp((t.railCd - RAIL_COOL_EARLY) / span, 0, 1) : 0;
+}
 function railThink(t, dt) {
+  railThinkInner(t, dt); railHeat(t);
+}
+function railThinkInner(t, dt) {
   const c = t.cfg;
   if (t.railCd === undefined) t.railCd = 1 + rand() * 1.5;
   if (t.rail) {
     t.rail.t -= dt; t.turret = t.rail.ang;
     if (t.rail.phase === 'aim') { if (t.rail.t <= 0) { t.rail = { phase: 'beam', t: c.railBeam || 1, ang: t.rail.ang }; railFireFx(t); railBreak(t); railHits(t); } }
-    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; } }
+    else { railHits(t); if (t.rail.t <= 0) { t.rail = null; t.railCd = c.railCooldown || 5; t.hasFired = true; } }
     return;
   }
   t.railCd -= dt;
@@ -1917,7 +2225,7 @@ function railSafe(t) {
 function railHits(t) {   // the beam stays deadly for its whole second: anything in it is destroyed
   const [x0, y0, x1, y1] = railLine(t);
   for (const o of tanks) if (o !== t && o.alive && segDist(o.x, o.y, x0, y0, x1, y1) < o.r + RAIL_HALF) killTank(o, t);
-  for (const b of bullets) if (!b.dead && segDist(b.x, b.y, x0, y0, x1, y1) < RAIL_HALF + 3) b.dead = true;
+  for (const b of bullets) if (!b.dead && !b.cannon && segDist(b.x, b.y, x0, y0, x1, y1) < RAIL_HALF + 3) b.dead = true;   // cannonballs pass through beams
 }
 function railBreak(t) {   // the beam smashes every sandcastle along its line (bricks and holes are untouched)
   const [x0, y0, x1, y1] = railLine(t), L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
@@ -1951,7 +2259,7 @@ function drawRails() {
       const n = Math.floor(cyc + 0.5);   // one beep at the peak of each red pulse, so they speed up with it
       if (n > (t.rail.beeps || 0)) { t.rail.beeps = n; beep(1000 + 500 * k, 0.07, 'square', 0.03 + 0.03 * k); }
       // muted blue (88,128,186) fading to muted red (186,84,78); and it widens
-      const r = Math.round(88 + 98 * m), g = Math.round(128 - 44 * m), b = Math.round(186 - 108 * m), w = 3 + 9 * k;
+      const r = Math.round(88 + 98 * m), g = Math.round(128 - 44 * m), b = Math.round(186 - 108 * m), w = 1 + 11 * k;   // width: a thin 1px thread growing to 12px by the time it fires
       ctx.beginPath(); ctx.moveTo(x0, y0 - RAIL_Z); ctx.lineTo(x1, y1 - RAIL_Z);
       ctx.strokeStyle = `rgba(${r},${g},${b},.16)`; ctx.lineWidth = w * 2.2; ctx.stroke();   // soft glow
       ctx.strokeStyle = `rgba(${r},${g},${b},${0.42 + 0.18 * m})`; ctx.lineWidth = w; ctx.stroke();
@@ -1965,18 +2273,18 @@ function drawRails() {
   }
 }
 
-function explode(x, y, owner) {
-  mineBlastFx(x, y, owner);
-  for (const t of tanks) if (t.alive && Math.hypot(t.x - x, t.y - y) < MINE_R + t.r * 0.4) {
+function explode(x, y, owner, spareOwner, R = MINE_R) {   // spareOwner: a boss missile doesn't hurt the boss; R: blast radius
+  if (R === MINE_R) mineBlastFx(x, y, owner); else { shake = Math.max(shake, 8); ring(x, y, R + 6); puff(x, y, 20, '#ffe08a', 150, 0.45, 5, { z: 8, glow: true }); puff(x, y, 14, '#ece4d6', 50, 1.2, 8, { z: 10, grow: 16, vz: 25 }); scorch(x, y, R * 0.75); boom(0.35, 0.8); }
+  for (const t of tanks) if (t.alive && !(spareOwner && t === owner) && Math.hypot(t.x - x, t.y - y) < R + t.r * 0.4) {
     if (!t.isPlayer && !t.human && owner && !owner.isPlayer && !owner.human) friendlyStats.mine++;
-    killTank(t, owner);
+    killTank(t, owner, BOSS.mineHits);   // a mine counts as several hits on the boss
   }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === 2) {
     const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
-    if (Math.hypot(cx - x, cy - y) < MINE_R + 12) { grid[r][c] = 0; wallsDirty = true; gridVersion++; crateDebrisFx(cx, cy); }
+    if (Math.hypot(cx - x, cy - y) < R + 12) { grid[r][c] = 0; wallsDirty = true; gridVersion++; crateDebrisFx(cx, cy); }
   }
-  for (const b of bullets) if (!b.dead && Math.hypot(b.x - x, b.y - y) < MINE_R) b.dead = true;
-  for (const m of mines) if (!m.dead && Math.hypot(m.x - x, m.y - y) < MINE_R + 10) m.fuse = Math.min(m.fuse, m.age + 0.12);
+  for (const b of bullets) if (!b.dead && Math.hypot(b.x - x, b.y - y) < R) b.dead = true;
+  for (const m of mines) if (!m.dead && Math.hypot(m.x - x, m.y - y) < R + 10) m.fuse = Math.min(m.fuse, m.age + 0.12);
 }
 
 function bounce(b) {
@@ -1997,7 +2305,7 @@ function updateBullets(dt) {
       const ny = b.y + (b.vy > 0 ? sy : -sy);
       if (bulletSolid(b.x, ny)) { b.vy = -b.vy; bounce(b); } else b.y = ny;
       if (b.dead) break;
-      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3) {
+      for (const t of tanks) if (t.alive && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 3 && !(b.cannon && t === b.owner)) {
         b.dead = true;
         if (!t.isPlayer && !t.human && b.owner && !b.owner.isPlayer && !b.owner.human) friendlyStats[b.bounces < b.owner.cfg.bounces ? 'ricochet' : 'straight']++;
         killTank(t, b.owner); break;
@@ -2011,12 +2319,15 @@ function updateBullets(dt) {
   }
   for (let i = 0; i < bullets.length; i++) { const a = bullets[i]; if (a.dead) continue;
     for (let j = i + 1; j < bullets.length; j++) { const b = bullets[j]; if (b.dead) continue;
-      if (Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8) { a.dead = b.dead = true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; puff(x, y, 8, '#fff3c0', 90, 0.2, 3, { z: 10, glow: true }); puff(x, y, 4, '#efe7da', 30, 0.5, 4, { z: 10, grow: 8 }); beep(700, 0.05, 'square', 0.03, 300); break; } } }
+      if (Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8) {
+        if (a.cannon && b.cannon) continue;   // cannonballs only break to mines and Kamikaze blasts: they plow through other shots
+        if (a.cannon || b.cannon) { const s = a.cannon ? b : a; s.dead = true; puff(s.x, s.y, 5, '#efe7da', 40, 0.3, 3, { z: 10, grow: 5 }); beep(300, 0.04, 'triangle', 0.025); if (s === a) break; continue; }
+        a.dead = b.dead = true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; puff(x, y, 8, '#fff3c0', 90, 0.2, 3, { z: 10, glow: true }); puff(x, y, 4, '#efe7da', 30, 0.5, 4, { z: 10, grow: 8 }); beep(700, 0.05, 'square', 0.03, 300); break; } } }
   bullets = bullets.filter(b => !b.dead);
 }
 
 function updateMines(dt) {
-  updateFields(dt);
+  updateFields(dt); updateMissiles(dt);
   for (const m of mines) {
     if (m.dead) continue;
     m.age += dt;
@@ -2359,6 +2670,7 @@ function updateEnemy(t, dt) {
   // --- special weapons (no ordinary shots)
   if (c.kamikaze) { kamikazeThink(t, dt); t.behavior = `${moveState} · ${t.fuse > 0 ? 'about to blow!' : 'no gun'}`; return; }
   if (c.weapon === 'rail') { railThink(t, dt); t.behavior = `${moveState} · ${t.rail ? (t.rail.phase === 'aim' ? 'locked on' : 'firing beam') : t.railBlocked ? 'another railgun is in the way' : t.railCd <= 0 && !railSafe(t) ? 'waiting until it\'s safe to fire' : 'tracking you'}`; return; }
+  if (c.weapon === 'cannons') { bossThink(t, dt); t.behavior = { rev: 'rev-up spin', steady: 'steady volleys', halt: 'changing direction' }[t.atk] || 'turning'; return; }
   if (c.weapon === 'taser') { taserThink(t, dt); t.behavior = `${t.taserState === 'flee' ? 'running off' : moveState} · ${t.zap ? 'zapping you' : t.taserState === 'flee' ? 'recharging' : 'closing in'}`; return; }
   if (c.weapon === 'none') { t.turret = t.body; t.behavior = `${moveState} · no gun`; return; }
   // --- aiming
@@ -2538,7 +2850,7 @@ document.getElementById('footFull').classList.toggle('hidden', runningAsApp);
 // show the controls only on touch screens, and only while a game is being played
 function touchUiTick() {
   if (!isTouch) return;
-  const playing = mp.active ? !['lobby', 'matchEnd'].includes(mp.phase) : ['play', 'intro', 'dying', 'clear'].includes(state);
+  const playing = mp.active ? !['lobby', 'matchEnd'].includes(mp.phase) : ['play', 'intro', 'bossIntro', 'dying', 'clear'].includes(state);
   document.getElementById('tPause').classList.toggle('hidden', mp.active && mp.role !== 'host');   // only the host pauses multiplayer
   if (playing === touchShown) return;
   touchShown = playing; touchPanel.classList.toggle('hidden', !playing);
@@ -2609,7 +2921,7 @@ const levelInfoCache = new Map();
 function levelInfo(n) {   // which enemy types a mission has, and whether a new type debuts there
   if (!levelInfoCache.has(n)) {
     const def = missionDef(n), types = [...new Set(def.enemies.map(e => e.type))].sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
-    levelInfoCache.set(n, { types, count: def.enemies.length, debut: DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n) });
+    levelInfoCache.set(n, { types, count: def.enemies.length, debut: types.find(k => TYPES[k].boss && TYPES[k].unlock === n) ?? DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n) });   // a boss mission names its boss
   }
   return levelInfoCache.get(n);
 }
@@ -2705,7 +3017,7 @@ const STAT_FIELDS = [
   ['rays', 'Bank-shot search rays', 0, 96, 4], ['spread', 'Inaccuracy (rad)', 0, 0.5, 0.005],
   ['dodgeChance', 'Shots noticed (0–1)', 0, 1, 0.05],
 ];
-const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
+const STAT_SELECTS = [['weapon', 'Weapon', ['bullet', 'rocket', 'rail', 'taser', 'cannons', 'none']], ['move', 'Movement', ['none', 'patrol', 'defensive', 'keepaway', 'wander', 'aggressive', 'hunter', 'charge']], ['mineStyle', 'Mine tactic', ['random', 'strategic', 'pressure']]];
 const STAT_FLAGS = [['lead', 'Predictive aim'], ['dodge', 'Dodges shots'], ['smart', 'Avoids your mines'], ['stealth', 'Invisible'], ['intercept', 'Shoots your bullets'], ['kamikaze', 'Explodes when it reaches you']];
 $('tType').innerHTML = DIFFICULTY_ORDER.map(k => `<option value="${k}">${TYPES[k].name} — ${TYPES[k].archetype}</option>`).join('');
 let editK = DIFFICULTY_ORDER[0];
@@ -2770,6 +3082,7 @@ const TANK_TIPS = {
   5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
   8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
   9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  D: 'The boss: ten cannons on a turning ring. It alternates a spin that revs up and winds down, firing spirals, with a steady turn firing in alternating lanes, reversing direction in between. Takes 25 hits (a mine counts as 3), and starts over if you lose a tank.',
   T: 'Harmless, but its beam halves your speed for 3 seconds at a time, and it leaves a slowing patch where it dies. Shoot it before it gets close.',
   K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
   R: 'Shows a blinking line for 1 second, then fires a beam across the whole board, straight through walls. Step out of the line!',
@@ -2779,6 +3092,7 @@ const TANK_TIPS = {
 const needsBrief = () => gameStarted && !labMode && !customMode;
 function missionType(types, count, debut) {   // a one-word flavour for the briefing card
   if (devMode) return TYPES[types[0]].archetype;
+  if (types.some(k => TYPES[k].boss)) return 'Boss fight';
   if (debut) return 'New enemy';
   if (types.some(k => TYPES[k].stealth)) return 'Ghost hunt';
   if (types.every(k => !TYPES[k].speed)) return 'Turret nest';
@@ -2789,8 +3103,9 @@ function missionType(types, count, debut) {   // a one-word flavour for the brie
 function showBrief() {
   state = 'brief'; briefEnd = performance.now() + BRIEF_S * 1000; briefCountdown();
   const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
+  if (bossIntroPending) { for (const k in counts) delete counts[k]; counts[1] = 1; }   // the boss is a surprise: the briefing shows the Sentry it lands on
   const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
+  const debut = devMode || mission === 1 || bossIntroPending ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // (no hint of the boss either)   // mission 1's tank isn't "new"
   $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : shelfMode ? 'Shelved mission' : selectMode ? 'Practice' : 'Campaign';
   $('briefTitle').textContent = devMode ? TYPES[DEV_ORDER[mission - 1]].name : `Mission ${mission}`;
   $('briefType').textContent = missionType(types, total, debut);
@@ -2817,11 +3132,12 @@ function beginFight() {   // briefing -> frozen preview of the board -> fight
   if (state !== 'brief') return;
   $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
   state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false;
+  if (bossIntroPending) { bossIntroPending = false; state = 'bossIntro'; stateT = 0; }   // the boss arrives first
 }
 $('briefGo').onclick = beginFight;
 // small "Get ready" pill on the top rim during the frozen preview (the board itself stays clear)
-function drawGetReady() {
-  const k = clamp(stateT / PREVIEW_S, 0, 1), w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
+function drawGetReady(k = clamp(stateT / PREVIEW_S, 0, 1)) {   // k: how full the bar is (it drains to 0)
+  const w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, x + 2, y + 4, w, h, 17); ctx.fill();
   ctx.fillStyle = '#fff4df'; rr(ctx, x, y, w, h, 17); ctx.fill();
   ctx.fillStyle = '#c0392b'; rr(ctx, x + 12, y + h - 7, (w - 24) * k, 3, 1.5); ctx.fill();
@@ -2878,7 +3194,14 @@ function devConsole(show) {
   } else $('dcIn').blur();
 }
 const DEV_COMMANDS = {
-  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · lives <n> · ghosts · music · tanks · hash <text>'),
+  help: () => dcLog('help · lock · god · skip · mission <n> · shelf [n] · boss [name value] · lives <n> · ghosts · music · tanks · hash <text>'),
+  boss: (k, v) => {   // tune the boss fight live (lasts until you reload; to keep a change, edit BOSS in index.html)
+    if (k === undefined) return dcLog('Boss settings: ' + Object.entries(BOSS).map(([n, x]) => `${n} ${Array.isArray(x) ? x.join(',') : x}`).join(' · ') + '. Type "boss <name> <value>" to change one.');
+    if (!(k in BOSS)) return dcLog(`No boss setting "${k}". Type "boss" for the list.`, 'err');
+    if (Array.isArray(BOSS[k])) { const list = String(v || '').split(',').filter(x => x === 'rev' || x === 'steady'); if (!list.length) return dcLog(`Usage: boss ${k} rev,steady (attacks: rev, steady)`, 'err'); BOSS[k] = list; }
+    else { const n = +v; if (!isFinite(n) || n < 0) return dcLog(`Usage: boss ${k} <number>`, 'err'); BOSS[k] = n; }
+    dcLog(`boss ${k} = ${BOSS[k]}`, 'ok');
+  },
   shelf: n => {
     if (n === undefined) return dcLog('Shelved missions: ' + SHELVED_LEVELS.map(l => l.was).join(', ') + '. Type "shelf <number>" to play one.');
     const l = SHELVED_LEVELS.find(l => l.was === Math.floor(+n)); if (!l) return dcLog('No shelved mission ' + n + '. Type "shelf" for the list.', 'err');
@@ -2935,6 +3258,8 @@ function update(dt) {
   for (const t of tanks) t.recoil = Math.max(0, t.recoil - dt * 6);
   if (mp.active) { mpTick(dt); updateParticles(dt); return; }   // multiplayer runs its own match loop
   if (state === 'brief') { if (briefLeft() <= 0) beginFight(); else briefCountdown(); }
+  if (state === 'bossIntro') bossIntroTick(dt);
+  if (state === 'intro' && bossIntro && !bossIntro.impact) { bossLands(bossIntro); bossIntro = null; bossIntroPending = false; }   // the intro was skipped: just put the boss there
   if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; wantFire = wantMine = false; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
   if (state === 'play' || state === 'dying' || state === 'clear') {
     if (state === 'play' && player.alive) updatePlayer(dt); else { wantFire = wantMine = false; player.vx = player.vy = 0; }
@@ -3003,6 +3328,7 @@ const toLocal = (x, y, a) => [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a
 // how much a side whose outward direction is (nx, ny) in the tank's rotated space faces the light: 0..1
 const litSide = (nx, ny, a) => Math.max(0, (nx * Math.cos(a) - ny * Math.sin(a)) * LIGHT_X + (nx * Math.sin(a) + ny * Math.cos(a)) * LIGHT_Y);
 function drawTank(t) {
+  if (t.hidden) return;   // the boss before it lands
   const c = t.cfg, col = c.color, X = t.x, Y = t.y, B = t.body, T = t.turret;
   let alpha = 1;
   // Phantom: completely invisible until it fires or lays a mine, then fades back out
@@ -3020,16 +3346,19 @@ function drawTank(t) {
   if (c.scale) { ctx.translate(X, Y); ctx.scale(c.scale, c.scale); ctx.translate(-X, -Y); }   // the Taser is a smaller tank
   drawTankShadow(t);
   const dark = shade(col, -0.5), mid = shade(col, -0.3);
+  if (c.boss) ctx.translate(0, BOSS.drop);   // the boss has no treads: everything above sits lower, hull on the sand
+  else {
   // treads: rubbery sides then animated top with wheels
-  for (let z = 0; z < 7; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 2 ? '#15181c' : '#22262c'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill(); });
-  layer(X, Y, 7, B, () => {
-    ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
-    ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
-    for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
-    const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
-    if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
-    if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
-  });
+    for (let z = 0; z < 7; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 2 ? '#15181c' : '#22262c'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill(); });
+    layer(X, Y, 7, B, () => {
+      ctx.fillStyle = '#3a4149'; rr(ctx, -20, -17, 40, 10, 5); ctx.fill(); rr(ctx, -20, 7, 40, 10, 5); ctx.fill();
+      ctx.fillStyle = '#2a2f35'; const ph = ((t.trackPhase % 5) + 5) % 5;
+      for (let i = -18 + ph; i < 18; i += 5) { ctx.fillRect(i, -16, 1.6, 8); ctx.fillRect(i, 8, 1.6, 8); }
+      const tUp = litSide(0, -1, B), tDown = litSide(0, 1, B);   // tread shine on the edge facing the light
+      if (tUp) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tUp})`; rr(ctx, -18, -16.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 7.5, 36, 2, 1); ctx.fill(); }
+      if (tDown) { ctx.fillStyle = `rgba(255,255,255,${0.12 * tDown})`; rr(ctx, -18, -10.5, 36, 2, 1); ctx.fill(); rr(ctx, -18, 13.5, 36, 2, 1); ctx.fill(); }
+    });
+  }
   // hull: extruded box
   for (let z = 6; z < 13; z += 1) layer(X, Y, z, B, () => { ctx.fillStyle = z < 8 ? dark : mid; rr(ctx, -16, -12, 32, 24, 6); ctx.fill(); });
   layer(X, Y, 13, B, () => {
@@ -3050,7 +3379,10 @@ function drawTank(t) {
     if (c.weapon === 'none') return;   // Kamikaze: no gun
     if (c.rocket) { drawLauncher(); return; }
     if (c.weapon === 'taser') { drawProngs(); return; }
-    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill(); });
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => {   // the barrel's shaded underside (a stack of layers under the top)
+      ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill();
+      if (c.weapon === 'rail' && t.heat > 0) { ctx.fillStyle = `rgba(170,70,20,${0.6 * t.heat})`; rr(ctx, bl - rec, -3.3, 4, 6.6, 2); ctx.fill(); }   // railgun overheat: a slight, shaded glow under the hot tip
+    });
     layer(X, Y, 18, T, () => {
       const f = (Math.sin(T)) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;   // which side of the barrel faces the light
       const g = ctx.createLinearGradient(0, -3.3 * sd, 0, 3.3 * sd); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35));
@@ -3060,12 +3392,85 @@ function drawTank(t) {
       if (c.weapon === 'rail') {   // glowing coils, brighter while it's locked on
         const hot = t.rail ? (t.rail.phase === 'beam' ? 1 : 0.5 + 0.5 * Math.sin(gameTime * 20)) : 0.35;
         ctx.fillStyle = `rgba(160,245,255,${0.35 + 0.65 * hot})`; for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
+        const h = t.heat || 0;
+        if (h > 0) {   // overheated after a shot: flat orange rings and tip, fading back into their own colours as it cools
+          ctx.fillStyle = `rgba(255,140,40,${h})`;
+          for (const cx of [10, 17, 24]) { rr(ctx, cx - rec, -3.9, 2.4, 7.8, 1); ctx.fill(); }
+          ctx.fillStyle = `rgba(215,98,28,${h})`; rr(ctx, bl - rec, -4.3, 5, 8.6, 2); ctx.fill();   // the tip: just the muzzle piece, a deeper orange (the muzzle is darker than the rings)
+        }
       }
     });
     if (t.windup > 0) layer(X, Y, 18, T, () => {   // rocket wind-up: a glow that grows at the muzzle
       const k = 1 - t.windup / ROCKET_WINDUP;
       ctx.fillStyle = `rgba(255,90,40,${0.3 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 3 + 6 * k); ctx.fill();
       ctx.fillStyle = `rgba(255,240,180,${0.5 + 0.5 * k})`; circ(ctx, bl + 5 - rec, 0, 1.5 + 2.5 * k); ctx.fill();
+    });
+  };
+  // Boss hatch: a riveted rim and two half-circle doors (top lit, bottom shaded) meeting in a seam, each with a
+  // handle. In phase 2 the doors slide apart (t.hatch 0..1) to show the missile bay.
+  const drawHatch = (hx, hy) => {
+    const R = 4.6, D = shade(col, -0.22), DD = shade(col, -0.42), L = shade(col, 0.12), o = clamp(t.hatch || 0, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; circ(ctx, hx + 0.4, hy + 0.8, R + 1.3); ctx.fill();
+    ctx.fillStyle = DD; circ(ctx, hx, hy, R + 1.2); ctx.fill();
+    ctx.fillStyle = '#140b08'; circ(ctx, hx, hy, R); ctx.fill();                                              // the bay underneath
+    if (o > 0) { ctx.fillStyle = `rgba(255,120,40,${0.25 * o})`; circ(ctx, hx, hy, R * 0.7); ctx.fill(); }  // glow from inside
+    ctx.save(); ctx.beginPath(); circ(ctx, hx, hy, R + 0.05); ctx.clip();                                    // doors slide under the rim
+    for (const s of [-1, 1]) {   // s=-1 top door, s=1 bottom door
+      const dy = s * o * R * 1.05;
+      ctx.beginPath(); ctx.arc(hx, hy + dy, R, s < 0 ? Math.PI : 0, s < 0 ? Math.PI * 2 : Math.PI); ctx.closePath(); ctx.fillStyle = s < 0 ? L : D; ctx.fill();
+      ctx.fillStyle = shade(col, -0.5); rr(ctx, hx - 1.4, hy + dy + s * 2.3 - 0.4, 2.8, 0.8, 0.4); ctx.fill();   // handle
+    }
+    ctx.restore();
+    if (o < 0.05) { ctx.strokeStyle = DD; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(hx - R, hy); ctx.lineTo(hx + R, hy); ctx.stroke(); }   // seam
+    ctx.fillStyle = shade(col, 0.25); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; circ(ctx, hx + Math.cos(a) * (R + 0.6), hy + Math.sin(a) * (R + 0.6), 0.3); ctx.fill(); }   // rivets
+  };
+  // Boss cannon: wide at the base, narrow at the tip, darker brick than the tank, darkest at the muzzle
+  const drawCannon = (a, i) => {
+    const BR = c.barrel || '#93402e', MZ = c.muzzle || '#6a2a1e', x0 = 10, x1 = BOSS.tip - 2 - rec * 0.6, w0 = 2.4, w1 = 2.4, rw = 3.1;   // straight tubes; rw: the rim round the base (neighbours' rims just miss)
+    const tube = () => { ctx.beginPath(); ctx.moveTo(x0, -w0); ctx.lineTo(x1 + 2, -w1); ctx.lineTo(x1 + 2, w1); ctx.lineTo(x0, w0); ctx.closePath(); };   // runs under the muzzle, so a curved joint shows barrel behind it
+    const rim = () => rr(ctx, x0 - 0.5, -rw, 2.6, rw * 2, 0.9);   // collar where the cannon joins the tank
+    const away = Math.max(0, -Math.sin(a)), my = w1 + 0.8;
+    const muzzle = () => {   // pointing away: the joint with the barrel and the front end both curve (one shape, no seam)
+      if (away > 0.02) {
+        const rx = 0.3 + 1.7 * away, bx = x1 - 1.4, fx = x1 + 2;
+        ctx.beginPath(); ctx.moveTo(bx, -my); ctx.lineTo(fx, -my);
+        ctx.ellipse(fx, 0, rx, my, 0, -Math.PI / 2, Math.PI / 2);          // front end, bulging outwards
+        ctx.lineTo(bx, my);
+        ctx.ellipse(bx, 0, rx, my, 0, Math.PI / 2, -Math.PI / 2, true);    // back edge, bowing the same way
+        ctx.closePath();
+      } else rr(ctx, x1 - 1, -my, 3, my * 2, 1);
+    };
+    for (let z = 16.5; z < 18; z += 0.75) layer(X, Y, z, a, () => { ctx.fillStyle = shade(BR, -0.4); tube(); ctx.fill(); ctx.fillStyle = shade(MZ, -0.3); rim(); ctx.fill(); });   // underside: dark brick, kept thin (the boss is drawn 4x)
+    layer(X, Y, 18, a, () => {
+      const f = Math.sin(a) * LIGHT_X - Math.cos(a) * LIGHT_Y, sd = f >= 0 ? 1 : -1;
+      const g = ctx.createLinearGradient(0, -w0 * sd, 0, w0 * sd); g.addColorStop(0, shade(BR, 0.18)); g.addColorStop(1, shade(BR, -0.25));
+      if (away > 0.02) {   // pointing away: the collar's far half, under the barrel, so the muzzle wraps the barrel end
+        const rx = 0.3 + 1.7 * away, bx = x1 - 1.4, fx = x1 + 2;
+        ctx.fillStyle = shade(MZ, -0.25); ctx.beginPath(); ctx.moveTo(bx, -my);
+        ctx.ellipse(bx, 0, rx, my, 0, -Math.PI / 2, Math.PI / 2, true);    // the joint curve mirrored: bows back towards the tank
+        ctx.lineTo(fx, my);
+        ctx.ellipse(fx, 0, rx, my, 0, Math.PI / 2, -Math.PI / 2, true);    // filled forward to the front end
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = g; tube(); ctx.fill();
+      ctx.fillStyle = MZ; muzzle(); ctx.fill();   // muzzle
+      ctx.fillStyle = MZ; rim(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, x0 - 0.3, sd > 0 ? -rw + 0.3 : rw - 1.1, 2.2, 0.8, 0.4); ctx.fill();   // base rim, with a glint
+      // The mouth, for the 3D look: face-on when the cannon points down towards you, a sliver side-on, and gone
+      // behind the muzzle when it points away. A loaded cannonball sits in it (missing for a moment after firing).
+      const face = Math.max(0, Math.sin(a));
+      if (face > 0.02) {
+        const rx = 0.25 + 1.6 * face, ry = w1 - 0.4, cx = x1 + 2;
+        ctx.fillStyle = 'rgba(20,10,6,.85)'; ctx.beginPath(); ctx.ellipse(cx, 0, rx, ry, 0, 0, 6.283); ctx.fill();   // bore
+        const loaded = gameTime - ((t.gunAt && t.gunAt[i]) ?? -9) > 0.55;
+        if (loaded && face > 0.15) {
+          const br = Math.min(rx, ry) * 0.85, [hx, hy] = toLocal(LIGHT_X * br * 0.45, LIGHT_Y * br * 0.45, a);   // shine from the screen's light
+          ctx.save(); ctx.beginPath(); ctx.ellipse(cx, 0, rx, ry, 0, 0, 6.283); ctx.clip();
+          const bg = ctx.createRadialGradient(cx + hx, hy, 0.1, cx, 0, br * 1.2); bg.addColorStop(0, '#8d8783'); bg.addColorStop(0.5, '#3e3a38'); bg.addColorStop(1, '#151313');
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(cx, 0, br * Math.min(1, rx / ry + 0.2), br, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        }
+      }
+      // shine along the top edge, starting past the base rim so the two don't overlap
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * (0.4 + 0.6 * Math.abs(f))})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 2.9, (sd > 0 ? -1 : 1) * (w0 - 1.2)); ctx.lineTo(x1 - 2, (sd > 0 ? -1 : 1) * (w1 - 0.9)); ctx.stroke();
     });
   };
   // Taser: two short electrode prongs instead of a barrel, their tips glowing while it zaps
@@ -3118,22 +3523,38 @@ function drawTank(t) {
       ctx.fillStyle = on ? '#ff3b30' : '#7a1d18'; circ(ctx, X, tz - 1, 3.8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.7)'; circ(ctx, X - 1.2, tz - 2.3, 1.1); ctx.fill();
     }
-    layer(X, Y, 20.5, T, () => {
+    if (c.boss) drawHatch(X, tz);   // the boss has a hatch on top instead of the usual marking
+    else layer(X, Y, 20.5, T, () => {
       const me = t.isPlayer || t.isLocal;
       ctx.fillStyle = me ? '#ffffff' : shade(col, -0.3); circ(ctx, -3.5, 0, 3.4); ctx.fill();
       ctx.fillStyle = me ? shade(col, 0.6) : shade(col, -0.1); circ(ctx, -3.5, 0, 2); ctx.fill();
     });
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(X - 4, tz - 5, 3, 1.6, -0.5, 0, 6.283); ctx.fill();
   };
-  if (Math.sin(T) > 0.15) { drawTurret(); drawBarrel(); } else { drawBarrel(); drawTurret(); }
+  if (c.weapon === 'cannons') {   // the boss: ten cannons round the dome, the ones pointing away drawn behind it
+    const step = Math.PI * 2 / BOSS.guns, angs = Array.from({ length: BOSS.guns }, (_, i) => T + i * step);
+    angs.forEach((a, i) => { if (Math.sin(a) <= 0.15) drawCannon(a, i); });
+    drawTurret();
+    angs.forEach((a, i) => { if (Math.sin(a) > 0.15) drawCannon(a, i); });
+    if (gameTime - (t.hitAt ?? -9) < 0.12) { ctx.fillStyle = 'rgba(255,245,225,.55)'; circ(ctx, X, Y - 20, 11); ctx.fill(); }   // hit flash
+  } else if (Math.sin(T) > 0.15) { drawTurret(); drawBarrel(); } else { drawBarrel(); drawTurret(); }
   ctx.restore();
 }
 
+// Boss cannonballs: drawn like any shot (same height and shadow), so the ball you see is what hits
+function drawCannonball(b) {
+  const z = 11;   // a shot's height
+  ctx.fillStyle = 'rgba(70,45,20,.25)'; ctx.beginPath(); ctx.ellipse(b.x + 5, b.y + 6, 7, 3.5, 0, 0, 6.283); ctx.fill();   // shadow, offset like other shots'
+  const g = ctx.createRadialGradient(b.x - 2, b.y - z - 2, 0.5, b.x, b.y - z, 6.5); g.addColorStop(0, '#8d8783'); g.addColorStop(0.45, '#3e3a38'); g.addColorStop(1, '#151313');
+  ctx.fillStyle = g; circ(ctx, b.x, b.y - z, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; circ(ctx, b.x - 2, b.y - z - 2.2, 1.3); ctx.fill();
+}
 // Shots: one calm colour scheme (light blue = yours, warm gold = enemy), with a soft thin outline
 // so they still read against the light mat.
 const OUTLINE = 'rgba(90,60,30,.5)';
 const bulletColor = () => '#d8c7ad';   // trail puffs
 function drawBullet(b) {
+  if (b.cannon) { drawCannonball(b); return; }
   const a = Math.atan2(b.vy, b.vx), z = 11, mine = b.owner.isPlayer;
   ctx.fillStyle = 'rgba(70,45,20,.25)'; ctx.beginPath(); ctx.ellipse(b.x + 5, b.y + 6, b.rocket ? 8 : 6, 3, a, 0, 6.283); ctx.fill();
   layer(b.x, b.y, z, a, () => {
@@ -3224,6 +3645,7 @@ function draw() {
   ctx.translate(OX, OY);
   ctx.drawImage(decalC, 0, 0, W, H);
   drawFields();
+  drawMissileMarkers();
   for (const m of mines) drawMine(m);
   // depth-sorted: each block row, then the tanks/bullets standing in that row
   const byRow = Array.from({ length: ROWS }, () => []);
@@ -3239,21 +3661,26 @@ function draw() {
       for (const e of list) { if (e.cfg) drawTank(e); else drawBullet(e); }
     }
   }
+  drawBossIntroWorld();
+  drawMissiles();
   drawParticles();
   drawRails();
   drawZaps();
   if (aiOverlay && !$('tdbg').classList.contains('hidden')) drawAIOverlay();
   if (state === 'build') drawBuildOverlay(); else drawReticle();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawBossBars();   // across the top of the screen
   if (state === 'intro' && labMode && labKind === 'tank') banner('Tank Lab', 'Spawn tanks from the Tank debug panel · you can\'t be destroyed');
   else if (state === 'intro' && labMode) banner('Music Lab', 'Spawn tanks from the panel to build the orchestra');
   else if (state === 'intro' && customMode) banner(customLevel.name, `Test run  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries  ·  Q goes back to the builder`);
-  else if (state === 'intro') drawGetReady();
+  else if (state === 'intro') { if (!noReadyBar) drawGetReady(); }
+  else if (state === 'bossIntro' && bossIntro && !bossIntro.impact) drawGetReady(1 - BOSS.introBar * (1 - Math.pow(1 - clamp(stateT / BOSS.introCalm, 0, 1), 3)));   // drains, slows, stalls
   else if (state === 'clear' && stateT < 2.6) {
     const killLine = Object.entries(kills).map(([k, v]) => `${k} ×${v}`).join('   ');
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
   }
   else if (state === 'dying' && stateT < 1.3) banner('Tank Down', lives > 0 ? `${lives} spare tank${lives === 1 ? '' : 's'} left` : 'No spares left…');
+    drawBossIntroDust();
     if (mp.active) mpDrawOverlay();
 }
 // Tank debug overlay: route target (dashed line), aim point (red x), behaviour label
@@ -3291,7 +3718,7 @@ function banner(t1, t2) {
 let lastHud = '';
 function hud() {
   if (mp.active) return;
-  const enemies = tanks.filter(t => t.alive && !t.isPlayer).length;
+  const enemies = tanks.filter(t => t.alive && !t.isPlayer && !t.decoy).length;
   const s = `${mission}|${Math.max(0, lives)}|${enemies}|${score}|${best}`;
   if (s === lastHud) return; lastHud = s;
   $('hMission').textContent = customMode ? customLevel.name : labMode ? (labKind === 'tank' ? 'Tank Lab' : 'Music Lab') : selectMode ? `Practice ${mission}` : devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : mission; $('hLives').textContent = Math.max(0, lives); $('hEnemies').textContent = enemies;
@@ -3307,9 +3734,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 5, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser
+const MP_VERSION = 7, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.63 (1 Dec 2026)';
+const GAME_VERSION = '1.89 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -3599,7 +4026,7 @@ function mpMakeTank(pid, slot, name, x, y) {
   return t;
 }
 function mpResetWorld() {
-  tanks = []; bullets = []; mines = []; parts = []; fields = []; player = null; dctx.clearRect(0, 0, W, H);
+  tanks = []; bullets = []; mines = []; parts = []; fields = []; missiles = []; player = null; dctx.clearRect(0, 0, W, H);
   mp.tankById = new Map(); mp.cBullets = new Map(); mp.cMines = new Map();
 }
 
@@ -3924,7 +4351,7 @@ function mpStartMatch() {
 }
 
 // ---- Co-op campaign: everyone plays the single-player missions together against the enemy tanks ----
-function missionDef(n) { return n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n); }
+function missionDef(n) { return campaignMap(n); }
 // open squares nearest the mission's player start, one per player
 function coopSpawnCells(px, py, n, enemies = []) {
   // Spread the team out from the mission's start: the nearest open squares (walking distance, so nobody starts behind
@@ -4083,8 +4510,12 @@ function mpSnapshot() {
     tk: tanks.filter(t => t.pid).map(t => [t.pid, r1(t.x), r1(t.y), r2(t.body), r2(t.turret), r1(t.vx), r1(t.vy), t.alive ? 1 : 0, r1(t.trackPhase), r1(t.recoil), t.boomed ? 2 : t.fuse > 0 ? 1 : 0]),
     zp: tanks.filter(t => t.pid && t.alive && t.zap && t.zap.pid).map(t => [t.pid, t.zap.pid]),   // Taser beams: [taser, target]
     fd: fields.map(f => [r1(f.x), r1(f.y), r1(f.t)]),                                        // shock patches
+    ms: missiles.map(m => [r1(m.x), r1(m.y), r1(m.tx), r1(m.ty), m.phase === 'rise' ? 0 : m.phase === 'wait' ? 1 : 2, r2(m.t)]),   // boss missiles
+    bp: tanks.filter(t => t.pid && t.phase2).map(t => [t.pid, r2(t.hatch || 0), t.invulnT > 0 ? 1 : 0]),   // boss phase 2
+    rh: tanks.filter(t => t.pid && t.alive && t.heat > 0).map(t => [t.pid, r2(t.heat)]),   // railgun barrel heat (looks only)
     rg: tanks.filter(t => t.pid && t.alive && t.rail).map(t => [t.pid, t.rail.phase === 'beam' ? 2 : 1, r2(t.rail.ang), r2(t.rail.t)]),   // railgun aim lines / beams
-    bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0]),
+    bl: bullets.filter(b => !b.dead).map(b => [b.id, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.bounces, b.owner.pid || 0, b.rocket ? 1 : 0, b.cannon ? 1 : 0]),
+    bh: tanks.filter(t => t.pid && t.alive && t.cfg.hp).map(t => [t.pid, t.hp ?? t.cfg.hp]),   // boss health
     mn: mines.filter(m => !m.dead).map(m => [m.id, r1(m.x), r1(m.y), m.owner.pid || 0, r2(m.age), r2(m.fuse)]),
     fe: mp.feed.slice(-8), lb: mp.lb };
   if (gridVersion !== mp.lastGv) { s.g = encodeGrid(); mp.lastGv = gridVersion; }
@@ -4286,6 +4717,13 @@ function mpClientSnap(s) {
   const zaps = new Map((s.zp || []).map(a => [a[0], a[1]]));
   for (const t of mp.tankById.values()) { const v = zaps.get(t.pid); t.zap = v ? mp.tankById.get(v) || null : null; }
   fields = (s.fd || []).map(a => ({ x: +a[0], y: +a[1], t: +a[2] }));
+  { const was = missiles.length, now = (s.ms || []).map(a => ({ x: +a[0], y: +a[1], tx: +a[2], ty: +a[3], phase: ['rise', 'wait', 'fall'][a[4]] || 'wait', t: +a[5] }));
+    for (const m of missiles) if (m.phase === 'fall' && !now.some(n => n.tx === m.tx && n.ty === m.ty)) { shake = Math.max(shake, 8); ring(m.tx, m.ty, BOSS.missileRadius + 6); puff(m.tx, m.ty, 20, '#ffe08a', 150, 0.45, 5, { z: 8, glow: true }); boom(0.35, 0.8); }   // landed
+    missiles = now; }
+  for (const [pid, h, inv] of s.bp || []) { const t = mp.tankById.get(pid); if (t) { t.phase2 = true; t.hatch = +h; t.invulnT = inv ? 1 : 0; } }
+  for (const [pid, hp] of s.bh || []) { const t = mp.tankById.get(pid); if (t) { if (t.hp !== undefined && hp < t.hp) t.hitAt = gameTime; t.hp = hp; } }   // boss health
+  const heats = new Map((s.rh || []).map(a => [a[0], +a[1] || 0]));
+  for (const t of mp.tankById.values()) t.heat = heats.get(t.pid) || 0;
   // railguns: aim lines and beams (a beam appearing gets its flash and sound)
   const rails = new Map((s.rg || []).map(a => [a[0], a]));
   for (const t of mp.tankById.values()) {
@@ -4300,7 +4738,7 @@ function mpClientSnap(s) {
     let b = mp.cBullets.get(a[0]);
     if (!b) {
       const owner = mp.tankById.get(a[6]) || null;
-      b = { id: a[0], owner, rocket: !!a[7], dead: false, bounces: a[5] };
+      b = { id: a[0], owner, rocket: !!a[7], cannon: !!a[8], dead: false, bounces: a[5] };
       mp.cBullets.set(a[0], b);
       puff(a[1], a[2], 4, '#fff0b0', 70, 0.15, 3, { z: 15, glow: true });
       if (owner && owner !== player) { owner.recoil = 1; beep(b.rocket ? 900 : 380, b.rocket ? 0.18 : 0.07, b.rocket ? 'sawtooth' : 'square', 0.03, b.rocket ? 200 : 180); }
@@ -4808,7 +5246,7 @@ loadMission(1, true); state = 'title';
 // Dev tools > Level Builder: paint bricks, sandcastles, holes, the player start and enemy tanks on the board, tweak each
 // tank type for this level only, then test it solo or host it (co-op or battle). Levels live in this browser's storage;
 // the host sends the layout and tweaks to everyone, so friends don't need a copy.
-const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRT';   // K, R, T: the lettered tanks
+const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRTD';   // K, R, T, D: the lettered tanks
 const BLD_TILES = [['.', 'Erase', '#e8cb93'], ['#', 'Lego brick', '#e0574f'], ['x', 'Sandcastle', '#d29a5c'], ['o', 'Hole', '#6b5440'], ['P', 'Your start', PLAYER.color]];
 const cleanLevelName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) || 'Untitled level';
 function cleanLevelRows(rows) {   // exactly ROWS x COLS of known characters, at most one start
@@ -4880,7 +5318,7 @@ function bldSave() {
 function bldApply() {   // show the level on the board with every tank parked where it will start
   const def = parseMap(bldLevel.rows);
   grid = def.grid; wallsDirty = true;
-  tanks = []; bullets = []; mines = []; parts = []; fields = [];
+  tanks = []; bullets = []; mines = []; parts = []; fields = []; missiles = [];
   player = makeTank(def.player.x, def.player.y, PLAYER, true); player.cos = myCos; tanks.push(player);
   for (const e of def.enemies) tanks.push(makeTank(e.x, e.y, TYPES[e.type], false, e));
 }
@@ -4904,7 +5342,7 @@ function bldPaintAt(c, r, tool) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
   const cells = bldLevel.rows.map(row => row.split('')), cur = cells[r][c];
   if (cur === tool || (cur === 'P' && tool !== 'P')) return;   // the start can be moved, never erased
-  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
+  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
   if (tool === 'P') for (const row of cells) { const i = row.indexOf('P'); if (i >= 0) row[i] = '.'; }
   cells[r][c] = tool;
   bldLevel.rows = cells.map(a => a.join('')); bldApply(); bldSave(); bldRenderCount();
@@ -4940,7 +5378,7 @@ function bldRenderPick() {
   $('bPick').value = bldLevel.id;
   if (document.activeElement !== $('bName')) $('bName').value = bldLevel.name;
 }
-function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRT]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
+function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
 function bldRenderTools() {
   $('bTools').innerHTML = BLD_TILES.map(([t, name, col]) => `<button data-t="${t}" class="${bldTool === t ? 'on' : ''}"><i style="background:${col}"></i>${name}</button>`).join('');
   $('bTanks').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-t="${k}" class="${bldTool === String(k) ? 'on' : ''}" title="${TYPES[k].archetype}"><i style="background:${TYPES[k].color}"></i>${TYPES[k].name}${bldLevel.tweaks[k] ? '<em class="tw" title="Tweaked in this level">&#9998;</em>' : ''}</button>`).join('');
@@ -5262,7 +5700,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 window.__rb = { get state() { return state; }, get tanks() { return tanks; }, get mission() { return mission; }, get mines() { return mines; }, get bullets() { return bullets; },
   step: (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) update(dt); },
-  get lives() { return lives; }, get player() { return player; }, get mp() { return mp; }, get grid() { return grid; }, friendlyStats,
+  get lives() { return lives; }, get player() { return player; }, get mp() { return mp; }, get grid() { return grid; }, get missiles() { return missiles; }, friendlyStats,
   shootAt: (x, y) => { player.turret = Math.atan2(y - player.y, x - player.x); fire(player); }, loadMission: n => { mission = n; loadMission(n, true); } };
 })();
 </script>
