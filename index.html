@@ -1764,11 +1764,13 @@ function killTank(t, by, dmg = 1) {   // dmg: hits it counts for on a tank with 
   if (mp.active) {                       // multiplayer: only the host decides, and only during a fight
     if (mp.role !== 'host' || mp.phase !== 'fight') return;
     if (bossHit(t, dmg)) return;
+    if (t.cfg.boss) missiles = [];   // boss defeated: its missiles and their markers vanish
     t.alive = false; tankDeathFx(t); mpOnKill(t, by); kamikazeGoesOff(t); taserGoesOff(t); return;
   }
   if (t.isPlayer && godMode) return;
   if (!t.isPlayer && (state === 'dying' || (player && !player.alive))) return;   // no kills after you've been destroyed
   if (bossHit(t, dmg)) return;
+  if (t.cfg.boss) missiles = [];   // boss defeated: its missiles and their markers vanish
   t.alive = false;
   if (!t.isPlayer) TankMusic.enemyDestroyed(t.cfg.music);
   tankDeathFx(t);
@@ -3734,7 +3736,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 7, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.87 (1 Dec 2026)';
+const GAME_VERSION = '1.88 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
