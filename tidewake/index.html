@@ -482,13 +482,21 @@ function buildNavGrid(clear, sharpPad) {
     if (!b) for (const o of OBS) if (hyp(o.x - x, o.y - y) < o.r + clear + (o.sharp ? sharpPad : 0)) { b = true; break; }
     blocked[r * cols + c] = b ? 1 : 0;
   }
-  return { cols, rows, blocked, dist: new Float64Array(cols * rows).fill(Infinity) };
+  const sc = Math.ceil(W / SEARCH.cell), sr = Math.ceil(H / SEARCH.cell), secCell = new Int32Array(sc * sr).fill(-1);
+  for (let j = 0; j < sr; j++) for (let i = 0; i < sc; i++) {   // the open square nearest each sector's middle: where searchers head
+    const mx = (i + 0.5) * SEARCH.cell, my = (j + 0.5) * SEARCH.cell; let best = -1, bd = Infinity;
+    for (let r = Math.floor(j * SEARCH.cell / NAV_CELL); r < Math.min(rows, Math.ceil((j + 1) * SEARCH.cell / NAV_CELL)); r++)
+      for (let c = Math.floor(i * SEARCH.cell / NAV_CELL); c < Math.min(cols, Math.ceil((i + 1) * SEARCH.cell / NAV_CELL)); c++) {
+        if (blocked[r * cols + c]) continue; const d = hyp((c + 0.5) * NAV_CELL - mx, (r + 0.5) * NAV_CELL - my); if (d < bd) { bd = d; best = r * cols + c; } }
+    secCell[j * sc + i] = best;
+  }
+  return { cols, rows, blocked, dist: new Float64Array(cols * rows).fill(Infinity), tmp: new Float64Array(cols * rows), sc, sr, secCell };
 }
-function buildNav() { NAV.ship = buildNavGrid(24, 10); NAV.shark = buildNavGrid(11, 0); navT = 0; }
+function buildNav() { NAV.ship = buildNavGrid(24, 10); NAV.shark = buildNavGrid(11, 0); navT = 0; searchMem = new Float64Array(NAV.ship.sc * NAV.ship.sr).fill(-1e9); }
 const navCell = (g, x, y) => clamp(Math.floor(y / NAV_CELL), 0, g.rows - 1) * g.cols + clamp(Math.floor(x / NAV_CELL), 0, g.cols - 1);
 const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-function flowField(g, tx, ty) {   // Dijkstra outward from the target, over open squares, no cutting corners past rock
-  const { cols, rows, blocked, dist } = g; dist.fill(Infinity);
+function flowField(g, tx, ty, dist = g.dist) {   // Dijkstra outward from the target, over open squares, no cutting corners past rock
+  const { cols, rows, blocked } = g; dist.fill(Infinity);
   const start = navCell(g, tx, ty); dist[start] = 0;
   const heap = [[0, start]];
   const push = (it) => { heap.push(it); let i = heap.length - 1; while (i > 0) { const pa = (i - 1) >> 1; if (heap[pa][0] <= heap[i][0]) break; [heap[pa], heap[i]] = [heap[i], heap[pa]]; i = pa; } };
@@ -506,6 +514,7 @@ function flowField(g, tx, ty) {   // Dijkstra outward from the target, over open
 }
 function updateNav(dt) {   // refresh the flow fields while anything is hunting you
   navT -= dt; if (navT > 0 || !NAV.ship) return; navT = 0.4;
+  for (const o of [...ships.filter(e => e.foe), ...sharks]) if (o.alive) searchMem[sectorOf(o.x, o.y)] = time;   // wherever an enemy is, that water has been checked
   if (ships.some(e => e.foe && e.alive && e.spotted)) flowField(NAV.ship, player.x, player.y);
   if (sharks.some(k => k.alive && k.spotted)) flowField(NAV.shark, player.x, player.y);
 }
@@ -535,17 +544,49 @@ function openSpotNear(g, x, y, r) {   // a random reachable-looking open point n
   return { x, y };
 }
 
+// ---------- Searching ----------
+// An enemy that doesn't know where you are goes looking. The map is cut into SEARCH.cell sectors, and every sector
+// remembers when an enemy last passed through it. A searcher picks a sector nobody has checked for SEARCH.forget seconds
+// (and no other searcher is already heading for), nearer ones first, then follows its own flow field there.
+const SEARCH = { cell: 240, forget: 10, reach: 60 };
+let searchMem = new Float64Array(1);
+const sectorOf = (x, y) => clamp(Math.floor(y / SEARCH.cell), 0, NAV.ship.sr - 1) * NAV.ship.sc + clamp(Math.floor(x / SEARCH.cell), 0, NAV.ship.sc - 1);
+function pickSearch(o, g) {
+  flowField(g, o.x, o.y, g.tmp);   // how far every square is from the searcher, by water
+  const taken = new Set([...ships, ...sharks].filter(q => q !== o && q.alive && q.srch).map(q => q.srch.sec));
+  const here = sectorOf(o.x, o.y); let best = -1, bs = Infinity, old = -1, oldT = Infinity;
+  for (let sIdx = 0; sIdx < g.secCell.length; sIdx++) {
+    const c = g.secCell[sIdx]; if (c < 0 || sIdx === here || !isFinite(g.tmp[c])) continue;
+    if (searchMem[sIdx] < oldT) { oldT = searchMem[sIdx]; old = sIdx; }
+    if (time - searchMem[sIdx] < SEARCH.forget || taken.has(sIdx)) continue;
+    const score = g.tmp[c] * NAV_CELL + rand() * 260; if (score < bs) { bs = score; best = sIdx; }
+  }
+  if (best < 0) best = old; if (best < 0) return null;   // everything checked lately: try the stalest
+  const c = g.secCell[best], tx = (c % g.cols + 0.5) * NAV_CELL, ty = (Math.floor(c / g.cols) + 0.5) * NAV_CELL;
+  const field = o.srch && o.srch.field.length === g.dist.length ? o.srch.field : new Float64Array(g.dist.length);
+  flowField(g, tx, ty, field);
+  return { sec: best, tx, ty, field, t: 0 };
+}
+function searchHeading(o, g, dt) {   // the way to go while searching, or null when there's nowhere to go
+  if (o.srch) o.srch.t += dt;
+  if (!o.srch || hyp(o.srch.tx - o.x, o.srch.ty - o.y) < SEARCH.reach || o.srch.t > 25) o.srch = pickSearch(o, g);
+  if (!o.srch) return null;
+  const a = navDir({ cols: g.cols, rows: g.rows, dist: o.srch.field }, o.x, o.y);
+  return a !== null ? a : Math.atan2(o.srch.ty - o.y, o.srch.tx - o.x);
+}
+const PATROL = { r: 330 };   // warships keep to this ring around where they start
+
 // ---------- Awareness ----------
 // Enemies only notice you once they are on your screen. After that they hunt you until they have been off your
 // screen for SPOT.lose seconds, then they go back to idling where they are.
 const SPOT = { lose: 3, margin: 10 };
 const onScreen = o => o.x > cam.x - SPOT.margin && o.x < cam.x + VW + SPOT.margin && o.y > cam.y - SPOT.margin && o.y < cam.y + VH + SPOT.margin;
-function alertTo(o) { if (!o.spotted) { o.alertT = 1.1; if (!o.home) o.home = { x: o.x, y: o.y }; } o.spotted = true; o.lostT = 0; }
+function alertTo(o) { if (!o.spotted) { o.alertT = 1.1; if (!o.home) o.home = { x: o.x, y: o.y }; } o.spotted = true; o.lostT = 0; o.srch = null; }
 function updateAwareness(o, dt) {
   o.alertT = Math.max(0, (o.alertT || 0) - dt);
   if (!player.alive) return;
   if (onScreen(o)) alertTo(o);
-  else if (o.spotted && (o.lostT = (o.lostT || 0) + dt) >= SPOT.lose) { o.spotted = false; o.home = { x: o.x, y: o.y }; o.wander = null; }   // lost you: idle from here
+  else if (o.spotted && (o.lostT = (o.lostT || 0) + dt) >= SPOT.lose) { o.spotted = false; o.home = { x: o.x, y: o.y }; o.wander = null; o.srch = null; }   // lost you: start searching
 }
 function drawAlerts() {
   for (const o of [...ships, ...sharks]) {
@@ -697,13 +738,19 @@ function steerAround(e, want, dt) {
 // Keeps a fighting distance and circles you, steering round islands, and lobs shots where you'll be.
 function updateEnemy(e, dt) {
   const p = player, dx = p.x - e.x, dy = p.y - e.y, d = hyp(dx, dy);
-  if (!e.spotted) {   // hasn't seen you: drift about its patch of sea, guns quiet
-    if (!e.home) e.home = { x: e.x, y: e.y };
-    e.wanderT = (e.wanderT || 0) - dt;
-    if (!e.wander || e.wanderT <= 0 || hyp(e.wander.x - e.x, e.wander.y - e.y) < 30) { e.wander = openSpotNear(NAV.ship, e.home.x, e.home.y, 200); e.wanderT = 5 + rand() * 4; }
-    const want = steerAround(e, Math.atan2(e.wander.y - e.y, e.wander.x - e.x), dt);
-    drive(e, Math.cos(want) * 0.4, Math.sin(want) * 0.4, dt);
-    e.reload = Math.max(e.reload, 0.8); return;
+  if (!e.zone && e.war) e.zone = { x: e.x, y: e.y, r: PATROL.r };
+  if (!e.spotted) {   // doesn't know where you are, guns quiet: warships patrol their ring, raiders go searching
+    e.reload = Math.max(e.reload, 0.8);
+    if (e.zone) {
+      e.wanderT = (e.wanderT || 0) - dt;
+      if (!e.wander || e.wanderT <= 0 || hyp(e.wander.x - e.x, e.wander.y - e.y) < 40) { e.wander = openSpotNear(NAV.ship, e.zone.x, e.zone.y, e.zone.r * 0.85); e.wanderT = 6 + rand() * 4; }
+      const want = steerAround(e, Math.atan2(e.wander.y - e.y, e.wander.x - e.x), dt);
+      drive(e, Math.cos(want) * 0.5, Math.sin(want) * 0.5, dt); return;
+    }
+    const h = searchHeading(e, NAV.ship, dt);
+    if (h === null) { drive(e, 0, 0, dt); return; }
+    const want = steerAround(e, h, dt);
+    drive(e, Math.cos(want) * 0.62, Math.sin(want) * 0.62, dt); return;
   }
   if (e.war) {   // war-shot: when ready and in range, stop, ring the bell, swing round to aim, then fire
     if (e.brace) { updateBrace(e, dt, () => { const t = d / (WAR.speed * (e.steel ? STEEL.warSpeed : 1)); return Math.atan2(p.y + p.vy * t * 0.6 - e.y, p.x + p.vx * t * 0.6 - e.x); }); return; }
@@ -715,8 +762,16 @@ function updateEnemy(e, dt) {
   const route = pathClear(NAV.ship, e.x, e.y, p.x, p.y) ? null : navDir(NAV.ship, e.x, e.y);   // no straight water to you: follow the flow field round
   if (route !== null) want = route;
   else if (d < 220) want += Math.PI * 0.72 * e.side; else if (d < 340) want += Math.PI / 2 * e.side;
+  let throttle = 0.85;
+  if (e.zone) {   // a warship never leaves its patrol ring: if you're outside it, it holds the edge nearest you and shoots from there
+    const Z = e.zone, pz = hyp(p.x - Z.x, p.y - Z.y) || 1, ez = hyp(e.x - Z.x, e.y - Z.y);
+    if (pz > Z.r * 0.8 || ez > Z.r) {
+      const tx = Z.x + (p.x - Z.x) / pz * Math.min(pz, Z.r * 0.7), ty = Z.y + (p.y - Z.y) / pz * Math.min(pz, Z.r * 0.7);
+      want = Math.atan2(ty - e.y, tx - e.x); if (hyp(tx - e.x, ty - e.y) < 50) throttle = 0.15;
+    }
+  }
   want = steerAround(e, want, dt);
-  drive(e, Math.cos(want) * 0.85, Math.sin(want) * 0.85, dt);
+  drive(e, Math.cos(want) * throttle, Math.sin(want) * throttle, dt);
   e.reload -= dt;
   if (e.reload <= 0 && p.alive && d < BALL.range + 20 && LEVEL.blockLobs && lineBlocked(e.x, e.y, p.x, p.y)) e.reload = 0.4;   // no clear line: wait
   if (e.reload <= 0 && p.alive && d < BALL.range + 20) {
@@ -973,12 +1028,9 @@ function updateShark(k, dt) {
     if (k.x < 60 || k.y < 60 || k.x > W - 60 || k.y > H - 60) k.fleeA = Math.atan2(H / 2 - k.y, W / 2 - k.x);   // turn back from the map's edge
     if (rand() < 0.6) puff(k.x - Math.cos(k.a) * 10, k.y - Math.sin(k.a) * 10, 'bubble', { size: 1.5 + rand() * 2, life: 0.5 });
     if (k.t <= 0) { k.mode = 'recover'; k.t = 1.5; }
-  } else if ((k.mode === 'circle' || k.mode === 'recover') && !k.spotted) {   // hasn't seen you: lazy loops round its home water
-    if (!k.home) k.home = { x: k.x, y: k.y };
-    k.orbitA += k.dir * 0.45 * dt;
-    let tx = k.home.x + Math.cos(k.orbitA) * 90, ty = k.home.y + Math.sin(k.orbitA) * 90;
-    if (NAV.shark.blocked[navCell(NAV.shark, tx, ty)]) { k.dir *= -1; k.orbitA += k.dir * 0.4; tx = k.home.x; ty = k.home.y; }
-    swimToward(k, tx, ty, SHARK.swim * 0.55, 2.4, dt);
+  } else if ((k.mode === 'circle' || k.mode === 'recover') && !k.spotted) {   // doesn't know where you are: goes searching
+    const h = searchHeading(k, NAV.shark, dt);
+    if (h === null) k.v *= 1 - dt; else swimToward(k, k.x + Math.cos(h) * 60, k.y + Math.sin(h) * 60, SHARK.swim * 0.75, 3.2, dt);
     if (k.mode === 'recover' && k.t <= 0) { k.mode = 'circle'; k.t = 2.5 + rand() * 3; }
   } else if (k.mode === 'circle' || k.mode === 'recover') {
     const clear = pathClear(NAV.shark, k.x, k.y, p.x, p.y), route = clear ? null : navDir(NAV.shark, k.x, k.y);
@@ -1898,12 +1950,13 @@ function damageKraken(at, n, x, y) {
     dropCoins(x, y, KRAKEN.loot);
   }
 }
+function eyeDogfish(E, n) { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand() * 0.6; sharks.push(Object.assign(makeShark(E.x + Math.cos(a) * 26, E.y + Math.sin(a) * 26), { dog: true, hp: 1, mode: 'recover', t: 1.2 + i * 0.3, a, v: SHARK.swim, spotted: true })); } }
 function hitEye(n, x, y) {   // a shot to the open eye: double damage, the eye snaps shut, and out comes a dogfish
   const E = kraken.eye; damageKraken(E, n * KRAKEN.eyeMult, x, y);
   if (kraken.dead) return;
   E.phase = 'close'; E.t = 0; sfx.squidRage();
   toast(`Right in the eye: ${n * KRAKEN.eyeMult} damage! But a dogfish slips out…`);
-  sharks.push(Object.assign(makeShark(E.x + (rand() - 0.5) * 40, E.y + (rand() - 0.5) * 40), { dog: true, hp: 1, mode: 'recover', t: 1.5, spotted: true }));
+  eyeDogfish(E, 1);
 }
 function scareDogfish(x, y) { scareSharks(x, y, 80, k => k.dog); }   // a cannonball landing near a dogfish sends it off for good
 function scareSharks(x, y, r, which) {   // the scared ones head straight for the nearest edge and never come back
@@ -1942,7 +1995,8 @@ function updateKraken(dt) {
   K.attacks = K.attacks.filter(at => !(at.phase === 'sink' && at.t >= KRAKEN.sink));
   if (K.eye) {   // surfacing -> open -> closing
     const E = K.eye; E.t += dt;
-    if (E.phase === 'surface' && E.t >= KRAKEN.eyeSurface) { E.phase = 'open'; E.t = 0; sfx.rumble(); if (!K.eyeTold) { K.eyeTold = true; toast("The Kraken's eye is open! Hit it for double damage."); } }
+    if (E.phase === 'surface' && E.t >= KRAKEN.eyeSurface) { E.phase = 'open'; E.t = 0; sfx.rumble(); if (!K.eyeTold && !K.dogBurst) { K.eyeTold = true; toast("The Kraken's eye is open! Hit it for double damage."); } }
+    if (K.dogBurst && E.phase !== 'surface') { K.dogBurst = false; eyeDogfish(E, 3); sfx.squidRage(); toast('The Kraken is wounded: three dogfish pour out of its eye!'); }
     else if (E.phase === 'open' && E.t >= KRAKEN.eyeOpen) { E.phase = 'close'; E.t = 0; }
     else if (E.phase === 'close' && E.t >= 0.5) { K.eye = null; K.eyeCd = KRAKEN.eyeEvery[0] + rand() * (KRAKEN.eyeEvery[1] - KRAKEN.eyeEvery[0]); }
   }
@@ -1964,7 +2018,8 @@ function updateKraken(dt) {
   K.sharkCd -= dt;
   if (K.sharkCd <= 0) { K.sharkCd = KRAKEN.sharkEvery; if (sharks.filter(k => k.alive && !k.hammer && !k.dog).length < KRAKEN.maxSharks) { spawnFromEdge(false); toast('The Kraken calls a shark to its side!'); } }
   while (K.scrapAt.length && frac <= K.scrapAt[0]) { K.scrapAt.shift(); spawnScrap(); }   // wreckage at 75%, 50% and 25% health
-  if (!K.hammerDone && frac <= 0.5) { K.hammerDone = true; spawnFromEdge(true); toast('The Kraken is wounded and furious: a hammerhead answers its call!'); }
+  if (!K.hammerDone && frac <= 0.5) { K.hammerDone = true; spawnFromEdge(true); toast('The Kraken is wounded and furious: a hammerhead answers its call!');
+    K.dogBurst = true; if (!K.eye) K.eyeCd = 0; }   // and the eye surfaces to let out three dogfish
 }
 function drawKrakenWater() {   // its vast shadow, its eye, and the dark spots where tentacles will rise
   const K = kraken; if (!K) return;
