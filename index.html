@@ -1872,9 +1872,10 @@ const BOSS = {
   revUp: 3,             // seconds to rev up
   revHold: 1.5,         // seconds at top speed
   revDown: 3,           // seconds to wind down
-  revFire: 0.8,         // seconds between volleys
+  revFireSlow: 0.7,     // seconds between volleys at its slowest...
+  revFireFast: 0.3,     // ...and at top speed (it fires faster the faster it spins)
   // "steady" attack: constant speed; all ten fire each time the barrels get halfway to the next barrel's place
-  steadySpeed: 0.45,    // speed (also sets how often it fires: faster turning = more volleys)
+  steadySpeed: 0.7,     // speed (also sets how often it fires: faster turning = more volleys; 0.7 = one every ~0.45 s)
   steadyTime: 6,        // seconds it lasts
   steadyRamp: 0.3,      // seconds to get up to speed
   // between attacks
@@ -1887,7 +1888,7 @@ const BOSS = {
 const ease = k => k * k * (3 - 2 * k);
 function bossThink(t, dt) {
   const step = Math.PI * 2 / BOSS.guns;
-  if (!t.atk) { t.atk = BOSS.script[0]; t.atkT = 0; t.dir = 1; t.spin = 0; t.next = 0; t.fireT = BOSS.revFire; }
+  if (!t.atk) { t.atk = BOSS.script[0]; t.atkT = 0; t.dir = 1; t.spin = 0; t.next = 0; t.fireT = BOSS.revFireSlow; }
   t.atkT += dt;
   let want = 0;                                                                // ring speed this frame (rad/s, unsigned)
   if (t.atk === 'rev') {
@@ -1896,7 +1897,10 @@ function bossThink(t, dt) {
          : k < BOSS.revUp + BOSS.revHold ? BOSS.revFast
          : BOSS.revFast - (BOSS.revFast - BOSS.revSlow) * ease(Math.min(1, (k - BOSS.revUp - BOSS.revHold) / BOSS.revDown));
     t.fireT -= dt;
-    if (t.fireT <= 0 && player.alive) { t.fireT += BOSS.revFire; bossVolley(t); }
+    // fires faster the faster it spins: the gap goes from revFireSlow (at revSlow) to revFireFast (at revFast)
+    const sp = clamp((want - BOSS.revSlow) / Math.max(0.01, BOSS.revFast - BOSS.revSlow), 0, 1), gap = BOSS.revFireSlow + (BOSS.revFireFast - BOSS.revFireSlow) * sp;
+    t.fireT = Math.min(t.fireT, gap);   // revving up: don't sit on an old, longer wait
+    if (t.fireT <= 0 && player.alive) { t.fireT += gap; bossVolley(t); }
     if (k >= BOSS.revUp + BOSS.revHold + BOSS.revDown) bossHalt(t);
   } else if (t.atk === 'steady') {
     want = BOSS.steadySpeed * ease(Math.min(1, t.atkT / BOSS.steadyRamp));
@@ -1907,7 +1911,7 @@ function bossThink(t, dt) {
     want = t.haltFrom * (1 - Math.min(1, t.atkT / BOSS.halt));
     if (t.atkT >= BOSS.halt) {
       t.dir = -t.dir; t.next = (t.next + 1) % BOSS.script.length; t.atk = BOSS.script[t.next]; t.atkT = 0;
-      t.fireT = BOSS.revFire; t.half = 0; want = 0;
+      t.fireT = BOSS.revFireSlow; t.half = 0; want = 0;
     }
   }
   t.spin = t.dir * want; t.turret += t.spin * dt;
@@ -3514,7 +3518,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.75 (1 Dec 2026)';
+const GAME_VERSION = '1.76 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
