@@ -18,6 +18,15 @@ and Atoll Abe's Outpost (the whaler or the steel hull: you can only have one).
 
 These are the default controls: every one of them can be rebound to any key or mouse button in **Menu → Change controls**, and your choice is remembered.
 
+## Multiplayer
+
+Menu → **Multiplayer**: one player hosts and gets a four-letter code; up to three friends join with it.
+
+- **Battle**: every ship for itself in a rocky arena with a few sharks. Last ship afloat wins the round; best of 3. Everyone has the war-shot.
+- **Co-op campaign**: sail the levels together. Gold is shared and the host does the shopping for the whole fleet. If every ship sinks, the level starts again; a ship that sinks comes back half-patched on the next level.
+
+The host's browser runs the game and sends everyone else snapshots. Players connect browser to browser with PeerJS, or through the Me Tanks relay (see `../relay/`, which only accepts this site's address). Two windows of the game on one computer can also play together, which is handy for testing.
+
 Finish the campaign to unlock a level select and a level builder (choose the waters and how many foes and hazards to face).
 
 On phones: drag on the left side to sail, tap the water to fire, and use the on-screen harpoon and war-shot buttons.
