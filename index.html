@@ -1468,6 +1468,8 @@ function loadMission(n, fresh) {
   dctx.clearRect(0, 0, W, H);
   wallsDirty = true;
   state = 'intro'; stateT = labMode || customMode ? 2.2 : PREVIEW_S;   // campaign/practice/showcase: a short frozen look at the board
+  bossIntro = null; bossIntroPending = false;
+  if (fresh && !labMode && !devMode && !customMode && !shelfMode && !mp.active && tanks.some(t => t.cfg.boss)) { stageBossIntro(); bossIntroPending = !!bossIntro; }
 }
 
 // ---------- Static layers: play mat + toy blocks ----------
@@ -1881,6 +1883,12 @@ const BOSS = {
   steadyRamp: 0.3,      // seconds to get up to speed
   // between attacks
   halt: 1,              // seconds to slow to a halt before reversing
+  // the intro (first arrival at the mission, not retries): a Sentry between two walls, a growing shadow, impact, dust
+  introCalm: 0.8,       // seconds of calm before the shadow appears
+  introShadow: 2.6,     // seconds for the shadow to grow from a dot to full size
+  introBlur: 0.35,      // seconds the falling blur is visible before impact
+  dustHold: 1,          // seconds the dust hides the whole screen
+  dustFade: 1.8,        // seconds for the dust to clear
   // looks (changing these alters the drawing)
   guns: 10,             // cannons round the ring
   tip: 19,              // cannon length (tank units, drawn 4x)
@@ -1917,6 +1925,68 @@ function bossThink(t, dt) {
   }
   t.spin = t.dir * want; t.turret += t.spin * dt;
 }
+// ---------- Boss intro ----------
+// Staged on a fresh arrival at the boss mission: a decoy Sentry where the boss will land, a 3-wide brick wall one tile
+// above and below it, the real boss hidden. Then a shadow grows over the Sentry, a blur falls, impact: dust covers
+// everything, the Sentry and walls are gone and the boss is there. Then the usual Get ready.
+let bossIntroPending = false, bossIntro = null;   // { boss, decoy, walls: [[c, r]], impact }
+function stageBossIntro() {
+  const boss = tanks.find(t => t.cfg.boss); if (!boss) return;
+  const c = Math.floor(boss.x / CELL), r = Math.floor(boss.y / CELL), walls = [];
+  for (const dr of [-2, 2]) for (let dc = -1; dc <= 1; dc++) { const cc = c + dc, rr_ = r + dr; if (cc >= 0 && rr_ >= 0 && cc < COLS && rr_ < ROWS && !grid[rr_][cc]) { grid[rr_][cc] = 1; walls.push([cc, rr_]); } }
+  const decoy = makeTank(boss.x, boss.y, TYPES[1], false); decoy.decoy = true; tanks.push(decoy);
+  boss.hidden = true; wallsDirty = true;
+  bossIntro = { boss, decoy, walls, impact: false };
+}
+const introImpactAt = () => BOSS.introCalm + BOSS.introShadow;
+function bossIntroTick(dt) {   // state 'bossIntro': stateT counts up
+  const I = bossIntro; if (!I) { state = 'intro'; stateT = PREVIEW_S; return; }
+  stateT += dt;
+  const T = introImpactAt();
+  if (!I.whistle && stateT > T - 1.2) { I.whistle = true; beep(1300, 1.2, 'sine', 0.03, 220); }   // something coming down
+  if (!I.impact && stateT >= T) {
+    I.impact = true;
+    tanks = tanks.filter(t => t !== I.decoy);                                            // crushed
+    for (const [c, r] of I.walls) { grid[r][c] = 0; crateDebrisFx(c * CELL + CELL / 2, r * CELL + CELL / 2); }
+    wallsDirty = true; gridVersion++; I.boss.hidden = false;
+    shake = 22; boom(0.7, 1.6); beep(55, 0.9, 'sine', 0.25, 30);
+    for (let i = 0; i < 70; i++) { const a = rand() * 6.283, d = rand() * 90; puff(I.boss.x + Math.cos(a) * d, I.boss.y + Math.sin(a) * d * 0.8, 1, '#e7cf9f', 160 + rand() * 160, 1.2 + rand() * 1.2, 14 + rand() * 12, { z: 6, grow: 40, vz: 20 }); }
+  }
+  if (stateT >= T + BOSS.dustHold + BOSS.dustFade) { bossIntro = null; state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false; }
+}
+// drawn over the board (in board space): the growing shadow, then the falling blur just before impact
+function drawBossIntroWorld() {
+  const I = bossIntro; if (!I || I.impact) return;
+  const X = I.boss.x, Y = I.boss.y, k = clamp((stateT - BOSS.introCalm) / BOSS.introShadow, 0, 1);
+  if (k > 0) {
+    const g = k * k, rx = 0.5 + 108 * g, ry = 0.5 + 100 * g;                                      // a dot that grows faster and faster, to cover the walls
+    const sh = ctx.createRadialGradient(X, Y, 0, X, Y, rx); sh.addColorStop(0, `rgba(30,18,8,${0.25 + 0.4 * k})`); sh.addColorStop(0.7, `rgba(30,18,8,${0.2 + 0.35 * k})`); sh.addColorStop(1, 'rgba(30,18,8,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(X, Y, rx, ry, 0, 0, 6.283); ctx.fill();
+  }
+  const left = introImpactAt() - stateT;
+  if (left < BOSS.introBlur) {   // a blurred brick-red mass dropping onto the spot, streaked by its speed
+    const f = 1 - left / BOSS.introBlur, y = Y - 70 - (1 - f) * 520;
+    ctx.save(); ctx.filter = 'blur(10px)';
+    const g = ctx.createLinearGradient(0, y - 260, 0, y); g.addColorStop(0, 'rgba(176,80,58,0)'); g.addColorStop(1, 'rgba(150,64,46,.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(X, y - 110, 70, 150, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(120,48,34,.95)'; ctx.beginPath(); ctx.ellipse(X, y, 85, 55, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+}
+// drawn over the whole screen (canvas space): dust that hides everything, then clears
+function drawBossIntroDust() {
+  const I = bossIntro; if (!I || !I.impact) return;
+  const t = stateT - introImpactAt(), a = t < BOSS.dustHold ? 1 : 1 - clamp((t - BOSS.dustHold) / BOSS.dustFade, 0, 1);
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = '#d9bf8e'; ctx.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 14; i++) {   // big drifting billows so the cloud has some shape as it thins
+    const bx = (i * 173 % CW) + Math.sin(gameTime * 0.7 + i) * 40, by = (i * 97 % CH) + Math.cos(gameTime * 0.5 + i * 2) * 30, br = 120 + (i % 4) * 40;
+    const g = ctx.createRadialGradient(bx, by, 0, bx, by, br); g.addColorStop(0, i % 2 ? 'rgba(240,222,186,.8)' : 'rgba(190,160,112,.6)'); g.addColorStop(1, 'rgba(217,191,142,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
 function bossHalt(t) { t.haltFrom = Math.abs(t.spin); t.atk = 'halt'; t.atkT = 0; }
 function bossVolley(t) {   // all ten cannons at once
   const step = Math.PI * 2 / BOSS.guns;
@@ -1934,7 +2004,7 @@ function fireCannon(t, a, i) {
 // health bar over a tank with hp
 function drawBossBars() {
   for (const t of tanks) {
-    if (!t.alive || !t.cfg.hp) continue;
+    if (!t.alive || !t.cfg.hp || t.hidden) continue;
     if (t.cfg.boss) t.cfg.hp = BOSS.hp;
     const hp = Math.max(0, t.hp ?? t.cfg.hp), w = 150, x = t.x - w / 2, y = Math.max(-40, t.y - (t.cfg.scale || 1) * (20 - BOSS.drop) - 112);   // above the cannons
     ctx.fillStyle = 'rgba(40,20,10,.55)'; rr(ctx, x - 3, y - 3, w + 6, 14, 6); ctx.fill();
@@ -2665,7 +2735,7 @@ document.getElementById('footFull').classList.toggle('hidden', runningAsApp);
 // show the controls only on touch screens, and only while a game is being played
 function touchUiTick() {
   if (!isTouch) return;
-  const playing = mp.active ? !['lobby', 'matchEnd'].includes(mp.phase) : ['play', 'intro', 'dying', 'clear'].includes(state);
+  const playing = mp.active ? !['lobby', 'matchEnd'].includes(mp.phase) : ['play', 'intro', 'bossIntro', 'dying', 'clear'].includes(state);
   document.getElementById('tPause').classList.toggle('hidden', mp.active && mp.role !== 'host');   // only the host pauses multiplayer
   if (playing === touchShown) return;
   touchShown = playing; touchPanel.classList.toggle('hidden', !playing);
@@ -2946,6 +3016,7 @@ function beginFight() {   // briefing -> frozen preview of the board -> fight
   if (state !== 'brief') return;
   $('brief').classList.add('hidden'); $('briefGo').blur(); audio();
   state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false;
+  if (bossIntroPending) { bossIntroPending = false; state = 'bossIntro'; stateT = 0; }   // the boss arrives first
 }
 $('briefGo').onclick = beginFight;
 // small "Get ready" pill on the top rim during the frozen preview (the board itself stays clear)
@@ -3071,6 +3142,7 @@ function update(dt) {
   for (const t of tanks) t.recoil = Math.max(0, t.recoil - dt * 6);
   if (mp.active) { mpTick(dt); updateParticles(dt); return; }   // multiplayer runs its own match loop
   if (state === 'brief') { if (briefLeft() <= 0) beginFight(); else briefCountdown(); }
+  if (state === 'bossIntro') bossIntroTick(dt);
   if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; wantFire = wantMine = false; beep(660, 0.12, 'square', 0.04); beep(990, 0.18, 'square', 0.03); } }
   if (state === 'play' || state === 'dying' || state === 'clear') {
     if (state === 'play' && player.alive) updatePlayer(dt); else { wantFire = wantMine = false; player.vx = player.vy = 0; }
@@ -3139,6 +3211,7 @@ const toLocal = (x, y, a) => [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a
 // how much a side whose outward direction is (nx, ny) in the tank's rotated space faces the light: 0..1
 const litSide = (nx, ny, a) => Math.max(0, (nx * Math.cos(a) - ny * Math.sin(a)) * LIGHT_X + (nx * Math.sin(a) + ny * Math.cos(a)) * LIGHT_Y);
 function drawTank(t) {
+  if (t.hidden) return;   // the boss before it lands
   const c = t.cfg, col = c.color, X = t.x, Y = t.y, B = t.body, T = t.turret;
   let alpha = 1;
   // Phantom: completely invisible until it fires or lays a mine, then fades back out
@@ -3451,6 +3524,7 @@ function draw() {
       for (const e of list) { if (e.cfg) drawTank(e); else drawBullet(e); }
     }
   }
+  drawBossIntroWorld();
   drawParticles();
   drawRails();
   drawZaps();
@@ -3467,6 +3541,7 @@ function draw() {
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
   }
   else if (state === 'dying' && stateT < 1.3) banner('Tank Down', lives > 0 ? `${lives} spare tank${lives === 1 ? '' : 's'} left` : 'No spares left…');
+    drawBossIntroDust();
     if (mp.active) mpDrawOverlay();
 }
 // Tank debug overlay: route target (dashed line), aim point (red x), behaviour label
@@ -3504,7 +3579,7 @@ function banner(t1, t2) {
 let lastHud = '';
 function hud() {
   if (mp.active) return;
-  const enemies = tanks.filter(t => t.alive && !t.isPlayer).length;
+  const enemies = tanks.filter(t => t.alive && !t.isPlayer && !t.decoy).length;
   const s = `${mission}|${Math.max(0, lives)}|${enemies}|${score}|${best}`;
   if (s === lastHud) return; lastHud = s;
   $('hMission').textContent = customMode ? customLevel.name : labMode ? (labKind === 'tank' ? 'Tank Lab' : 'Music Lab') : selectMode ? `Practice ${mission}` : devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : mission; $('hLives').textContent = Math.max(0, lives); $('hEnemies').textContent = enemies;
@@ -3522,7 +3597,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.80 (1 Dec 2026)';
+const GAME_VERSION = '1.81 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
