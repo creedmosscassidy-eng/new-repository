@@ -1885,7 +1885,7 @@ const BOSS = {
   halt: 1,              // seconds to slow to a halt before reversing
   // the intro (first arrival at the mission, not retries): a Sentry between two walls, a growing shadow, impact, dust
   introCalm: 1.2,       // seconds of calm before the shadow appears (the Get ready bar starts, then stalls)
-  introBar: 0.25,       // how far the Get ready bar gets (0-1 of its way) before it stalls
+  introBar: 0.75,       // how far the Get ready bar drains (0-1 of its way) before it stalls: 0.75 leaves it 25% full
   introShadow: 2.6,     // seconds for the shadow to grow from a dot to full size
   introBlur: 0.18,      // seconds the falling blur is visible before impact
   dustHold: 1,          // seconds the dust hides the whole screen
@@ -2821,7 +2821,7 @@ const levelInfoCache = new Map();
 function levelInfo(n) {   // which enemy types a mission has, and whether a new type debuts there
   if (!levelInfoCache.has(n)) {
     const def = missionDef(n), types = [...new Set(def.enemies.map(e => e.type))].sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
-    levelInfoCache.set(n, { types, count: def.enemies.length, debut: DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n) });
+    levelInfoCache.set(n, { types, count: def.enemies.length, debut: types.find(k => TYPES[k].boss && TYPES[k].unlock === n) ?? DIFFICULTY_ORDER.find(k => TYPES[k].unlock === n) });   // a boss mission names its boss
   }
   return levelInfoCache.get(n);
 }
@@ -3003,8 +3003,9 @@ function missionType(types, count, debut) {   // a one-word flavour for the brie
 function showBrief() {
   state = 'brief'; briefEnd = performance.now() + BRIEF_S * 1000; briefCountdown();
   const counts = {}; for (const s of spawnList) if (!s.dead) counts[s.type] = (counts[s.type] || 0) + 1;
+  if (bossIntroPending) { for (const k in counts) delete counts[k]; counts[1] = 1; }   // the boss is a surprise: the briefing shows the Sentry it lands on
   const types = DIFFICULTY_ORDER.filter(k => counts[k]), total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const debut = devMode || mission === 1 ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // mission 1's tank isn't "new"
+  const debut = devMode || mission === 1 || bossIntroPending ? null : DIFFICULTY_ORDER.find(k => TYPES[k].unlock === mission);   // (no hint of the boss either)   // mission 1's tank isn't "new"
   $('briefKicker').textContent = devMode ? `Showcase ${mission}/${DEV_ORDER.length}` : shelfMode ? 'Shelved mission' : selectMode ? 'Practice' : 'Campaign';
   $('briefTitle').textContent = devMode ? TYPES[DEV_ORDER[mission - 1]].name : `Mission ${mission}`;
   $('briefType').textContent = missionType(types, total, debut);
@@ -3613,7 +3614,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.82 (1 Dec 2026)';
+const GAME_VERSION = '1.84 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
