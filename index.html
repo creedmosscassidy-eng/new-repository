@@ -1125,8 +1125,8 @@ const LEVELS = [
 ];
 // Hand-made missions that replace a generated one (missions 11+ are otherwise generated)
 const MISSION_OVERRIDES = {
-  // mission 20: the boss fight. Davinci in the middle, you on the left, a little cover to duck behind
-  20: ['......................','......................','...##.............##..','......................','......x.........x.....','......................','.P.........D..........','......................','......x.........x.....','......................','...##.............##..','......................','......................'],
+  // mission 20: the boss fight. An empty arena: Davinci in the middle, you on the left
+  20: ['......................','......................','......................','......................','......................','......................','.P.........D..........','......................','......................','......................','......................','......................','......................'],
 };
 const campaignMap = n => MISSION_OVERRIDES[n] ? parseMap(MISSION_OVERRIDES[n]) : n <= LEVELS.length ? parseMap(LEVELS[n - 1]) : genLevel(n);
 // The campaign ends after this mission for now (missions 11+ are generated). Clearing it shows "Campaign complete".
@@ -1864,7 +1864,7 @@ const BOSS = {
   hp: 25,               // hits it takes to destroy
   mineHits: 3,          // how many hits a mine counts for
   ballSpeed: 150,       // cannonball speed (regular enemy bullets: 160-230)
-  ballBounces: 1,       // wall bounces per cannonball (0 = they break on the first wall)
+  ballBounces: 0,       // wall bounces per cannonball (0 = they break on the first wall)
   // attack order: the list runs in order and repeats; between attacks it slows to a halt and reverses direction
   script: ['rev', 'steady'],
   // "rev" attack: starts slow, revs up to a fast spin, holds it, winds down, firing all ten cannons on a timer
@@ -1874,7 +1874,7 @@ const BOSS = {
   revHold: 1.5,         // seconds at top speed
   revDown: 3,           // seconds to wind down
   revFireSlow: 0.7,     // seconds between volleys at its slowest...
-  revFireFast: 0.3,     // ...and at top speed (it fires faster the faster it spins)
+  revFireFast: 0.175,   // ...and at top speed (it fires faster the faster it spins)
   // "steady" attack: constant speed; all ten fire each time the barrels get halfway to the next barrel's place
   steadySpeed: 0.7,     // speed (also sets how often it fires: faster turning = more volleys; 0.7 = one every ~0.45 s)
   steadyTime: 6,        // seconds it lasts
@@ -3519,7 +3519,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.77 (1 Dec 2026)';
+const GAME_VERSION = '1.79 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
