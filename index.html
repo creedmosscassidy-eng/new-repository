@@ -2040,7 +2040,7 @@ function railSafe(t) {
 function railHits(t) {   // the beam stays deadly for its whole second: anything in it is destroyed
   const [x0, y0, x1, y1] = railLine(t);
   for (const o of tanks) if (o !== t && o.alive && segDist(o.x, o.y, x0, y0, x1, y1) < o.r + RAIL_HALF) killTank(o, t);
-  for (const b of bullets) if (!b.dead && segDist(b.x, b.y, x0, y0, x1, y1) < RAIL_HALF + 3) b.dead = true;
+  for (const b of bullets) if (!b.dead && !b.cannon && segDist(b.x, b.y, x0, y0, x1, y1) < RAIL_HALF + 3) b.dead = true;   // cannonballs pass through beams
 }
 function railBreak(t) {   // the beam smashes every sandcastle along its line (bricks and holes are untouched)
   const [x0, y0, x1, y1] = railLine(t), L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
@@ -2134,7 +2134,10 @@ function updateBullets(dt) {
   }
   for (let i = 0; i < bullets.length; i++) { const a = bullets[i]; if (a.dead) continue;
     for (let j = i + 1; j < bullets.length; j++) { const b = bullets[j]; if (b.dead) continue;
-      if (Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8) { a.dead = b.dead = true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; puff(x, y, 8, '#fff3c0', 90, 0.2, 3, { z: 10, glow: true }); puff(x, y, 4, '#efe7da', 30, 0.5, 4, { z: 10, grow: 8 }); beep(700, 0.05, 'square', 0.03, 300); break; } } }
+      if (Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8) {
+        if (a.cannon && b.cannon) continue;   // cannonballs only break to mines and Kamikaze blasts: they plow through other shots
+        if (a.cannon || b.cannon) { const s = a.cannon ? b : a; s.dead = true; puff(s.x, s.y, 5, '#efe7da', 40, 0.3, 3, { z: 10, grow: 5 }); beep(300, 0.04, 'triangle', 0.025); if (s === a) break; continue; }
+        a.dead = b.dead = true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; puff(x, y, 8, '#fff3c0', 90, 0.2, 3, { z: 10, glow: true }); puff(x, y, 4, '#efe7da', 30, 0.5, 4, { z: 10, grow: 8 }); beep(700, 0.05, 'square', 0.03, 300); break; } } }
   bullets = bullets.filter(b => !b.dead);
 }
 
@@ -3519,7 +3522,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.79 (1 Dec 2026)';
+const GAME_VERSION = '1.80 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
