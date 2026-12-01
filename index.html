@@ -1468,7 +1468,7 @@ function loadMission(n, fresh) {
   dctx.clearRect(0, 0, W, H);
   wallsDirty = true;
   state = 'intro'; stateT = labMode || customMode ? 2.2 : PREVIEW_S;   // campaign/practice/showcase: a short frozen look at the board
-  bossIntro = null; bossIntroPending = false;
+  stopWhistle(bossIntro); bossIntro = null; bossIntroPending = false; noReadyBar = false;
   if (fresh && !labMode && !devMode && !customMode && !shelfMode && !mp.active && tanks.some(t => t.cfg.boss)) { stageBossIntro(); bossIntroPending = !!bossIntro; }
 }
 
@@ -1884,9 +1884,10 @@ const BOSS = {
   // between attacks
   halt: 1,              // seconds to slow to a halt before reversing
   // the intro (first arrival at the mission, not retries): a Sentry between two walls, a growing shadow, impact, dust
-  introCalm: 0.8,       // seconds of calm before the shadow appears
+  introCalm: 1.2,       // seconds of calm before the shadow appears (the Get ready bar starts, then stalls)
+  introBar: 0.25,       // how far the Get ready bar gets (0-1 of its way) before it stalls
   introShadow: 2.6,     // seconds for the shadow to grow from a dot to full size
-  introBlur: 0.35,      // seconds the falling blur is visible before impact
+  introBlur: 0.18,      // seconds the falling blur is visible before impact
   dustHold: 1,          // seconds the dust hides the whole screen
   dustFade: 1.8,        // seconds for the dust to clear
   // looks (changing these alters the drawing)
@@ -1929,7 +1930,7 @@ function bossThink(t, dt) {
 // Staged on a fresh arrival at the boss mission: a decoy Sentry where the boss will land, a 3-wide brick wall one tile
 // above and below it, the real boss hidden. Then a shadow grows over the Sentry, a blur falls, impact: dust covers
 // everything, the Sentry and walls are gone and the boss is there. Then the usual Get ready.
-let bossIntroPending = false, bossIntro = null;   // { boss, decoy, walls: [[c, r]], impact }
+let bossIntroPending = false, bossIntro = null, noReadyBar = false;   // noReadyBar: the wait after the boss lands has no bar   // { boss, decoy, walls: [[c, r]], impact }
 function stageBossIntro() {
   const boss = tanks.find(t => t.cfg.boss); if (!boss) return;
   const c = Math.floor(boss.x / CELL), r = Math.floor(boss.y / CELL), walls = [];
@@ -1939,20 +1940,34 @@ function stageBossIntro() {
   bossIntro = { boss, decoy, walls, impact: false };
 }
 const introImpactAt = () => BOSS.introCalm + BOSS.introShadow;
+// a falling bomb's whistle over d seconds: starts quiet and high, ends loud and low (stopped early by the crash)
+function bombWhistle(d) {
+  const a = audio(); if (!a || muted || d <= 0) return null;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain(), v = a.createOscillator(), vg = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(1700, t); o.frequency.exponentialRampToValueAtTime(330, t + d);
+  v.frequency.value = 7; vg.gain.value = 12; v.connect(vg).connect(o.frequency);                 // a slight warble, like air rushing past
+  g.gain.setValueAtTime(0.0015, t); g.gain.exponentialRampToValueAtTime(0.11, t + d);
+  o.connect(g).connect(sfxOut(a)); o.start(t); v.start(t); o.stop(t + d + 0.05); v.stop(t + d + 0.05);
+  return { o, v, g, a };
+}
+function stopWhistle(I) {
+  const w = I && I.osc; if (!w) return; I.osc = null;
+  const t = w.a.currentTime; try { w.g.gain.cancelScheduledValues(t); w.g.gain.setValueAtTime(0, t); w.o.stop(t + 0.01); w.v.stop(t + 0.01); } catch (e) {}
+}
 function bossIntroTick(dt) {   // state 'bossIntro': stateT counts up
   const I = bossIntro; if (!I) { state = 'intro'; stateT = PREVIEW_S; return; }
   stateT += dt;
   const T = introImpactAt();
-  if (!I.whistle && stateT > T - 1.2) { I.whistle = true; beep(1300, 1.2, 'sine', 0.03, 220); }   // something coming down
+  if (!I.whistle && stateT >= BOSS.introCalm) { I.whistle = true; I.osc = bombWhistle(T - stateT); }   // something coming down
   if (!I.impact && stateT >= T) {
-    I.impact = true;
+    I.impact = true; stopWhistle(I);
     tanks = tanks.filter(t => t !== I.decoy);                                            // crushed
     for (const [c, r] of I.walls) { grid[r][c] = 0; crateDebrisFx(c * CELL + CELL / 2, r * CELL + CELL / 2); }
     wallsDirty = true; gridVersion++; I.boss.hidden = false;
     shake = 22; boom(0.7, 1.6); beep(55, 0.9, 'sine', 0.25, 30);
     for (let i = 0; i < 70; i++) { const a = rand() * 6.283, d = rand() * 90; puff(I.boss.x + Math.cos(a) * d, I.boss.y + Math.sin(a) * d * 0.8, 1, '#e7cf9f', 160 + rand() * 160, 1.2 + rand() * 1.2, 14 + rand() * 12, { z: 6, grow: 40, vz: 20 }); }
   }
-  if (stateT >= T + BOSS.dustHold + BOSS.dustFade) { bossIntro = null; state = 'intro'; stateT = PREVIEW_S; wantFire = wantMine = false; }
+  if (stateT >= T + BOSS.dustHold + BOSS.dustFade) { bossIntro = null; state = 'intro'; stateT = PREVIEW_S; noReadyBar = true; wantFire = wantMine = false; }
 }
 // drawn over the board (in board space): the growing shadow, then the falling blur just before impact
 function drawBossIntroWorld() {
@@ -3020,8 +3035,8 @@ function beginFight() {   // briefing -> frozen preview of the board -> fight
 }
 $('briefGo').onclick = beginFight;
 // small "Get ready" pill on the top rim during the frozen preview (the board itself stays clear)
-function drawGetReady() {
-  const k = clamp(stateT / PREVIEW_S, 0, 1), w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
+function drawGetReady(k = clamp(stateT / PREVIEW_S, 0, 1)) {   // k: how full the bar is (it drains to 0)
+  const w = 170, h = 34, x = CW / 2 - w / 2, y = 12;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, x + 2, y + 4, w, h, 17); ctx.fill();
   ctx.fillStyle = '#fff4df'; rr(ctx, x, y, w, h, 17); ctx.fill();
   ctx.fillStyle = '#c0392b'; rr(ctx, x + 12, y + h - 7, (w - 24) * k, 3, 1.5); ctx.fill();
@@ -3535,7 +3550,8 @@ function draw() {
   if (state === 'intro' && labMode && labKind === 'tank') banner('Tank Lab', 'Spawn tanks from the Tank debug panel · you can\'t be destroyed');
   else if (state === 'intro' && labMode) banner('Music Lab', 'Spawn tanks from the panel to build the orchestra');
   else if (state === 'intro' && customMode) banner(customLevel.name, `Test run  ·  ${tanks.length - 1} enemy tank${tanks.length - 1 === 1 ? '' : 's'}  ·  dying just retries  ·  Q goes back to the builder`);
-  else if (state === 'intro') drawGetReady();
+  else if (state === 'intro') { if (!noReadyBar) drawGetReady(); }
+  else if (state === 'bossIntro' && bossIntro && !bossIntro.impact) drawGetReady(1 - BOSS.introBar * (1 - Math.pow(1 - clamp(stateT / BOSS.introCalm, 0, 1), 3)));   // drains, slows, stalls
   else if (state === 'clear' && stateT < 2.6) {
     const killLine = Object.entries(kills).map(([k, v]) => `${k} ×${v}`).join('   ');
     banner(clearBonus ? 'Flawless Clear!' : 'Mission Clear!', [clearBonus.replace(/^Flawless! /, ''), killLine].filter(Boolean).join('  ·  ') || ' ');
@@ -3597,7 +3613,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.81 (1 Dec 2026)';
+const GAME_VERSION = '1.82 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
