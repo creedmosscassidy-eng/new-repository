@@ -1864,6 +1864,7 @@ const BOSS = {
   hp: 25,               // hits it takes to destroy
   mineHits: 3,          // how many hits a mine counts for
   ballSpeed: 150,       // cannonball speed (regular enemy bullets: 160-230)
+  ballBounces: 1,       // wall bounces per cannonball (0 = they break on the first wall)
   // attack order: the list runs in order and repeats; between attacks it slows to a halt and reverses direction
   script: ['rev', 'steady'],
   // "rev" attack: starts slow, revs up to a fast spin, holds it, winds down, firing all ten cannons on a timer
@@ -1927,7 +1928,7 @@ function fireCannon(t, a, i) {
   // starts where the cannon mouth appears on screen (it's raised, so up by its height less a bullet's), so the ball you see is its hitbox
   const d = (BOSS.tip + 1) * (t.cfg.scale || 1), x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d - ((18 - BOSS.drop) * 4 - 11), sp = BOSS.ballSpeed * SHOT_SPEED_SCALE;
   if (bulletSolid(x, y)) return;                                // that cannon is pointing into a wall
-  bullets.push({ id: ++entitySeq, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, bounces: 0, owner: t, rocket: false, cannon: true, age: 0, dead: false });
+  bullets.push({ id: ++entitySeq, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, bounces: BOSS.ballBounces, owner: t, rocket: false, cannon: true, age: 0, dead: false });
   puff(x, y - 23, 6, '#e9e1d4', 50, 0.5, 6, { z: 10, grow: 10 }); t.recoil = 1;   // smoke at the mouth (y is already raised)
 }
 // health bar over a tank with hp
@@ -3518,7 +3519,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 6, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.76 (1 Dec 2026)';
+const GAME_VERSION = '1.77 (1 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
