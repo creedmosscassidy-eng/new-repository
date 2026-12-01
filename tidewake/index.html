@@ -63,7 +63,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
 #goalNotice button{grid-column:2;grid-row:1/3}
 #wrap.boss #toast{top:62px}
 button.pill{border:0;cursor:pointer}
-#builder{position:fixed;inset:0;z-index:45;background:rgba(8,26,38,.78);display:grid;place-items:center;padding:12px;overflow:auto}
+#builder,#keysPanel,#almanac,#mpPanel,#mpWait{position:fixed;inset:0;z-index:45;background:rgba(8,26,38,.78);display:grid;place-items:center;padding:12px;overflow:auto}
 .bcard{max-width:640px;max-height:none}
 .bcard h3{margin:0 0 4px;font:400 21px 'Pirata One',serif;color:#7a2a14;text-align:left}
 .seg{display:inline-flex;border:2px solid #3d2210;border-radius:999px;overflow:hidden;margin:0 0 10px}
@@ -90,6 +90,30 @@ button.pill:hover{filter:brightness(1.06)}
 .vols input{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;background:linear-gradient(90deg,#a4231b var(--p,80%),#c7a56a var(--p,80%));box-shadow:inset 0 1px 2px rgba(60,30,10,.5);cursor:pointer;margin:12px 0}
 .vols input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f0cf6a,#b8891f 60%,#7a5a14);border:2px solid #3d2210;box-shadow:0 2px 0 #3d2210}
 .vols input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f0cf6a,#b8891f 60%,#7a5a14);border:2px solid #3d2210}
+.mpField{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.mpField label{font:400 19px 'Pirata One',serif;color:#2d1909}
+.mpField input,.mpField select{font:700 17px Alegreya,serif;padding:6px 10px;border-radius:6px;border:2px solid #3d2210;background:#fff6dc;color:#2d1909;min-height:40px}
+.mpCodeLine{font:400 22px 'Pirata One',serif;margin:4px 0}.mpCodeLine b{font:800 34px/1 Alegreya,serif;letter-spacing:.25em;color:#7a2a14;margin-left:8px;vertical-align:-3px}
+.mpList{list-style:none;padding:0;margin:8px auto 12px;max-width:340px;text-align:left}
+.mpList li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px dashed rgba(90,50,20,.35);font-weight:700}
+.mpList li i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(61,34,16,.6)}.mpList li.empty{color:#8a7354;font-style:italic;font-weight:500}
+.mpModeNote{font-size:14.5px;color:#5b3a1c;max-width:440px;margin:6px auto 10px}
+.mpStatus{min-height:1.3em;font-weight:700;color:#3d5a1c;margin:10px 0 0}.mpStatus.bad{color:#a4231b}
+.mpNote{font:400 20px 'Pirata One',serif;color:#7a2a14}
+.almList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0 14px;text-align:left}
+.almEntry{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;align-items:start;background:rgba(255,248,225,.55);border:1px solid rgba(90,50,20,.3);border-radius:6px;padding:8px}
+.almEntry canvas{width:120px;height:75px;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(61,34,16,.35);grid-row:span 3}
+.almEntry h3{margin:0;font:400 21px/1.1 'Pirata One',serif;color:#7a2a14}
+.almEntry .stats{font:800 13px/1.3 Alegreya,serif;color:#3d2210}
+.almEntry p{margin:0;font-size:14.5px;line-height:1.35;color:#4a2e14}
+.almEntry.locked h3{color:#8a7354}.almEntry.locked p{font-style:italic;color:#8a7354}
+.hasNew::after{content:'new';display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;background:#a4231b;color:#fff3c8;font:800 11px/1.6 Alegreya,serif;vertical-align:2px}
+.almNew{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;background:#a4231b;color:#fff3c8;font:800 11px/1.6 Alegreya,serif;vertical-align:middle}
+.bindGrid{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;max-width:420px;margin:6px auto 12px;text-align:left}
+.bindGrid span{font:400 19px/1.2 'Pirata One',serif;color:#2d1909}
+.bindGrid small{display:block;font:700 13px Alegreya,serif;color:#7a5a3a}
+.bindBtn{font:800 15px Alegreya,serif;min-width:130px;min-height:36px;padding:4px 12px;border-radius:6px;border:2px solid #3d2210;background:#f6e3b4;color:#3d2210;cursor:pointer;box-shadow:0 2px 0 #3d2210}
+.bindBtn:hover{background:#fff0c8}.bindBtn.wait{background:#a4231b;color:#fff3c8;border-color:#5a120c}
 .menuRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px 0 0}
 .selHead{font-size:30px!important;margin:0 0 8px!important}
 .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
@@ -156,12 +180,12 @@ button.pill:hover{filter:brightness(1.06)}
 <div id="hud">
   <div class="pill"><span id="areaName">Lagoon</span> <b id="levelNum">I</b></div>
   <div class="pill" id="hullPill">Hull <div class="track"><div id="hullFill"></div></div><span id="hullNum">100/100</span></div>
-  <div class="pill abil" id="cannonPill">Cannon <kbd class="mouseOnly">Left click</kbd><div class="fill" id="cannonFill"></div></div>
-  <div class="pill abil" id="harpoonPill" title="Harpoon: hold right click to throw further">Harpoon <kbd class="mouseOnly">Hold right click</kbd><div class="fill" id="harpoonFill"></div></div>
-  <button class="pill abil" id="whalerPill" hidden title="Whaler: 2 to throw, 3 for auto (click to toggle auto)">Whaler <kbd class="mouseOnly">2</kbd><span id="whalerAmmo"></span><div class="fill" id="whalerFill"></div></button>
-  <div class="pill abil" id="warPill" hidden title="War-shot: press 1">War-shot <kbd class="mouseOnly">1</kbd><div class="fill" id="warFill"></div></div>
+  <div class="pill abil" id="cannonPill">Cannon <kbd class="mouseOnly" data-key="cannon">Left click</kbd><div class="fill" id="cannonFill"></div></div>
+  <div class="pill abil" id="harpoonPill" title="Harpoon: hold to throw further">Harpoon <kbd class="mouseOnly" data-key="harpoon" data-hold="1">Hold right click</kbd><div class="fill" id="harpoonFill"></div></div>
+  <button class="pill abil" id="whalerPill" hidden title="Whaler (click to toggle auto)">Whaler <kbd class="mouseOnly" data-key="whaler">2</kbd><span id="whalerAmmo"></span><div class="fill" id="whalerFill"></div></button>
+  <div class="pill abil" id="warPill" hidden title="War-shot">War-shot <kbd class="mouseOnly" data-key="war">1</kbd><div class="fill" id="warFill"></div></div>
   <div class="spacer"></div>
-  <button class="pill" id="menuBtn" title="Menu (Q)">Menu</button>
+  <button class="pill" id="menuBtn" title="Menu">Menu</button>
   <div class="pill">Gold <span class="coin"></span><b id="goldNum">0</b></div>
   <div class="pill">Foes <b id="enemyNum">1</b></div>
 </div>
@@ -178,15 +202,8 @@ button.pill:hover{filter:brightness(1.06)}
       <h1>Tidewake</h1>
       <div class="rope"></div>
       <p>The lagoon, the atoll, the Kraken, and Pirate's Cove.</p>
-      <dl class="keys mouseOnly">
-        <dt>W A S D / arrows</dt><dd>Sail</dd>
-        <dt>Mouse</dt><dd>Aim</dd>
-        <dt>Left click</dt><dd>Cannon (20 damage, lobbed)</dd>
-        <dt>Hold right click</dt><dd>Harpoon: hold longer to throw further</dd>
-        <dt>P / M</dt><dd>Pause / mute everything</dd>
-        <dt>F</dt><dd>Full screen on or off</dd>
-        <dt>Q</dt><dd>Menu</dd>
-      </dl>
+      <dl class="keys mouseOnly" id="keyList"></dl>
+      <p class="menuRow mouseOnly" style="margin:-4px 0 12px"><button class="small" id="keysBtn">Change controls</button></p>
       <dl class="keys touchOnly">
         <dt>Drag on the left</dt><dd>Sail</dd>
         <dt>Tap the water</dt><dd>Fire the cannon there</dd>
@@ -197,6 +214,7 @@ button.pill:hover{filter:brightness(1.06)}
         <label for="volMusic">Music</label><input type="range" id="volMusic" min="0" max="100" step="5" value="80"><output id="volMusicOut">80</output>
         <label for="volSfx">Effects</label><input type="range" id="volSfx" min="0" max="100" step="5" value="80"><output id="volSfxOut">80</output>
       </div>
+      <p class="menuRow" style="margin:-4px 0 12px"><button class="small" id="mpBtn">Multiplayer</button><button class="small" id="almanacBtn">Almanac</button></p>
       <p class="menuRow"><button class="big" id="resumeBtn" hidden>Resume</button> <button class="big" id="startBtn">Set sail</button></p>
       <div id="levelSelect" hidden>
         <div class="rope"></div>
@@ -215,13 +233,53 @@ button.pill:hover{filter:brightness(1.06)}
   </div>
 </div>
 
+<!-- multiplayer: host or join with a code, then the lobby -->
+<div id="mpPanel" hidden><div class="card bcard" style="max-width:560px">
+  <h2>Multiplayer</h2>
+  <div id="mpStart">
+    <p>Sail with up to three friends. One of you hosts; the others join with the host's four-letter code.</p>
+    <p class="mpField"><label for="mpName">Your name</label><input id="mpName" maxlength="14" autocomplete="off" placeholder="Captain"></p>
+    <div class="menuRow"><button class="big" id="mpHostBtn">Host a game</button></div>
+    <div class="rope"></div>
+    <p class="mpField"><label for="mpCode">Join with a code</label><input id="mpCode" maxlength="4" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em;width:7.5em"><button class="small" id="mpJoinBtn">Join</button></p>
+    <div class="menuRow"><button class="small" id="mpBack">Back</button></div>
+  </div>
+  <div id="mpLobby" hidden>
+    <p class="mpCodeLine">Room code <b id="mpCodeShow">····</b></p>
+    <p class="mpNote" id="mpNote" hidden></p>
+    <ul class="mpList" id="mpList"></ul>
+    <div class="seg" id="mpMode"><button data-mode="battle">Battle</button><button data-mode="coop">Co-op campaign</button></div>
+    <p class="mpField" id="mpLevelRow"><label for="mpLevel">Start at</label><select id="mpLevel"></select></p>
+    <p class="mpModeNote" id="mpModeNote"></p>
+    <div class="menuRow"><button class="small" id="mpLeave">Leave</button><button class="small" id="mpBackGame" hidden>Back to the game</button><button class="big" id="mpGo">Start</button></div>
+  </div>
+  <p class="mpStatus" id="mpStatus"></p>
+</div></div>
+<div id="mpWait" hidden><div class="card"><h2>Ashore</h2><div class="rope"></div><p id="mpWaitText">Waiting for the host…</p></div></div>
+
+<!-- the almanac: notes on every foe you've met -->
+<div id="almanac" hidden><div class="card bcard" style="max-width:760px">
+  <h2>The Almanac</h2>
+  <p id="almCount">Every foe you meet gets a page here.</p>
+  <div class="almList" id="almList"></div>
+  <div class="menuRow"><button class="big" id="almDone">Close</button></div>
+</div></div>
+
+<!-- controls: bind every action to any key or mouse button -->
+<div id="keysPanel" hidden><div class="card bcard">
+  <h2>Controls</h2>
+  <p>Click an action, then press a key or click a mouse button for it. Esc cancels. A key already in use swaps places.</p>
+  <div class="bindGrid" id="bindGrid"></div>
+  <div class="menuRow"><button class="small" id="keysReset">Reset to defaults</button><button class="big" id="keysDone">Done</button></div>
+</div></div>
+
 <!-- level builder (unlocked by finishing the campaign) -->
 <div id="builder" hidden><div class="card bcard">
   <h2>Level builder</h2>
   <p>Choose your waters, then how many of each you want to face.</p>
   <div class="seg" id="bArea"><button data-area="Lagoon">Lagoon</button><button data-area="Atoll">Atoll</button></div>
   <canvas id="bPreview" width="480" height="300" aria-label="Preview of the layout"></canvas>
-  <p class="legend"><span><i style="background:#ffffff"></i>You</span><span><i style="background:#c8463a"></i>Raider</span><span><i style="background:#3a3e46"></i>Warship</span><span><i style="background:#1d2a30"></i>Shark</span><span><i style="background:#2f4a55"></i>Hammerhead</span><span><i style="background:#e6cf92"></i>Island</span><span><i style="background:#6c737a"></i>Sea stack</span><span><i style="background:#2f3438"></i>Sharp rocks</span><span><i style="background:#8a999e"></i>Small rock</span><span><i style="background:rgba(255,143,163,.8)"></i>Coral</span><span><i style="background:rgba(6,18,40,.7)"></i>Squid</span></p>
+  <p class="legend"><span><i style="background:#ffffff"></i>You</span><span><i style="background:#c8463a"></i>Raider</span><span><i style="background:#3a3e46"></i>Warship</span><span><i style="background:#4f6d8f"></i>Ironclad</span><span><i style="background:#1d2a30"></i>Shark</span><span><i style="background:#2f4a55"></i>Hammerhead</span><span><i style="background:#7a5434"></i>Dogfish</span><span><i style="background:#e6cf92"></i>Island</span><span><i style="background:#6c737a"></i>Sea stack</span><span><i style="background:#2f3438"></i>Sharp rocks</span><span><i style="background:#8a999e"></i>Small rock</span><span><i style="background:rgba(255,143,163,.8)"></i>Coral</span><span><i style="background:rgba(6,18,40,.7)"></i>Squid</span></p>
   <div class="bcols"><div><h3>Foes</h3><div id="bFoes"></div></div><div><h3>Hazards</h3><div id="bHaz"></div></div></div>
   <label class="chk"><input type="checkbox" id="bGod"> Unlimited hull (for testing)</label>
   <p class="bnote" id="bNote"></p>
@@ -342,7 +400,8 @@ const VW = 960, VH = 600;                    // what the board shows, in world u
 let W = 960, H = 600;                        // the current map (the atoll is bigger than the view; the camera follows you)
 let cam = { x: 0, y: 0 };
 const $ = id => document.getElementById(id);
-const cv = $('game'), ctx = cv.getContext('2d'), wrap = $('wrap');
+const cv = $('game'), wrap = $('wrap');
+let ctx = cv.getContext('2d');   // let: the almanac borrows the drawing code by pointing ctx at its own little canvases
 let dpr = 1, scale = 1;
 function fit() {
   const r = $('stage').getBoundingClientRect(); let w = r.width, h = r.height;
@@ -424,6 +483,21 @@ const LEVELS = [
       { x: 2250, y: 430, a: Math.PI / 2, war: true, steel: true }],   // an ironclad warship guards the exit
     sharks: [{ x: 1050, y: 450 }, { x: 2250, y: 1000, hammer: true }, { x: 650, y: 700 },
       { x: 560, y: 980, dog: true }, { x: 1480, y: 640, dog: true }, { x: 1900, y: 1250, dog: true }] },
+  { area: 'Cove', name: 'II', title: 'Dogfish Swarm', goal: 'A dogfish swarm hunts these waters. Find the way out, or harpoon their captain and the rest will scatter.', w: 2400, h: 1500, dark: 'cove', blockLobs: true,
+    exit: { x: 170, y: 200, r: 80 },
+    walls: [   // three long ridges: the way out zig-zags up the cove, bottom right, then left, then right, then left to the exit
+      [[-40, 1110], [420, 1080], [850, 1130], [1300, 1095]],
+      [[2440, 760], [1950, 790], [1450, 745], [1000, 775]],
+      [[-40, 420], [520, 445], [1000, 405], [1480, 435]] ],
+    islands: [{ x: 2250, y: 1380, r: 60, palms: 2, seed: 141 }],
+    rocks: [{ x: 700, y: 1300, r: 14 }, { x: 1900, y: 300, r: 14 }],
+    stacks: [{ x: 1000, y: 1300, r: 40, seed: 151 }, { x: 1750, y: 1000, r: 38, seed: 157 }, { x: 600, y: 930, r: 36, seed: 163 }, { x: 1250, y: 600, r: 40, seed: 167 }, { x: 2000, y: 560, r: 36, seed: 173 }, { x: 800, y: 210, r: 40, seed: 179 }],
+    reefs: [{ x: 1600, y: 1300, r: 22 }, { x: 2050, y: 1150, r: 24 }, { x: 300, y: 900, r: 22 }, { x: 1500, y: 930, r: 22 }, { x: 600, y: 600, r: 22 }, { x: 1800, y: 380, r: 22 }, { x: 1300, y: 220, r: 24 }],
+    corals: [{ x: 1350, y: 1350, r: 60 }, { x: 900, y: 930, r: 62 }, { x: 1650, y: 600, r: 62 }, { x: 500, y: 250, r: 60 }],
+    player: { x: 150, y: 1320, a: 0 },
+    enemies: [],
+    sharks: [{ x: 1250, y: 930, captain: true },   // the captain, and his swarm of five
+      { x: 1200, y: 880, dog: true, pack: true }, { x: 1300, y: 880, dog: true, pack: true }, { x: 1190, y: 985, dog: true, pack: true }, { x: 1310, y: 985, dog: true, pack: true }, { x: 1250, y: 1030, dog: true, pack: true }] },
 ];
 const REEF = { dmg: 10, cd: 1, coralSlow: 0.5 };
 // Giant squids: dark water. A cannonball landing in one enrages it: it whips everything nearby at once. Stay inside one for SQUID.linger seconds and a tentacle rises where you are, then slams down
@@ -476,13 +550,21 @@ function buildNavGrid(clear, sharpPad) {
     if (!b) for (const o of OBS) if (hyp(o.x - x, o.y - y) < o.r + clear + (o.sharp ? sharpPad : 0)) { b = true; break; }
     blocked[r * cols + c] = b ? 1 : 0;
   }
-  return { cols, rows, blocked, dist: new Float64Array(cols * rows).fill(Infinity) };
+  const sc = Math.ceil(W / SEARCH.cell), sr = Math.ceil(H / SEARCH.cell), secCell = new Int32Array(sc * sr).fill(-1);
+  for (let j = 0; j < sr; j++) for (let i = 0; i < sc; i++) {   // the open square nearest each sector's middle: where searchers head
+    const mx = (i + 0.5) * SEARCH.cell, my = (j + 0.5) * SEARCH.cell; let best = -1, bd = Infinity;
+    for (let r = Math.floor(j * SEARCH.cell / NAV_CELL); r < Math.min(rows, Math.ceil((j + 1) * SEARCH.cell / NAV_CELL)); r++)
+      for (let c = Math.floor(i * SEARCH.cell / NAV_CELL); c < Math.min(cols, Math.ceil((i + 1) * SEARCH.cell / NAV_CELL)); c++) {
+        if (blocked[r * cols + c]) continue; const d = hyp((c + 0.5) * NAV_CELL - mx, (r + 0.5) * NAV_CELL - my); if (d < bd) { bd = d; best = r * cols + c; } }
+    secCell[j * sc + i] = best;
+  }
+  return { cols, rows, blocked, dist: new Float64Array(cols * rows).fill(Infinity), tmp: new Float64Array(cols * rows), sc, sr, secCell };
 }
-function buildNav() { NAV.ship = buildNavGrid(24, 10); NAV.shark = buildNavGrid(11, 0); navT = 0; }
+function buildNav() { NAV.ship = buildNavGrid(24, 10); NAV.shark = buildNavGrid(11, 0); navT = 0; searchMem = new Float64Array(NAV.ship.sc * NAV.ship.sr).fill(-1e9); }
 const navCell = (g, x, y) => clamp(Math.floor(y / NAV_CELL), 0, g.rows - 1) * g.cols + clamp(Math.floor(x / NAV_CELL), 0, g.cols - 1);
 const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-function flowField(g, tx, ty) {   // Dijkstra outward from the target, over open squares, no cutting corners past rock
-  const { cols, rows, blocked, dist } = g; dist.fill(Infinity);
+function flowField(g, tx, ty, dist = g.dist) {   // Dijkstra outward from the target, over open squares, no cutting corners past rock
+  const { cols, rows, blocked } = g; dist.fill(Infinity);
   const start = navCell(g, tx, ty); dist[start] = 0;
   const heap = [[0, start]];
   const push = (it) => { heap.push(it); let i = heap.length - 1; while (i > 0) { const pa = (i - 1) >> 1; if (heap[pa][0] <= heap[i][0]) break; [heap[pa], heap[i]] = [heap[i], heap[pa]]; i = pa; } };
@@ -500,6 +582,7 @@ function flowField(g, tx, ty) {   // Dijkstra outward from the target, over open
 }
 function updateNav(dt) {   // refresh the flow fields while anything is hunting you
   navT -= dt; if (navT > 0 || !NAV.ship) return; navT = 0.4;
+  for (const o of [...ships.filter(e => e.foe), ...sharks]) if (o.alive) searchMem[sectorOf(o.x, o.y)] = time;   // wherever an enemy is, that water has been checked
   if (ships.some(e => e.foe && e.alive && e.spotted)) flowField(NAV.ship, player.x, player.y);
   if (sharks.some(k => k.alive && k.spotted)) flowField(NAV.shark, player.x, player.y);
 }
@@ -529,17 +612,130 @@ function openSpotNear(g, x, y, r) {   // a random reachable-looking open point n
   return { x, y };
 }
 
+// ---------- The almanac ----------
+// A page for every kind of foe, unlocked the first time one is on your screen (remembered in this browser).
+// The pictures are drawn by the game's own drawing code, pointed at each page's little canvas.
+const ALMANAC = [
+  { id: 'raider', name: 'Raider', where: 'Everywhere', stats: 'Hull 40 · cannonball 10 · drops 10 gold',
+    text: 'A light pirate sloop. It lobs cannonballs where it thinks you\'ll be, so change course when it fires. Two of your cannonballs sink it. It goes searching for you when it doesn\'t know where you are.' },
+  { id: 'warship', name: 'Warship', where: 'Lagoon III onward', stats: 'Hull 70 · war-shot 30 · drops 25 gold',
+    text: 'A big, slow ship of the line. When its bell rings it stops and aims a flat, fast war-shot down a straight line: sail across that line, not along it. It keeps to its own patch of sea and won\'t leave it. Sink one to win the war-shot.' },
+  { id: 'ironclad', name: 'Ironclad', where: "Pirate's Cove", stats: 'Hull 105 · faster war-shot 30 · drops 35 gold',
+    text: 'A warship plated in steel: half again the hull, and a war-shot half again as fast. It guards the way out of the cove. Often it\'s wiser to slip past than to fight.' },
+  { id: 'shark', name: 'Lagoon shark', where: 'Lagoon onward', stats: 'Bite 30 · ram 20 · 1 harpoon · drops 15 gold',
+    text: 'Circles you, stops to line up, then charges. Cannonballs fly over it: only a harpoon reaches it. Put a rock between you and the charge and it\'ll knock itself silly.' },
+  { id: 'hammer', name: 'Hammerhead', where: 'The atoll onward', stats: 'Bite 30 · 2 harpoons · drops 15 gold',
+    text: 'Takes two harpoons. After the first it bolts away, scarred, then comes back. The whaler can\'t hurt it, but he can send it off for a while.' },
+  { id: 'dogfish', name: 'Dogfish', where: 'The Kraken, and the cove', stats: 'Bite 5 · 1 harpoon · drops 5 gold',
+    text: 'A small brown shark. A weak bite, but rarely alone. A cannonball splashing near one scares it off for good.' },
+  { id: 'captain', name: 'Captain dogfish', where: "Pirate's Cove II", stats: 'Bite 30 · ram 20 · 1 harpoon · drops 15 gold',
+    text: 'Leads the dogfish swarm, in a little tricorn hat. Every bit as dangerous as a lagoon shark. Harpoon the captain and the whole swarm scatters.' },
+  { id: 'squid', name: 'Giant squid', where: 'The atoll and the cove', stats: 'Slap 20',
+    text: 'Lives under the dark patches of water. Linger over one and a tentacle rises and slaps down, so keep moving. Land a cannonball in its water and it whips everything nearby in a rage.' },
+  { id: 'kraken', name: 'The Kraken', where: 'Atoll III', stats: 'Health 500 · slap 20',
+    text: 'Watch for dark water spreading toward you, then turn hard: the tentacle locks on just before it falls. Shoot the tentacles while they rest, and the eye when it opens for double damage, though every eye wound lets out a dogfish.' },
+];
+let seen = {}, almNew = false;
+try { seen = JSON.parse(localStorage.getItem('tidewake.seen') || '{}') || {}; } catch (e) {}
+const foeKind = o => o.len === undefined && o.tail !== undefined ? (o.captain ? 'captain' : o.dog ? 'dogfish' : o.hammer ? 'hammer' : 'shark') : o.steel ? 'ironclad' : o.war ? 'warship' : 'raider';
+function markSeen(id) {
+  if (seen[id]) return; seen[id] = true; almNew = true; $('almanacBtn').classList.add('hasNew');
+  try { localStorage.setItem('tidewake.seen', JSON.stringify(seen)); } catch (e) {}
+  const e = ALMANAC.find(a => a.id === id); if (e && state === 'play' && toastT < 1) toast(`New almanac page: ${e.name}`);
+}
+function drawAlmanacPic(cvs, id, locked) {
+  const g = cvs.getContext('2d'), saved = ctx; ctx = g;
+  try {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height);
+    const bg = g.createLinearGradient(0, 0, 0, cvs.height); bg.addColorStop(0, '#2fb8b0'); bg.addColorStop(1, '#16797f'); g.fillStyle = bg; g.fillRect(0, 0, cvs.width, cvs.height);
+    g.translate(cvs.width / 2, cvs.height / 2); g.scale(2, 2);
+    if (id === 'raider' || id === 'warship' || id === 'ironclad') {
+      const sh = Object.assign(makeShip(0, 0, -0.25, true, 40, id !== 'raider'), { steel: id === 'ironclad', alive: false, bob: 0 });
+      g.scale(id === 'raider' ? 1 : 0.8, id === 'raider' ? 1 : 0.8); drawShip(sh);
+    } else if (id === 'squid') {
+      const r = g.createRadialGradient(0, 0, 2, 0, 0, 30); r.addColorStop(0, 'rgba(5,12,30,.9)'); r.addColorStop(1, 'rgba(5,12,30,0)'); g.fillStyle = r; g.beginPath(); g.ellipse(0, 0, 32, 20, 0, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(70,30,60,.9)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 2); g.quadraticCurveTo(24, -10, 18, -16); g.stroke();
+      g.fillStyle = '#f2e3a0'; g.beginPath(); g.ellipse(-4, 0, 6, 4, 0, 0, 6.283); g.fill(); g.fillStyle = '#1a0a10'; g.beginPath(); g.ellipse(-4, 0, 1.6, 3.4, 0, 0, 6.283); g.fill();
+    } else if (id === 'kraken') {
+      const r = g.createRadialGradient(0, 0, 2, 0, 0, 34); r.addColorStop(0, 'rgba(4,8,22,.95)'); r.addColorStop(1, 'rgba(4,8,22,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 34, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(200,235,255,.4)'; g.lineWidth = 1.2; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(0, 0, 8 + k * 7, 6 + k * 5, k, 0.3, 4.4); g.stroke(); }
+      g.strokeStyle = '#5a2a4a'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(16, 14); g.bezierCurveTo(26, 0, 14, -10, 22, -18); g.stroke();
+      g.fillStyle = '#e6c3d0'; for (const [x, y] of [[20, 6], [19, -2], [19, -9]]) { g.beginPath(); g.arc(x - 2, y, 1.2, 0, 6.283); g.fill(); }
+      g.fillStyle = '#ffd34a'; g.beginPath(); g.ellipse(-6, 2, 5, 3.4, 0, 0, 6.283); g.fill(); g.fillStyle = '#120608'; g.beginPath(); g.ellipse(-6, 2, 1.3, 3, 0, 0, 6.283); g.fill();
+    } else {
+      const k = Object.assign(makeShark(0, 0), { a: -0.2, tail: 0.6, mode: 'circle', dog: id === 'dogfish', hammer: id === 'hammer', captain: id === 'captain' });
+      g.scale(1.3, 1.3); drawSharkBody(k); drawSharkFin(k);
+    }
+    if (locked) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(12,40,44,.92)'; g.fillRect(0, 0, cvs.width, cvs.height); g.globalCompositeOperation = 'source-over'; }
+  } finally { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; ctx = saved; }
+}
+function openAlmanac() {
+  const list = $('almList'); list.innerHTML = ''; let n = 0;
+  for (const a of ALMANAC) {
+    const got = !!seen[a.id]; if (got) n++;
+    const card = document.createElement('div'); card.className = 'almEntry' + (got ? '' : ' locked');
+    const c = document.createElement('canvas'); c.width = 240; c.height = 150; card.append(c); drawAlmanacPic(c, a.id, !got);
+    const h = document.createElement('h3'); h.textContent = got ? a.name : '???'; card.append(h);
+    const st = document.createElement('div'); st.className = 'stats'; st.textContent = got ? a.stats : 'Not yet met'; card.append(st);
+    const p = document.createElement('p'); p.textContent = got ? a.text : `Something lurks in the waters ahead. Meet it to fill in this page.`; card.append(p);
+    list.append(card);
+  }
+  $('almCount').textContent = n ? `${n} of ${ALMANAC.length} foes met. Each new one you see gets a page.` : 'No foes met yet. Each one you see gets a page here.';
+  almNew = false; $('almanacBtn').classList.remove('hasNew');
+  $('titleCard').hidden = true; $('almanac').hidden = false;
+}
+$('almanacBtn').onclick = openAlmanac;
+$('almDone').onclick = () => { $('almanac').hidden = true; $('titleCard').hidden = false; };
+
+// ---------- Searching ----------
+// An enemy that doesn't know where you are goes looking. The map is cut into SEARCH.cell sectors, and every sector
+// remembers when an enemy last passed through it. A searcher picks a sector nobody has checked for SEARCH.forget seconds
+// (and no other searcher is already heading for), nearer ones first, then follows its own flow field there.
+const SEARCH = { cell: 240, forget: 10, reach: 60 };
+let searchMem = new Float64Array(1);
+const sectorOf = (x, y) => clamp(Math.floor(y / SEARCH.cell), 0, NAV.ship.sr - 1) * NAV.ship.sc + clamp(Math.floor(x / SEARCH.cell), 0, NAV.ship.sc - 1);
+function pickSearch(o, g) {
+  flowField(g, o.x, o.y, g.tmp);   // how far every square is from the searcher, by water
+  const taken = new Set([...ships, ...sharks].filter(q => q !== o && q.alive && q.srch).map(q => q.srch.sec));
+  const here = sectorOf(o.x, o.y); let best = -1, bs = Infinity, old = -1, oldT = Infinity;
+  for (let sIdx = 0; sIdx < g.secCell.length; sIdx++) {
+    const c = g.secCell[sIdx]; if (c < 0 || sIdx === here || !isFinite(g.tmp[c])) continue;
+    if (searchMem[sIdx] < oldT) { oldT = searchMem[sIdx]; old = sIdx; }
+    if (time - searchMem[sIdx] < SEARCH.forget || taken.has(sIdx)) continue;
+    const score = g.tmp[c] * NAV_CELL + rand() * 260; if (score < bs) { bs = score; best = sIdx; }
+  }
+  if (best < 0) best = old; if (best < 0) return null;   // everything checked lately: try the stalest
+  const c = g.secCell[best], tx = (c % g.cols + 0.5) * NAV_CELL, ty = (Math.floor(c / g.cols) + 0.5) * NAV_CELL;
+  const field = o.srch && o.srch.field.length === g.dist.length ? o.srch.field : new Float64Array(g.dist.length);
+  flowField(g, tx, ty, field);
+  return { sec: best, tx, ty, field, t: 0 };
+}
+function searchHeading(o, g, dt) {   // the way to go while searching, or null when there's nowhere to go
+  if (o.srch) o.srch.t += dt;
+  if (!o.srch || hyp(o.srch.tx - o.x, o.srch.ty - o.y) < SEARCH.reach || o.srch.t > 25) o.srch = pickSearch(o, g);
+  if (!o.srch) return null;
+  const a = navDir({ cols: g.cols, rows: g.rows, dist: o.srch.field }, o.x, o.y);
+  return a !== null ? a : Math.atan2(o.srch.ty - o.y, o.srch.tx - o.x);
+}
+const PATROL = { r: 330 };   // warships keep to this ring around where they start
+
 // ---------- Awareness ----------
 // Enemies only notice you once they are on your screen. After that they hunt you until they have been off your
 // screen for SPOT.lose seconds, then they go back to idling where they are.
 const SPOT = { lose: 3, margin: 10 };
-const onScreen = o => o.x > cam.x - SPOT.margin && o.x < cam.x + VW + SPOT.margin && o.y > cam.y - SPOT.margin && o.y < cam.y + VH + SPOT.margin;
-function alertTo(o) { if (!o.spotted) { o.alertT = 1.1; if (!o.home) o.home = { x: o.x, y: o.y }; } o.spotted = true; o.lostT = 0; }
+const onCam = o => o.x > cam.x - SPOT.margin && o.x < cam.x + VW + SPOT.margin && o.y > cam.y - SPOT.margin && o.y < cam.y + VH + SPOT.margin;
+const viewOf = s => ({ x: clamp(s.x - VW / 2, 0, Math.max(0, W - VW)), y: clamp(s.y - VH / 2, 0, Math.max(0, H - VH)) });   // what a ship's captain can see
+const inView = (v, o) => o.x > v.x - SPOT.margin && o.x < v.x + VW + SPOT.margin && o.y > v.y - SPOT.margin && o.y < v.y + VH + SPOT.margin;
+const onScreen = o => mpHost() ? crews.some(c => c.ship.alive && inView(viewOf(c.ship), o)) : onCam(o);   // multiplayer: anyone's screen
+function alertTo(o) {
+  const was = o.spotted; if (!was) { o.alertT = 1.1; if (!o.home) o.home = { x: o.x, y: o.y }; } o.spotted = true; o.lostT = 0; o.srch = null;
+  if (!was && sharks.includes(o)) { const cap = o.captain ? o : o.leader; if (cap && cap.alive) for (const q of [cap, ...sharks.filter(q => q.leader === cap && q.alive)]) if (!q.spotted) alertTo(q); }   // one of the swarm sees you, they all know
+}
 function updateAwareness(o, dt) {
   o.alertT = Math.max(0, (o.alertT || 0) - dt);
-  if (!player.alive) return;
-  if (onScreen(o)) alertTo(o);
-  else if (o.spotted && (o.lostT = (o.lostT || 0) + dt) >= SPOT.lose) { o.spotted = false; o.home = { x: o.x, y: o.y }; o.wander = null; }   // lost you: idle from here
+  if (!(mpHost() ? crews.some(c => c.ship.alive) : player.alive)) return;
+  if (onScreen(o)) { alertTo(o); if (onCam(o)) markSeen(foeKind(o)); }
+  else if (o.spotted && (o.lostT = (o.lostT || 0) + dt) >= SPOT.lose) { o.spotted = false; o.home = { x: o.x, y: o.y }; o.wander = null; o.srch = null; }   // lost you: start searching
 }
 function drawAlerts() {
   for (const o of [...ships, ...sharks]) {
@@ -557,9 +753,10 @@ const maxHull = () => SHIP.hp + (upgrades.steel ? STEEL.hp : 0);   // the steel 
 const SHIP = { speed: 105, turnRate: 6, accel: 4, r: 17, len: 58, beam: 22, reload: 1.0, hp: 100 };
 const BALL = { speed: 340, range: 430, minRange: 70, dmg: 20, foeDmg: 10 };   // your cannonballs do dmg, enemy ones foeDmg
 const FOE_AIM = { miss: 20, spread: 30, lead: [0.85, 1.2] };   // enemy gunnery: base miss distance, extra random miss, how well it leads you
+let uid = 0;   // every ship and shark gets an id, so multiplayer snapshots can name them
 function makeShip(x, y, a, foe, hp, war = false) {   // war = the warship mini boss: bigger, slower, has the war-shot
   const size = war ? WAR.size : 1;
-  return { x, y, a, vx: 0, vy: 0, foe, war, size, r: SHIP.r * size, speed: SHIP.speed * (war ? WAR.speedK : 1), warCd: war ? 4 + rand() * 2 : 0, brace: null, hp, maxHp: hp, alive: true, sink: 0, reload: foe ? 1.5 + rand() : 0, flash: 0, bob: rand() * 6, side: rand() < 0.5 ? 1 : -1, sideT: 4, aimErr: 0, smokeT: 0, wakeT: 0 };
+  return { id: ++uid, x, y, a, vx: 0, vy: 0, foe, war, size, r: SHIP.r * size, speed: SHIP.speed * (war ? WAR.speedK : 1), warCd: war ? 4 + rand() * 2 : 0, brace: null, hp, maxHp: hp, alive: true, sink: 0, reload: foe ? 1.5 + rand() : 0, flash: 0, bob: rand() * 6, side: rand() < 0.5 ? 1 : -1, sideT: 4, aimErr: 0, smokeT: 0, wakeT: 0 };
 }
 // The bow always leads: the hull turns toward the direction asked for and the ship only ever moves forward along it.
 // Speed builds and coasts (s.spd), but the motion is always along the heading, so ships never slide sideways.
@@ -581,7 +778,7 @@ function collide(s) {
     const dx = s.x - o.x, dy = s.y - o.y, d = hyp(dx, dy), min = o.r + s.r;
     if (d < min && d > 0.01) {
       s.x += dx / d * (min - d); s.y += dy / d * (min - d); s.vx *= 0.6; s.vy *= 0.6; s.spd = (s.spd || 0) * 0.6;
-      if (o.sharp && s.alive && state === 'play' && time > (s.reefT || 0)) {   // sharp rocks scrape the hull
+      if (o.sharp && s.alive && state === 'play' && !mpClient() && time > (s.reefT || 0)) {   // sharp rocks scrape the hull
         s.reefT = time + REEF.cd; hitShip(s, { x: s.x - dx / d * s.r, y: s.y - dy / d * s.r }, REEF.dmg);
         if (s === player) toast(`Sharp rocks! -${REEF.dmg} hull`);
       }
@@ -625,7 +822,7 @@ function updateBalls(dt) {
     b.t += b.speed * dt / b.dist;
     const t = Math.min(1, b.t);
     b.x = b.sx + Math.cos(b.a) * b.dist * t; b.y = b.sy + Math.sin(b.a) * b.dist * t; b.h = Math.sin(Math.PI * t) * b.arc;
-    if (b.h < 16) for (const s of ships) if (s !== b.owner && s.alive && onHull(s, b.x, b.y, (b.size - 1) * 10)) { hitShip(s, b, b.dmg); b.dead = true; break; }
+    if (b.h < 16) for (const s of ships) if (s !== b.owner && s.alive && !(s.pid && b.owner.pid && !mpBattle()) && onHull(s, b.x, b.y, (b.size - 1) * 10)) { hitShip(s, b, b.dmg); b.dead = true; break; }
     if (!b.dead && kraken && b.h < 16 && !b.owner.foe && nearEye(b.x, b.y, KRAKEN.eyeR + (b.size - 1) * 10)) { hitEye(KRAKEN.hurt.cannon, b.x, b.y); b.dead = true; splash(b.x, b.y); }
     if (!b.dead && kraken && b.h < 16 && !b.owner.foe) { const at = krakenHitAt(b.x, b.y, KRAKEN.hitR + (b.size - 1) * 10); if (at) { damageKraken(at, KRAKEN.hurt.cannon, b.x, b.y); b.dead = true; } }
     if (b.dead) continue;
@@ -635,6 +832,7 @@ function updateBalls(dt) {
   }
   balls = balls.filter(b => !b.dead);
 }
+const hostile = (s, owner) => s !== owner && (s.foe !== owner.foe || (mpBattle() && !!s.pid && !!owner.pid));   // battle: every captain for himself
 function hitShip(s, b, dmg = BALL.dmg) {
   if (s.foe) alertTo(s);   // shooting a ship gives you away
   if (s === player && LEVEL.god) dmg = 0;   // builder test option: unlimited hull
@@ -691,13 +889,19 @@ function steerAround(e, want, dt) {
 // Keeps a fighting distance and circles you, steering round islands, and lobs shots where you'll be.
 function updateEnemy(e, dt) {
   const p = player, dx = p.x - e.x, dy = p.y - e.y, d = hyp(dx, dy);
-  if (!e.spotted) {   // hasn't seen you: drift about its patch of sea, guns quiet
-    if (!e.home) e.home = { x: e.x, y: e.y };
-    e.wanderT = (e.wanderT || 0) - dt;
-    if (!e.wander || e.wanderT <= 0 || hyp(e.wander.x - e.x, e.wander.y - e.y) < 30) { e.wander = openSpotNear(NAV.ship, e.home.x, e.home.y, 200); e.wanderT = 5 + rand() * 4; }
-    const want = steerAround(e, Math.atan2(e.wander.y - e.y, e.wander.x - e.x), dt);
-    drive(e, Math.cos(want) * 0.4, Math.sin(want) * 0.4, dt);
-    e.reload = Math.max(e.reload, 0.8); return;
+  if (!e.zone && e.war) e.zone = { x: e.x, y: e.y, r: PATROL.r };
+  if (!e.spotted) {   // doesn't know where you are, guns quiet: warships patrol their ring, raiders go searching
+    e.reload = Math.max(e.reload, 0.8);
+    if (e.zone) {
+      e.wanderT = (e.wanderT || 0) - dt;
+      if (!e.wander || e.wanderT <= 0 || hyp(e.wander.x - e.x, e.wander.y - e.y) < 40) { e.wander = openSpotNear(NAV.ship, e.zone.x, e.zone.y, e.zone.r * 0.85); e.wanderT = 6 + rand() * 4; }
+      const want = steerAround(e, Math.atan2(e.wander.y - e.y, e.wander.x - e.x), dt);
+      drive(e, Math.cos(want) * 0.5, Math.sin(want) * 0.5, dt); return;
+    }
+    const h = searchHeading(e, NAV.ship, dt);
+    if (h === null) { drive(e, 0, 0, dt); return; }
+    const want = steerAround(e, h, dt);
+    drive(e, Math.cos(want) * 0.62, Math.sin(want) * 0.62, dt); return;
   }
   if (e.war) {   // war-shot: when ready and in range, stop, ring the bell, swing round to aim, then fire
     if (e.brace) { updateBrace(e, dt, () => { const t = d / (WAR.speed * (e.steel ? STEEL.warSpeed : 1)); return Math.atan2(p.y + p.vy * t * 0.6 - e.y, p.x + p.vx * t * 0.6 - e.x); }); return; }
@@ -709,8 +913,16 @@ function updateEnemy(e, dt) {
   const route = pathClear(NAV.ship, e.x, e.y, p.x, p.y) ? null : navDir(NAV.ship, e.x, e.y);   // no straight water to you: follow the flow field round
   if (route !== null) want = route;
   else if (d < 220) want += Math.PI * 0.72 * e.side; else if (d < 340) want += Math.PI / 2 * e.side;
+  let throttle = 0.85;
+  if (e.zone) {   // a warship never leaves its patrol ring: if you're outside it, it holds the edge nearest you and shoots from there
+    const Z = e.zone, pz = hyp(p.x - Z.x, p.y - Z.y) || 1, ez = hyp(e.x - Z.x, e.y - Z.y);
+    if (pz > Z.r * 0.8 || ez > Z.r) {
+      const tx = Z.x + (p.x - Z.x) / pz * Math.min(pz, Z.r * 0.7), ty = Z.y + (p.y - Z.y) / pz * Math.min(pz, Z.r * 0.7);
+      want = Math.atan2(ty - e.y, tx - e.x); if (hyp(tx - e.x, ty - e.y) < 50) throttle = 0.15;
+    }
+  }
   want = steerAround(e, want, dt);
-  drive(e, Math.cos(want) * 0.85, Math.sin(want) * 0.85, dt);
+  drive(e, Math.cos(want) * throttle, Math.sin(want) * throttle, dt);
   e.reload -= dt;
   if (e.reload <= 0 && p.alive && d < BALL.range + 20 && LEVEL.blockLobs && lineBlocked(e.x, e.y, p.x, p.y)) e.reload = 0.4;   // no clear line: wait
   if (e.reload <= 0 && p.alive && d < BALL.range + 20) {
@@ -748,7 +960,7 @@ function updateWarShots(dt) {
       const st = w.speed * dt / steps; w.x += Math.cos(w.a) * st; w.y += Math.sin(w.a) * st; w.d += st;
       if (kraken && !w.owner.foe && !w.hit.has('eye') && nearEye(w.x, w.y)) { w.hit.add('eye'); hitEye(KRAKEN.hurt.war, w.x, w.y); }
       if (kraken && !w.owner.foe) for (const at of kraken.attacks) if (!w.hit.has(at) && nearTentacle(at, w.x, w.y, KRAKEN.hitR + 2)) { w.hit.add(at); damageKraken(at, KRAKEN.hurt.war, w.x, w.y); }
-      for (const s of ships) if (s !== w.owner && s.alive && s.foe !== w.owner.foe && !w.hit.has(s) && onHull(s, w.x, w.y)) { w.hit.add(s); hitShip(s, w, WAR.dmg); if (s === player) toast(`War-shot! -${WAR.dmg} hull`); }
+      for (const s of ships) if (s !== w.owner && s.alive && hostile(s, w.owner) && !w.hit.has(s) && onHull(s, w.x, w.y)) { w.hit.add(s); hitShip(s, w, WAR.dmg); if (s === player) toast(`War-shot! -${WAR.dmg} hull`); }
       if (obstacles().some(o => hyp(o.x - w.x, o.y - w.y) < o.r) || wallAt(w.x, w.y, 0)) { w.dead = true; sfx.thud(); for (let j = 0; j < 12; j++) puff(w.x, w.y, 'sand', { vx: (rand() - 0.5) * 140, vy: (rand() - 0.5) * 140, size: 2 + rand() * 2, life: 0.7 }); }
       if (w.x < -20 || w.y < -20 || w.x > W + 20 || w.y > H + 20 || w.d > WAR.range) { w.dead = true; if (w.d > WAR.range) splash(w.x, w.y); }
     }
@@ -757,6 +969,7 @@ function updateWarShots(dt) {
   warShots = warShots.filter(w => !w.dead);
 }
 function useWarShot() {
+  if (mpClient()) { mp.inp.w++; return; }
   if (!warUnlocked || warCd > 0 || state !== 'play' || !player.alive || player.brace) return;
   warCd = WAR.playerCd; startBrace(player);
 }
@@ -804,12 +1017,13 @@ function whalerThrow(target, auto) {
   return true;
 }
 function useWhaler() {
+  if (mpClient()) { mp.inp.k++; return; }
   if (!upgrades.whaler || state !== 'play' || !player.alive) return;
   if (whaler.craftT > 0) { toast(`The whaler is crafting harpoons: ${Math.ceil(whaler.craftT)} s`); return; }
   if (whaler.cd > 0) return;
   whalerThrow(whalerTarget(), false);
 }
-function toggleWhalerAuto() { if (!upgrades.whaler) return; whaler.auto = !whaler.auto; toast(whaler.auto ? 'Whaler on auto: he picks his own targets' : 'Whaler off auto: press 2 to have him throw'); }
+function toggleWhalerAuto() { if (mpClient()) { mp.inp.u++; return; } if (!upgrades.whaler) return; whaler.auto = !whaler.auto; toast(whaler.auto ? 'Whaler on auto: he picks his own targets' : `Whaler off auto: press ${keyName('whaler')} to have him throw`); }
 function updateWhaler(dt) {
   const w = whaler; if (!w || !upgrades.whaler) return;
   w.cd = Math.max(0, w.cd - dt); w.throwT = Math.max(0, w.throwT - dt); w.restT = Math.max(0, w.restT - dt); w.retryT = Math.max(0, w.retryT - dt);
@@ -860,8 +1074,9 @@ const HARP = { speed: 230, min: 70, max: 400, chargeTime: 1.3, reel: 150, dmg: 2
 let harpoon = null, charge = null;   // charge = { t, aimX, aimY } while the button is held
 const harpMax = () => upgrades.harpoon ? UPG.harpMax : HARP.max, harpReel = () => upgrades.harpoon ? UPG.harpReel : HARP.reel;
 const chargeLen = () => HARP.min + (harpMax() - HARP.min) * Math.min(1, (charge ? charge.t : 0) / HARP.chargeTime);
-function startCharge() { if (state !== 'play' || !player.alive || harpoon) { if (harpoon && state === 'play') toast('Reeling the harpoon in…'); return; } charge = { t: 0 }; }
+function startCharge() { if (mpClient()) { if (!harpoon && player.alive) charge = { t: 0 }; mp.inp.h = 1; return; } if (state !== 'play' || !player.alive || harpoon) { if (harpoon && state === 'play') toast('Reeling the harpoon in…'); return; } charge = { t: 0 }; }
 function releaseCharge(tx, ty) {
+  if (mpClient()) { mp.inp.h = 0; mp.inp.r++; mp.inp.rx = tx === undefined ? player.x + Math.cos(player.a) * 100 : tx; mp.inp.ry = ty === undefined ? player.y + Math.sin(player.a) * 100 : ty; charge = null; return; }
   if (!charge) return; const len = chargeLen(); charge = null;
   if (state !== 'play' || !player.alive || harpoon) return;
   const a = tx === undefined ? player.a : Math.atan2(ty - player.y, tx - player.x);
@@ -877,7 +1092,7 @@ function updateHarpoon(dt) {
       h.d = Math.min(h.len, h.d + HARP.speed * dt / steps);
       h.x = h.ox + Math.cos(h.a) * h.d; h.y = h.oy + Math.sin(h.a) * h.d;
       for (const k of sharks) if (k.alive && !h.hit.has(k) && hyp(k.x - h.x, k.y - h.y) < 16) { h.hit.add(k); harpoonShark(k); }
-      for (const s of ships) if (s.foe && s.alive && !h.hit.has(s) && onHull(s, h.x, h.y)) { h.hit.add(s); hitShip(s, h, HARP.dmg); }
+      for (const s of ships) if (s !== player && hostile(s, player) && s.alive && !h.hit.has(s) && onHull(s, h.x, h.y)) { h.hit.add(s); hitShip(s, h, HARP.dmg); }
       if (kraken && !h.hit.has('eye') && nearEye(h.x, h.y)) { h.hit.add('eye'); hitEye(KRAKEN.hurt.harpoon, h.x, h.y); }
       if (kraken) for (const at of kraken.attacks) if (!h.hit.has(at) && nearTentacle(at, h.x, h.y, KRAKEN.hitR)) { h.hit.add(at); damageKraken(at, KRAKEN.hurt.harpoon, h.x, h.y); }
       const sc = !h.scrap && scraps.find(q => !q.hooked && hyp(q.x - h.x, q.y - h.y) < 22);
@@ -941,8 +1156,9 @@ function hurtShark(k, byHarpoon) {   // one hit's worth: kills a lagoon shark, w
   }
   killShark(k);
 }
-function makeShark(x, y) { return { x, y, a: 0, v: 0, alive: true, dead: 0, mode: 'circle', t: 3 + rand() * 2, orbitA: rand() * 6.28, dir: rand() < 0.5 ? 1 : -1, bumpCd: 0, tail: rand() * 6 }; }
+function makeShark(x, y) { return { id: ++uid, x, y, a: 0, v: 0, alive: true, dead: 0, mode: 'circle', t: 3 + rand() * 2, orbitA: rand() * 6.28, dir: rand() < 0.5 ? 1 : -1, bumpCd: 0, tail: rand() * 6 }; }
 function killShark(k) {
+  if (k.captain && sharks.some(q => q.leader === k && q.alive)) { scareSharks(k.x, k.y, 1e6, q => q.leader === k); toast('The captain is dead! The dogfish swarm scatters.'); }
   k.alive = false; k.dead = 0.001; shake = Math.max(shake, 4); sfx.sharkDown(); dropCoins(k.x, k.y, k.dog ? DOGFISH.loot : LOOT.shark);
   for (let i = 0; i < 14; i++) puff(k.x + (rand() - 0.5) * 20, k.y + (rand() - 0.5) * 20, 'bubble', { size: 2 + rand() * 3, life: 0.6 + rand() * 0.6 });
   puff(k.x, k.y, 'ring', { size: 4, life: 0.8 });
@@ -958,6 +1174,7 @@ function updateShark(k, dt) {
   k.t -= dt;
   if (k.mode === 'scared') {   // a scared-off dogfish: straight for the edge of the map, never to return
     swimToward(k, k.exit.x, k.exit.y, SHARK.fleeSpeed, 5, dt);
+    k.scaredT = (k.scaredT || 0) + dt; if (k.scaredT > 5) { k.alive = false; k.fled = true; k.dead = 1.5; return; }   // gone into the deep (or round a wall)
     if (k.x < 20 || k.y < 20 || k.x > W - 20 || k.y > H - 20) { k.alive = false; k.fled = true; k.dead = 2.3; }
     return;
   }
@@ -967,12 +1184,14 @@ function updateShark(k, dt) {
     if (k.x < 60 || k.y < 60 || k.x > W - 60 || k.y > H - 60) k.fleeA = Math.atan2(H / 2 - k.y, W / 2 - k.x);   // turn back from the map's edge
     if (rand() < 0.6) puff(k.x - Math.cos(k.a) * 10, k.y - Math.sin(k.a) * 10, 'bubble', { size: 1.5 + rand() * 2, life: 0.5 });
     if (k.t <= 0) { k.mode = 'recover'; k.t = 1.5; }
-  } else if ((k.mode === 'circle' || k.mode === 'recover') && !k.spotted) {   // hasn't seen you: lazy loops round its home water
-    if (!k.home) k.home = { x: k.x, y: k.y };
-    k.orbitA += k.dir * 0.45 * dt;
-    let tx = k.home.x + Math.cos(k.orbitA) * 90, ty = k.home.y + Math.sin(k.orbitA) * 90;
-    if (NAV.shark.blocked[navCell(NAV.shark, tx, ty)]) { k.dir *= -1; k.orbitA += k.dir * 0.4; tx = k.home.x; ty = k.home.y; }
-    swimToward(k, tx, ty, SHARK.swim * 0.55, 2.4, dt);
+  } else if ((k.mode === 'circle' || k.mode === 'recover') && !k.spotted && k.leader && k.leader.alive) {   // part of the swarm: keeps formation round its captain
+    const L = k.leader, a = L.a + Math.PI + (k.slot - 2) * 0.55, tx = L.x + Math.cos(a) * 55, ty = L.y + Math.sin(a) * 55;
+    const far = hyp(tx - k.x, ty - k.y), route = far > 120 && !pathClear(NAV.shark, k.x, k.y, L.x, L.y) ? navDir({ cols: NAV.shark.cols, rows: NAV.shark.rows, dist: L.srch ? L.srch.field : NAV.shark.dist }, k.x, k.y) : null;
+    if (route !== null) swimToward(k, k.x + Math.cos(route) * 60, k.y + Math.sin(route) * 60, SHARK.swim, 3.2, dt);
+    else swimToward(k, tx, ty, Math.min(SHARK.swim * 1.05, 40 + far * 1.4), 3.2, dt);
+  } else if ((k.mode === 'circle' || k.mode === 'recover') && !k.spotted) {   // doesn't know where you are: goes searching
+    const h = searchHeading(k, NAV.shark, dt);
+    if (h === null) k.v *= 1 - dt; else swimToward(k, k.x + Math.cos(h) * 60, k.y + Math.sin(h) * 60, SHARK.swim * 0.75, 3.2, dt);
     if (k.mode === 'recover' && k.t <= 0) { k.mode = 'circle'; k.t = 2.5 + rand() * 3; }
   } else if (k.mode === 'circle' || k.mode === 'recover') {
     const clear = pathClear(NAV.shark, k.x, k.y, p.x, p.y), route = clear ? null : navDir(NAV.shark, k.x, k.y);
@@ -1020,9 +1239,9 @@ function drawSharkBody(k) {   // the shape under the water
   const fade = k.alive ? 1 : Math.max(0, 1 - k.dead / 2);
   ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a); ctx.globalAlpha = 0.6 * fade; if (k.dog) ctx.scale(DOGFISH.size, DOGFISH.size);
   const sw = Math.sin(k.tail) * (k.alive ? 0.35 : 0.05);
-  ctx.fillStyle = k.alive ? (k.dog ? '#7a5434' : k.hammer ? '#2f4a55' : '#24505e') : '#9fb7bd';
+  ctx.fillStyle = k.alive ? (k.dog || k.captain ? '#7a5434' : k.hammer ? '#2f4a55' : '#24505e') : '#9fb7bd';
   ctx.beginPath(); ctx.ellipse(0, 0, 20, 6.5, 0, 0, 6.283); ctx.fill();   // body
-  if (k.dog && k.alive) { ctx.fillStyle = 'rgba(240,215,170,.85)'; for (const [x, y] of [[-8, -2], [-2, 2], [4, -2], [9, 1], [-12, 1]]) { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.283); ctx.fill(); } ctx.fillStyle = '#7a5434'; }   // dogfish spots
+  if ((k.dog || k.captain) && k.alive) { ctx.fillStyle = 'rgba(240,215,170,.85)'; for (const [x, y] of [[-8, -2], [-2, 2], [4, -2], [9, 1], [-12, 1]]) { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.283); ctx.fill(); } ctx.fillStyle = '#7a5434'; }   // dogfish spots
   if (k.hammer) {   // hammerhead: a wide flat head with an eye at each tip
     ctx.beginPath(); ctx.moveTo(14, -3); ctx.quadraticCurveTo(18, -14, 23, -15); ctx.quadraticCurveTo(27, -14, 26, -9); ctx.lineTo(25, 9); ctx.quadraticCurveTo(27, 14, 23, 15); ctx.quadraticCurveTo(18, 14, 14, 3); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(10,20,25,.8)'; ctx.beginPath(); ctx.arc(23.5, -13, 1.6, 0, 6.283); ctx.arc(23.5, 13, 1.6, 0, 6.283); ctx.fill(); ctx.fillStyle = k.alive ? '#2f4a55' : '#9fb7bd';
@@ -1044,10 +1263,15 @@ function drawSharkFin(k) {   // the dorsal fin cutting the surface
   ctx.save(); ctx.translate(k.x + shiver, k.y); ctx.rotate(k.a); if (k.dog) ctx.scale(DOGFISH.size, DOGFISH.size);
   ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(8, -5); ctx.quadraticCurveTo(2, 0, 8, 5); ctx.stroke();   // bow wave
   const tall = k.hammer ? 1.35 : 1; ctx.scale(tall, 1);
-  ctx.fillStyle = k.dog ? '#6b4a2c' : '#4b5a62'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(-2, -3.5, -9, -1.2); ctx.lineTo(-9, 1.2); ctx.quadraticCurveTo(-2, 3.5, 6, 0); ctx.fill();
-  ctx.fillStyle = k.dog ? '#a07850' : '#7d8c94'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(-2, -2, -9, -1.2); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill();
+  const brown = k.dog || k.captain;
+  ctx.fillStyle = brown ? '#6b4a2c' : '#4b5a62'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(-2, -3.5, -9, -1.2); ctx.lineTo(-9, 1.2); ctx.quadraticCurveTo(-2, 3.5, 6, 0); ctx.fill();
+  ctx.fillStyle = brown ? '#a07850' : '#7d8c94'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(-2, -2, -9, -1.2); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill();
   ctx.restore();
   if (k.scars) { ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a); ctx.strokeStyle = '#e8d6cf'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -1.6); ctx.lineTo(0, 1.6); ctx.moveTo(-1, -1.8); ctx.lineTo(2.5, 1.2); ctx.stroke(); ctx.restore(); }   // nicks in the fin too
+  if (k.captain) {   // the captain wears a little black tricorn with a gold trim
+    ctx.save(); ctx.translate(k.x, k.y - 9); ctx.fillStyle = '#1e1612'; ctx.strokeStyle = '#e0b84a'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-8, 1); ctx.quadraticCurveTo(0, -9, 8, 1); ctx.quadraticCurveTo(0, -2, -8, 1); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
   if (k.mode === 'flee') { ctx.fillStyle = '#b8321f'; ctx.font = "400 22px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.fillText('!!', k.x, k.y - 16); }
   if (k.mode === 'dazed') { ctx.fillStyle = '#3a2210'; ctx.font = "400 22px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.fillText('?', k.x + Math.sin(time * 6) * 3, k.y - 16); }
   if (k.mode === 'tell') { ctx.fillStyle = '#b8321f'; ctx.font = "400 24px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.fillText('!', k.x, k.y - 16); }
@@ -1068,10 +1292,11 @@ function updateCoins(dt) {
   for (const c of coins) {
     c.age += dt; c.bob += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 1 - 2.5 * dt; c.vy *= 1 - 2.5 * dt;
     c.x = clamp(c.x, 8, W - 8); c.y = clamp(c.y, 8, H - 8);
-    if (!player.alive || c.age < 0.35) continue;
-    const dx = player.x - c.x, dy = player.y - c.y, d = hyp(dx, dy);
+    if (c.age < 0.35) continue;
+    let P = null, d = Infinity; for (const s of (mpHost() ? crews.map(q => q.ship) : [player])) { const e = hyp(s.x - c.x, s.y - c.y); if (s.alive && e < d) { d = e; P = s; } }
+    if (!P) continue; const dx = P.x - c.x, dy = P.y - c.y;
     if (d < 80) { const pull = 260 * (1 - d / 80) + 60; c.x += dx / d * pull * dt; c.y += dy / d * pull * dt; }   // drifts toward your hull
-    if (d < player.r + 10) { c.got = true; gold++; puff(c.x, c.y, 'spark', { size: 5, life: 0.35 }); sfx.ching(); }
+    if (d < P.r + 10) { c.got = true; gold++; puff(c.x, c.y, 'spark', { size: 5, life: 0.35 }); sfx.ching(); }
   }
   coins = coins.filter(c => !c.got);
 }
@@ -1089,7 +1314,7 @@ function drawCoins() {
 
 // ---------- Particles ----------
 let parts = [];
-function puff(x, y, kind, o) { parts.push({ x, y, z: 0, vx: 0, vy: 0, vz: 0, kind, age: 0, ...o, max: o.life }); }
+function puff(x, y, kind, o) { if (mp.rec) mp.fx.push(['p', Math.round(x), Math.round(y), kind, o]); parts.push({ x, y, z: 0, vx: 0, vy: 0, vz: 0, kind, age: 0, ...o, max: o.life }); }
 function updateParts(dt) {
   for (const p of parts) {
     p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -1162,6 +1387,8 @@ const sfx = {
   bell: () => { const f = 640; [[1, 0.16, 2.2], [2.76, 0.06, 1.2], [5.4, 0.035, 0.7], [8.9, 0.02, 0.4]].forEach(([k, v, d]) => tone(f * k, f * k * 0.998, d, v, 'sine')); },   // ship's bell
   warShot: () => { noise(1.1, 0.45, 420, 70); tone(60, 26, 0.8, 0.4); noise(0.4, 0.15, 900, 3000, 'bandpass', 1.2, 0.05); },   // cannon not reloaded yet
 };
+
+for (const k of Object.keys(sfx)) { const f = sfx[k]; sfx[k] = (...a) => { if (mp.rec) mp.fx.push(['s', k, a]); return f(...a); }; }   // the host passes its sounds on to the other players
 
 // ---------- Music: chiptune covers of traditional shanties; each level picks one at random ----------
 // To add a song: push { name, bpm, verse, chords, and optionally chorus + chorusChords } onto SONGS.
@@ -1364,19 +1591,57 @@ function stopMusic() {
 
 // ---------- Input ----------
 const keys = {}; let mouse = { x: VW * 0.7, y: VH / 2 }, mouseV = { x: VW * 0.7, y: VH / 2 }, mouseIn = false, stick = null, touchAim = false;
+// Key bindings: every action maps to one input, a key (e.key, lower case) or a mouse button ('mouse0' left,
+// 'mouse1' middle, 'mouse2' right). Chosen in Menu > Change controls and remembered. The arrow keys also sail unless
+// they've been given another job, and Esc always pauses (or cancels a rebind).
+const BIND_ACTIONS = [   // id, label, note, default
+  ['up', 'Sail up', '', 'w'], ['left', 'Sail left', '', 'a'], ['down', 'Sail down', '', 's'], ['right', 'Sail right', '', 'd'],
+  ['cannon', 'Cannon', 'fires where you aim', 'mouse0'], ['harpoon', 'Harpoon', 'hold to throw further', 'mouse2'],
+  ['war', 'War-shot', '', '1'], ['whaler', 'Whaler: throw', '', '2'], ['whalerAuto', 'Whaler: auto on/off', '', '3'],
+  ['pause', 'Pause', '', 'p'], ['mute', 'Mute', '', 'm'], ['full', 'Full screen', '', 'f'], ['menu', 'Menu', '', 'q'],
+];
+const BIND_DEFAULT = Object.fromEntries(BIND_ACTIONS.map(a => [a[0], a[3]]));
+let BINDS = { ...BIND_DEFAULT };
+try { const v = JSON.parse(localStorage.getItem('tidewake.keys') || 'null'); if (v) for (const id in BIND_DEFAULT) if (typeof v[id] === 'string' && v[id]) BINDS[id] = v[id]; } catch (e) {}
+const saveBinds = () => { try { localStorage.setItem('tidewake.keys', JSON.stringify(BINDS)); } catch (e) {} };
+const actionFor = tok => Object.keys(BINDS).find(id => BINDS[id] === tok) || null;
+function tokName(t) {
+  if (!t) return '—';
+  return { mouse0: 'Left click', mouse1: 'Middle click', mouse2: 'Right click', mouse3: 'Mouse back', mouse4: 'Mouse forward', ' ': 'Space', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', control: 'Ctrl', escape: 'Esc' }[t]
+    || (t.length === 1 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1));
+}
+const keyName = id => tokName(BINDS[id]);
+const held = tok => !!keys[tok];
+function moveHeld(id, arrow) { return held(BINDS[id]) || (held(arrow) && (!actionFor(arrow) || actionFor(arrow) === id)); }
+let rebinding = null;   // the action waiting for its new input
+function setBind(id, tok) {
+  const other = actionFor(tok); if (other && other !== id) BINDS[other] = BINDS[id];   // swap with whatever had it
+  BINDS[id] = tok; saveBinds(); refreshKeyLabels();
+}
+function actDown(id, tok, repeat) {   // an action's input went down
+  if (id === 'pause') { if (!repeat && (state === 'play' || state === 'paused')) setPaused(state === 'play'); return; }
+  if (id === 'mute') { if (!repeat) setMuted(!muted); return; }
+  if (repeat) return;
+  if (id === 'full') toggleFullscreen();
+  else if (id === 'war') useWarShot();
+  else if (id === 'whaler') useWhaler();
+  else if (id === 'whalerAuto') toggleWhalerAuto();
+  else if (id === 'menu') { if (mp.active) mpOpenPanel(); else openMenu(); }
+  else if (state === 'play' && id === 'cannon') playerFire(mouse.x, mouse.y);
+  else if (state === 'play' && id === 'harpoon') startCharge();
+}
+function actUp(id) { if (id === 'harpoon' && charge) releaseCharge(mouse.x, mouse.y); }
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase(); keys[k] = true;
+  const k = e.key.toLowerCase();
+  if (rebinding) { e.preventDefault(); if (k !== 'escape') setBind(rebinding, k); rebinding = null; renderBinds(); return; }
+  if (!$('keysPanel').hidden) { if (k === 'escape') closeKeys(); return; }
+  keys[k] = true;
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
-  if ((k === 'p' || k === 'escape') && (state === 'play' || state === 'paused')) setPaused(state === 'play');
-  if (k === 'm') setMuted(!muted);
-  if (k === 'f' && !e.repeat) toggleFullscreen();
-  if (k === '1' && !e.repeat) useWarShot();
-  if (k === '2' && !e.repeat) useWhaler();
-  if (k === '3' && !e.repeat) toggleWhalerAuto();
-  if (k === 'q' && !e.repeat) openMenu();
+  if (k === 'escape' && (state === 'play' || state === 'paused')) { setPaused(state === 'play'); return; }
+  const id = actionFor(k); if (id) actDown(id, k, e.repeat);
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play') setPaused(true); });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; const id = actionFor(k); if (id) actUp(id); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play' && !mpOn()) setPaused(true); });
 const toView = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * VW, y: (e.clientY - r.top) / r.height * VH }; };
 const toWorld = e => { const v = toView(e); return { x: v.x + cam.x, y: v.y + cam.y }; };
 cv.addEventListener('pointermove', e => {
@@ -1392,11 +1657,54 @@ cv.addEventListener('pointerdown', e => {
   const p = toWorld(e);
   const pv = toView(e);
   if (e.pointerType !== 'mouse' && pv.x < VW * 0.38 && !stick) { stick = { id: e.pointerId, ox: pv.x, oy: pv.y, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); return; }
-  if (e.button === 2) { mouse = p; startCharge(); return; }
-  mouse = p; touchAim = e.pointerType !== 'mouse'; if (!fireCannon(player, p.x, p.y) && player.reload > 0) sfx.dry();
+  if (e.pointerType === 'mouse') {   // a mouse button does whatever it's bound to
+    mouse = p; touchAim = false; const tok = 'mouse' + e.button; keys[tok] = true;
+    const id = actionFor(tok); if (id) actDown(id, tok, false); return;
+  }
+  mouse = p; touchAim = true; playerFire(p.x, p.y);   // touch: tap to fire
 });
 const endStick = e => { if (stick && e.pointerId === stick.id) stick = null; };
-addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 2 && charge) { const p = toWorld(e); releaseCharge(p.x, p.y); } });
+addEventListener('pointerup', e => {
+  if (e.pointerType !== 'mouse') return;
+  const tok = 'mouse' + e.button; keys[tok] = false; const id = actionFor(tok);
+  if (id === 'harpoon' && charge) { const p = mouseIn ? toWorld(e) : mouse; releaseCharge(p.x, p.y); } else if (id) actUp(id);
+});
+// The controls panel: click a row's button, then press the new key or click the new mouse button
+function renderBinds() {
+  const g = $('bindGrid'); g.innerHTML = '';
+  for (const [id, label, note] of BIND_ACTIONS) {
+    const t = document.createElement('span'); t.textContent = label; if (note) { const sm = document.createElement('small'); sm.textContent = note; t.append(sm); }
+    const b = document.createElement('button'); b.className = 'bindBtn' + (rebinding === id ? ' wait' : ''); b.dataset.bind = id;
+    b.textContent = rebinding === id ? 'Press a key or click…' : keyName(id);
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (rebinding === id && e.pointerType === 'mouse') { setBind(id, 'mouse' + e.button); rebinding = null; }   // a click on the waiting button takes that mouse button
+      else rebinding = id;
+      renderBinds();
+    });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    g.append(t, b);
+  }
+}
+$('keysPanel').addEventListener('pointerdown', e => {   // clicking elsewhere while waiting binds that mouse button too
+  if (rebinding && e.pointerType === 'mouse' && !e.target.closest('.menuRow')) { e.preventDefault(); setBind(rebinding, 'mouse' + e.button); rebinding = null; renderBinds(); }
+});
+$('keysPanel').addEventListener('contextmenu', e => e.preventDefault());
+function openKeys() { rebinding = null; renderBinds(); $('titleCard').hidden = true; $('keysPanel').hidden = false; }
+function closeKeys() { rebinding = null; $('keysPanel').hidden = true; $('titleCard').hidden = false; refreshKeyLabels(); }
+$('keysBtn').onclick = openKeys; $('keysDone').onclick = closeKeys;
+$('keysReset').onclick = () => { BINDS = { ...BIND_DEFAULT }; saveBinds(); rebinding = null; refreshKeyLabels(); renderBinds(); };
+function refreshKeyLabels() {   // the HUD pills and the title screen's list follow the bindings
+  const holdName = id => 'Hold ' + keyName(id).replace(/^[A-Z](?=[a-z]+ click)/, c => c.toLowerCase());   // "Hold right click", "Hold E"
+  for (const el of document.querySelectorAll('kbd[data-key]')) el.textContent = el.dataset.hold ? holdName(el.dataset.key) : keyName(el.dataset.key);
+  const sail = ['up', 'left', 'down', 'right'].map(keyName).join(' ');
+  const rows = [[sail + ' / arrows', 'Sail'], ['Mouse', 'Aim'], [keyName('cannon'), 'Cannon (20 damage, lobbed)'], [holdName('harpoon'), 'Harpoon: hold longer to throw further'],
+    [keyName('pause') + ' / ' + keyName('mute'), 'Pause / mute everything'], [keyName('full'), 'Full screen on or off'], [keyName('menu'), 'Menu']];
+  const dl = $('keyList'); dl.innerHTML = '';
+  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+  $('menuBtn').title = `Menu (${keyName('menu')})`;
+}
+refreshKeyLabels();
 $('whalerPill').onclick = toggleWhalerAuto;
 { let holdT = null; $('whalerBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); holdT = setTimeout(() => { holdT = null; toggleWhalerAuto(); }, 550); });   // tap: throw; hold: auto on/off
   $('whalerBtn').addEventListener('pointerup', e => { e.preventDefault(); if (holdT) { clearTimeout(holdT); holdT = null; useWhaler(); } }); }
@@ -1405,11 +1713,15 @@ $('harpoonBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio
 const harpoonUp = e => { e.preventDefault(); $('harpoonBtn').classList.remove('charging'); if (charge) touchAim ? releaseCharge(mouse.x, mouse.y) : releaseCharge(); };
 $('harpoonBtn').addEventListener('pointerup', harpoonUp); $('harpoonBtn').addEventListener('pointercancel', harpoonUp);
 cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel', endStick);
+function playerFire(x, y) {   // your cannon; in a multiplayer game you're not the host of, it's sent to the host
+  if (mpClient()) { if (player.alive) { mp.inp.f++; mp.inp.ax = x; mp.inp.ay = y; } return; }
+  if (!fireCannon(player, x, y) && player.reload > 0) sfx.dry();
+}
 function playerInput() {
   if (stick) { const l = hyp(stick.dx, stick.dy); return l < 6 ? [0, 0] : [stick.dx / Math.max(l, 45), stick.dy / Math.max(l, 45)]; }
   let x = 0, y = 0;
-  if (keys.a || keys.arrowleft) x -= 1; if (keys.d || keys.arrowright) x += 1;
-  if (keys.w || keys.arrowup) y -= 1; if (keys.s || keys.arrowdown) y += 1;
+  if (moveHeld('left', 'arrowleft')) x -= 1; if (moveHeld('right', 'arrowright')) x += 1;
+  if (moveHeld('up', 'arrowup')) y -= 1; if (moveHeld('down', 'arrowdown')) y += 1;
   const l = hyp(x, y); return l ? [x / l, y / l] : [0, 0];
 }
 // F: full screen for the whole page (the browser may refuse, e.g. inside some embedded views)
@@ -1423,14 +1735,17 @@ function toggleFullscreen() {
 document.addEventListener('fullscreenchange', () => setTimeout(fit, 50));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(fit, 50));
 let toastT = 0;
-function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('on'); toastT = 2.2; }
+function toast(msg) {
+  if (mpHost() && mp.players.length > 1) { if (toastTo === null) mpQueueToast(0, msg); else if (toastTo !== mp.localPid) { mpQueueToast(toastTo, msg); return; } }
+  $('toast').textContent = msg; $('toast').classList.add('on'); toastT = 2.2; }
 
 // ---------- Game flow ----------
 let state = 'title', ships = [], player = null, shake = 0, time = 0, endT = 0;
 function reset() {
   ships = [makeShip(LEVEL.player.x, LEVEL.player.y, LEVEL.player.a, false, voyage.hp), ...LEVEL.enemies.map(e => Object.assign(makeShip(e.x, e.y, e.a, true, e.war ? WAR.hp * (e.steel ? STEEL.foeHp : 1) : 40, !!e.war), { steel: !!e.steel }))];
   player = ships[0]; player.maxHp = maxHull(); player.speed = SHIP.speed * (upgrades.whaler ? WHALER.speedK : 1); whaler = { ammo: WHALER.ammo, craftT: 0, cd: 0, auto: whaler ? whaler.auto : false, restT: 0, retryT: 0, last: null, throwT: 0 }; whalerShots = []; gold = voyage.gold; coins = []; lootT = null; balls = []; parts = []; warShots = []; warCd = 0; shake = 0; endT = 0; stick = null; harpoon = null; charge = null;
-  sharks = (LEVEL.sharks || []).map(k => Object.assign(makeShark(k.x, k.y), { hammer: !!k.hammer, dog: !!k.dog, hp: k.hammer ? 2 : 1 }));
+  sharks = (LEVEL.sharks || []).map(k => Object.assign(makeShark(k.x, k.y), { hammer: !!k.hammer, dog: !!k.dog, captain: !!k.captain, hp: k.hammer ? 2 : 1 }));
+  { const cap = sharks.find(k => k.captain); let i = 0; if (cap) for (const [j, k] of (LEVEL.sharks || []).entries()) if (k.pack) Object.assign(sharks[j], { leader: cap, slot: i++ }); }   // the swarm follows its captain
   kraken = LEVEL.kraken ? makeKraken() : null; scraps = [];
 }
 function loadLevel(i) {
@@ -1442,53 +1757,64 @@ function start(i = levelIdx) {
   warNews = false;
   if ((i === 'custom' ? customLevel : LEVELS[i]).area !== 'Lagoon') warUnlocked = true;   // past the lagoon, the war-shot is always aboard $('goalNotice').hidden = true; $('resumeBtn').hidden = true;
   audio(); stopMusic(); loadLevel(i); pickSong(); startMusic(); state = 'play'; $('titleCard').hidden = true; $('endCard').hidden = true;
-  toast(LEVEL.custom ? LEVEL.goal : `${LEVEL.area === 'Cove' ? "Pirate's Cove" : LEVEL.area} ${LEVEL.name}: ${LEVEL.goal}`); toastT = 3.6;
-  if (LEVEL.exit) $('goalNotice').hidden = false;
+  toast(LEVEL.custom ? LEVEL.goal : `${LEVEL.area === 'Cove' ? "Pirate's Cove" : LEVEL.area} ${LEVEL.name}${LEVEL.title ? ', ' + LEVEL.title : ''}: ${LEVEL.goal}`); toastT = 4.2;
+  if (LEVEL.exit && (LEVEL.custom || LEVEL === LEVELS.find(L => L.exit))) $('goalNotice').hidden = false;
 }
-function setPaused(p) { state = p ? 'paused' : 'play'; if (p) stopMusic(); else startMusic(); if (p) toast('Paused: click or press P to carry on'); else toastT = 0.01; }
+function setPaused(p) { if (mpOn()) return; state = p ? 'paused' : 'play'; if (p) stopMusic(); else startMusic(); if (p) toast('Paused: click or press P to carry on'); else toastT = 0.01; }
 $('startBtn').onclick = () => { voyage = { hp: maxHull(), gold: 0 }; start(0); }; $('againBtn').onclick = () => { if (LEVEL.custom) { voyage = { hp: maxHull(), gold }; start('custom'); } else if (goAshore) openShop(LEVEL.shop); else start(nextLevel); };
 let nextLevel = 0, goAshore = false;
 
 function updateCam(snap) {   // keep the player centred, but never show past the map's edge
-  const tx = clamp(player.x - VW / 2, 0, Math.max(0, W - VW)), ty = clamp(player.y - VH / 2, 0, Math.max(0, H - VH));
+  const F = mpOn() && !player.alive ? (crews.map(c => c.ship).find(s => s && s.alive) || player) : player;   // sunk in multiplayer: watch a shipmate
+  const tx = clamp(F.x - VW / 2, 0, Math.max(0, W - VW)), ty = clamp(F.y - VH / 2, 0, Math.max(0, H - VH));
   const k = snap ? 1 : 0.12; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (mouseIn) mouse = { x: mouseV.x + cam.x, y: mouseV.y + cam.y };   // the mouse stays put on screen while the sea scrolls
 }
+function shipFx(dt) {   // sinking, wakes and smoke from damaged hulls (purely for looks)
+  for (const s of ships) {
+    if (s.sink) { s.sink += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - dt; s.vy *= 1 - dt; if (rand() < 0.5) puff(s.x + (rand() - 0.5) * 30, s.y + (rand() - 0.5) * 14, 'bubble', { size: 2 + rand() * 3, life: 0.8 }); }
+    const sp = hyp(s.vx, s.vy);
+    s.wakeT -= dt; if (sp > 25 && s.wakeT <= 0 && !s.sink) { s.wakeT = 0.05; const bx = s.x - Math.cos(s.a) * SHIP.len * 0.45 * Math.sign(Math.cos(Math.atan2(s.vy, s.vx) - s.a) || 1), by = s.y - Math.sin(s.a) * SHIP.len * 0.45 * Math.sign(Math.cos(Math.atan2(s.vy, s.vx) - s.a) || 1); puff(bx + (rand() - 0.5) * 8, by + (rand() - 0.5) * 8, 'foam', { size: 4 + rand() * 3, life: 1.4 }); }
+    s.smokeT -= dt; if (s.alive && s.hp / s.maxHp <= 0.5 && s.smokeT <= 0) { s.smokeT = 0.18; puff(s.x + (rand() - 0.5) * 16, s.y + (rand() - 0.5) * 8, 'smoke', { vx: 8, vy: -18, size: 5 + rand() * 4, life: 1.3, dark: true }); }
+  }
+}
 function update(dt) {
+  if (mpClient()) { clientUpdate(dt); return; }
+  mp.rec = mpHost() && mp.players.length > 1;
   time += dt;
   for (const s of ships) { s.bob += dt; s.flash = Math.max(0, s.flash - dt); s.reload = Math.max(0, s.reload - (s.foe ? 0 : dt)); }
   if (state === 'play') {
-    warCd = Math.max(0, warCd - dt);
-    if (player.alive) {
-      if (player.brace) updateBrace(player, dt, () => mouseIn || touchAim ? Math.atan2(mouse.y - player.y, mouse.x - player.x) : player.a);   // your war-shot aims where you point
-      else { const [mx, my] = playerInput(); drive(player, mx, my, dt); }
+    if (mpHost()) for (const c of crews) withCrew(c, () => crewStep(c, dt));
+    else {
+      warCd = Math.max(0, warCd - dt);
+      if (player.alive) {
+        if (player.brace) updateBrace(player, dt, () => mouseIn || touchAim ? Math.atan2(mouse.y - player.y, mouse.x - player.x) : player.a);   // your war-shot aims where you point
+        else { const [mx, my] = playerInput(); drive(player, mx, my, dt); }
+      }
     }
     for (const e of ships) if (e.foe && e.alive) updateAwareness(e, dt);
     for (const k of sharks) if (k.alive) updateAwareness(k, dt);
     updateNav(dt);
-    for (const e of ships) if (e.foe && e.alive) updateEnemy(e, dt);
+    for (const e of ships) if (e.foe && e.alive) withTarget(e, () => updateEnemy(e, dt));   // multiplayer: each enemy goes after the nearest player
     separate();
     updateBalls(dt);
-    updateHarpoon(dt);
+    if (mpHost()) for (const c of crews) withCrew(c, () => { updateHarpoon(dt); updateWhaler(dt); });
+    else { updateHarpoon(dt); updateWhaler(dt); }
     updateWarShots(dt);
-    updateWhaler(dt);
-    for (const k of sharks) updateShark(k, dt);
+    for (const k of sharks) withTarget(k, () => updateShark(k, dt));
     updateSquids(dt);
-    updateKraken(dt);
+    if (kraken) withTarget(kraken, () => updateKraken(dt), true);
+    if (kraken) markSeen('kraken'); if (LEVEL.squids.some(q => onScreen(q))) markSeen('squid');
   }
   if (state !== 'paused') {
-    for (const s of ships) {
-      if (s.sink) { s.sink += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - dt; s.vy *= 1 - dt; if (rand() < 0.5) puff(s.x + (rand() - 0.5) * 30, s.y + (rand() - 0.5) * 14, 'bubble', { size: 2 + rand() * 3, life: 0.8 }); }
-      const sp = hyp(s.vx, s.vy);
-      s.wakeT -= dt; if (sp > 25 && s.wakeT <= 0 && !s.sink) { s.wakeT = 0.05; const bx = s.x - Math.cos(s.a) * SHIP.len * 0.45 * Math.sign(Math.cos(Math.atan2(s.vy, s.vx) - s.a) || 1), by = s.y - Math.sin(s.a) * SHIP.len * 0.45 * Math.sign(Math.cos(Math.atan2(s.vy, s.vx) - s.a) || 1); puff(bx + (rand() - 0.5) * 8, by + (rand() - 0.5) * 8, 'foam', { size: 4 + rand() * 3, life: 1.4 }); }
-      s.smokeT -= dt; if (s.alive && s.hp / s.maxHp <= 0.5 && s.smokeT <= 0) { s.smokeT = 0.18; puff(s.x + (rand() - 0.5) * 16, s.y + (rand() - 0.5) * 8, 'smoke', { vx: 8, vy: -18, size: 5 + rand() * 4, life: 1.3, dark: true }); }
-    }
+    const rec = mp.rec; mp.rec = false; shipFx(dt); mp.rec = rec;   // wakes and smoke: every player's game makes its own
     updateParts(dt);
     shake = Math.max(0, shake - dt * 20);
   }
-  ships = ships.filter(s => !(s.sink > 2.2 && s !== player));
+  ships = ships.filter(s => !(s.sink > 2.2 && s !== player && !s.pid));
   sharks = sharks.filter(k => k.alive || k.dead < 2.2);
-  if (state === 'play') {
+  if (state === 'play' && mpHost()) { updateCoins(dt); mpCheckEnd(dt); }
+  else if (state === 'play') {
     updateCoins(dt);
     const foes = kraken ? (kraken.dead ? 0 : 1) : ships.filter(s => s.foe && s.alive).length + sharks.filter(k => k.alive).length;   // the Kraken fight ends when it dies
     if (!player.alive) { endT += dt; if (endT > 2) end(false); }
@@ -1502,6 +1828,7 @@ function update(dt) {
     }
   }
   if (player) updateCam(false);
+  mp.rec = false;
   if (state === 'play' && player.alive && inCoral(player) && !LEVEL.coralTold) { LEVEL.coralTold = true; toast('Coral shallows: your ship slows to a crawl here'); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
 }
@@ -1524,7 +1851,7 @@ function end(won) {
   $('endTitle').textContent = won ? (LEVEL.kraken ? 'The Kraken is slain!' : LEVEL.exit ? 'Out of the cove!' : last ? 'The atoll is yours!' : 'Victory, Captain!') : 'Sent to the deep!';
   $('endText').textContent = won ? (last ? `${LEVEL.exit ? 'Free and clear' : 'The atoll is yours'}, with ${player.hp} of ${maxHull()} hull left and ${gold} gold in the hold. ${LEVEL.exit ? 'You found the way out of Pirate\'s Cove. That\'s as far as the charts go, for now!' : 'That\'s as far as the charts go, for now.'}${unlockNow ? ' Level select unlocked: find it here or on the title screen.' : ''}`
       : LEVEL.kraken ? `The Kraken is slain, with ${player.hp} of ${maxHull()} hull left and ${gold} gold in the hold. A lantern glows on a far beach: someone's open for business.`
-      : LEVEL.shop ? `The lagoon is cleared, with ${player.hp} of ${maxHull()} hull left and ${gold} gold in the hold. ${warNews ? 'You won the war-shot! Press 1 (or the war-shot button) to use it. ' : ''}There's a shack on the beach before the atoll.`
+      : LEVEL.shop ? `The lagoon is cleared, with ${player.hp} of ${maxHull()} hull left and ${gold} gold in the hold. ${warNews ? `You won the war-shot! Press ${keyName('war')} (or the war-shot button) to use it. ` : ''}There's a shack on the beach before the atoll.`
       : `${LEVEL.area} ${LEVEL.name} cleared with ${player.hp} of ${maxHull()} hull left. ${LEVELS[nextLevel].area} ${LEVELS[nextLevel].name} awaits.`)
     : LEVEL.exit ? 'Follow the gold arrow, keep clear of the sharp rocks, and don\'t stop to fight everything.' : LEVEL.kraken ? 'When dark water spreads near you, turn hard: the tentacle locks on just before it falls. Then punish it while it lies on the surface.' : LEVEL.squids.length ? 'Cross the dark water quickly; if the squid\'s eyes open, sail on before the tentacle falls.' : LEVEL.reefs.length ? 'Steer clear of the sharp rocks, and keep a sea stack between you and the raiders while you reload.' : LEVEL.enemies.some(e => e.war) ? 'When the bell rings, turn out of the warship\'s line or duck behind land.' : LEVEL.sharks.length ? 'Wind up the harpoon early, and put an island between you and the shark when it charges.' : 'Keep moving so the raider\'s shots land behind you.';
   goAshore = won && !!LEVEL.shop;
@@ -1543,7 +1870,7 @@ function buildLevelSelect() {
     b.append(`${L.area} ${L.name}`); const sm = document.createElement('small');
     const war = L.enemies.filter(e => e.war).length, raid = L.enemies.length - war, hh = L.sharks.filter(k => k.hammer).length, sh = L.sharks.length - hh;
     const plural = (n, w) => n ? `${n > 1 ? n + ' ' : ''}${w}${n > 1 ? 's' : ''}` : '';
-    sm.textContent = L.exit ? 'Find the exit' : L.kraken ? 'The Kraken' : [war ? 'warship' : '', plural(raid, 'raider'), plural(hh, 'hammerhead'), plural(sh, 'shark'), L.squids.length ? 'squids' : ''].filter(Boolean).join(' + ');
+    sm.textContent = L.title ? L.title : L.exit ? 'Find the exit' : L.kraken ? 'The Kraken' : [war ? 'warship' : '', plural(raid, 'raider'), plural(hh, 'hammerhead'), plural(sh, 'shark'), L.squids.length ? 'squids' : ''].filter(Boolean).join(' + ');
     b.append(sm); b.onclick = () => { voyage = { hp: maxHull(), gold }; start(i); }; box.append(b);
     if (L.shop) {   // the shack sits between the lagoon and the atoll
       const sb = document.createElement('button'); sb.className = 'lvl'; sb.append(L.shop === 'abe' ? "Abe's Outpost" : "Brine's Shack"); const s2 = document.createElement('small'); s2.textContent = L.shop === 'abe' ? 'Whaler or steel hull' : 'Repairs and upgrades'; sb.append(s2);
@@ -1554,19 +1881,20 @@ function buildLevelSelect() {
 // Menu: back to the title screen (and level select) from anywhere; Resume returns to a lagoon still in progress
 let canResume = false;
 function openMenu() {
+  if (mp.active) { mpOpenPanel(); return; }
   if (state === 'title') return;
   canResume = state === 'play' || state === 'paused';
   stopMusic(); state = 'title'; charge = null; stick = null;
   $('endCard').hidden = true; $('shop').hidden = true; $('builder').hidden = true; $('titleCard').hidden = false; $('resumeBtn').hidden = !canResume;
   $('startBtn').textContent = canResume ? 'New voyage' : 'Set sail';
 }
-$('selectBtn').onclick = () => LEVEL.custom ? openBuilder() : openMenu(); $('menuBtn').onclick = openMenu; $('shopMenu').onclick = openMenu;
+$('selectBtn').onclick = () => LEVEL.custom ? openBuilder() : openMenu(); $('menuBtn').onclick = () => mp.active ? mpOpenPanel() : openMenu(); $('shopMenu').onclick = openMenu;
 $('resumeBtn').onclick = () => { $('titleCard').hidden = true; state = 'play'; audio(); startMusic(); };
 
 // ---------- Level builder ----------
 // Pick lagoon or atoll and how many of each foe and hazard; the layout is placed at random (Shuffle for another).
 const BUILD_ITEMS = [   // key, label, group, max, default
-  ['raiders', 'Raiders', 'foe', 6, 2], ['warships', 'Warships', 'foe', 2, 0], ['sharks', 'Sharks', 'foe', 4, 1], ['hammers', 'Hammerheads', 'foe', 4, 0],
+  ['raiders', 'Raiders', 'foe', 6, 2], ['warships', 'Warships', 'foe', 2, 0], ['ironclads', 'Ironclads', 'foe', 2, 0], ['sharks', 'Sharks', 'foe', 4, 1], ['hammers', 'Hammerheads', 'foe', 4, 0], ['dogfish', 'Dogfish', 'foe', 8, 0],
   ['islands', 'Islands', 'haz', 6, 2], ['rocks', 'Small rocks', 'haz', 8, 2], ['stacks', 'Sea stacks', 'haz', 8, 2], ['reefs', 'Sharp rocks', 'haz', 10, 3], ['corals', 'Coral shallows', 'haz', 6, 2], ['squids', 'Giant squids', 'haz', 4, 1],
 ];
 let bset = { area: 'Atoll', god: false, seed: 1 + Math.floor(rand() * 99999), n: {} };
@@ -1584,7 +1912,7 @@ function genCustom(b) {
     }
     missed[key] = (missed[key] || 0) + 1; return null;
   };
-  const n = b.n, add = (key, count, make) => { for (let i = 0; i < count; i++) { const o = make(); if (o) L[key === 'hammers' ? 'sharks' : key === 'raiders' || key === 'warships' ? 'enemies' : key].push(o); } };
+  const n = b.n, add = (key, count, make) => { for (let i = 0; i < count; i++) { const o = make(); if (o) L[key === 'hammers' || key === 'dogfish' ? 'sharks' : key === 'raiders' || key === 'warships' || key === 'ironclads' ? 'enemies' : key].push(o); } };
   add('islands', n.islands, () => { const r = lag ? 38 + R() * 20 : 50 + R() * 32, p = place('islands', r); return p && { ...p, r, palms: 2 + Math.floor(R() * 2), seed: 1 + Math.floor(R() * 999) }; });
   add('squids', n.squids, () => { const r = 74 + R() * 16, p = place('squids', r); return p && { ...p, r }; });
   add('corals', n.corals, () => { const r = 52 + R() * 24, p = place('corals', r); return p && { ...p, r }; });
@@ -1592,9 +1920,11 @@ function genCustom(b) {
   add('reefs', n.reefs, () => { const r = 20 + R() * 6, p = place('reefs', r); return p && { ...p, r }; });
   add('rocks', n.rocks, () => { const r = 12 + R() * 4, p = place('rocks', r); return p && { ...p, r }; });
   add('warships', n.warships, () => { const p = place('warships', 42, 0.45); return p && { ...p, a: Math.PI, war: true }; });
+  add('ironclads', n.ironclads || 0, () => { const p = place('ironclads', 42, 0.45); return p && { ...p, a: Math.PI, war: true, steel: true }; });
   add('raiders', n.raiders, () => { const p = place('raiders', 32, 0.45); return p && { ...p, a: Math.PI }; });
   add('hammers', n.hammers, () => { const p = place('hammers', 22, 0.3); return p && { ...p, hammer: true }; });
   add('sharks', n.sharks, () => { const p = place('sharks', 22, 0.3); return p && { ...p }; });
+  add('dogfish', n.dogfish || 0, () => { const p = place('dogfish', 16, 0.3); return p && { ...p, dog: true }; });
   const foes = L.enemies.length + L.sharks.length; L.noFoes = !foes;
   L.goal = foes ? `Your own ${b.area.toLowerCase()}: sink every foe.` : 'No foes here: try out the hazards, then press Q for the menu.';
   if (lag && (n.squids || n.stacks || n.reefs)) L.goal += ' (Lagoon cannonballs fly over rocks; atoll ones don\'t.)';
@@ -1631,8 +1961,8 @@ function drawPreview(L) {   // a little chart of the layout
   for (const st of L.stacks) dot(st.x, st.y, st.r, '#6c737a');
   for (const rf of L.reefs) dot(rf.x, rf.y, rf.r, '#2f3438');
   for (const r of L.rocks) dot(r.x, r.y, r.r, '#8a999e');
-  for (const e of L.enemies) dot(e.x, e.y, e.war ? 30 : 22, e.war ? '#3a3e46' : '#c8463a');
-  for (const sh of L.sharks) dot(sh.x, sh.y, 16, sh.hammer ? '#2f4a55' : '#1d2a30');
+  for (const e of L.enemies) dot(e.x, e.y, e.war ? 30 : 22, e.steel ? '#4f6d8f' : e.war ? '#3a3e46' : '#c8463a');
+  for (const sh of L.sharks) dot(sh.x, sh.y, sh.dog ? 11 : 16, sh.dog ? '#7a5434' : sh.hammer ? '#2f4a55' : '#1d2a30');
   dot(L.player.x, L.player.y, 22, '#ffffff'); g.strokeStyle = '#24599a'; g.lineWidth = 6; g.beginPath(); g.arc(L.player.x, L.player.y, 22, 0, 6.283); g.stroke();
 }
 function openBuilder() {
@@ -1702,13 +2032,13 @@ function buy(id, what, apply) {
   gold -= c; voyage.gold = gold; apply(); sfx.coins(); say(S.say[what]); syncShop();
 }
 $('shopNext').onclick = () => { if (shopQueue.length) say(shopQueue.shift()); syncShop(); };   // last intro line stays up; the wares open
-$('buyRepair').onclick = () => buy('buyRepair', 'repair', () => { voyage.hp = maxHull(); });
-$('buyRepair2').onclick = () => buy('buyRepair2', 'repair', () => { voyage.hp = maxHull(); });
+$('buyRepair').onclick = () => buy('buyRepair', 'repair', () => { voyage.hp = maxHull(); mpFleet('repair'); });
+$('buyRepair2').onclick = () => buy('buyRepair2', 'repair', () => { voyage.hp = maxHull(); mpFleet('repair'); });
 $('buyHarpoon').onclick = () => buy('buyHarpoon', 'harpoon', () => { upgrades.harpoon = true; });
 $('buyCannon').onclick = () => buy('buyCannon', 'cannon', () => { upgrades.cannon = true; });
 $('buyWhaler').onclick = () => { if (upgrades.steel) return say(SHOPS.abe.say.only); buy('buyWhaler', 'whaler', () => { upgrades.whaler = true; }); };
-$('buySteel').onclick = () => { if (upgrades.whaler) return say(SHOPS.abe.say.only); buy('buySteel', 'steel', () => { upgrades.steel = true; voyage.hp = Math.min(maxHull(), voyage.hp + STEEL.hp); }); };
-$('shopSail').onclick = () => { $('shop').hidden = true; start(nextLevel); };
+$('buySteel').onclick = () => { if (upgrades.whaler) return say(SHOPS.abe.say.only); buy('buySteel', 'steel', () => { upgrades.steel = true; voyage.hp = Math.min(maxHull(), voyage.hp + STEEL.hp); mpFleet('steel'); }); };
+$('shopSail').onclick = () => { $('shop').hidden = true; if (mp.active) mpShopDone(); else start(nextLevel); };
 $('goalOk').onclick = () => { $('goalNotice').hidden = true; };
 
 // ---------- Drawing ----------
@@ -1751,7 +2081,7 @@ let scraps = [];
 function spawnScrap() {
   let x = 0, y = 0;
   for (let t = 0; t < 40; t++) {   // somewhere in view, clear of land, not right on top of you
-    x = cam.x + 90 + rand() * (VW - 180); y = cam.y + 150 + rand() * (VH - 220);
+    const v = viewOf(player); x = v.x + 90 + rand() * (VW - 180); y = v.y + 150 + rand() * (VH - 220);
     const d = hyp(x - player.x, y - player.y); if (d > 140 && d < 380 && !OBS.some(o => hyp(o.x - x, o.y - y) < o.r + 30)) break;
   }
   scraps.push({ x, y, a: rand() * 6.28, bob: rand() * 6, hooked: false });
@@ -1811,12 +2141,13 @@ function damageKraken(at, n, x, y) {
     dropCoins(x, y, KRAKEN.loot);
   }
 }
+function eyeDogfish(E, n) { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand() * 0.6; sharks.push(Object.assign(makeShark(E.x + Math.cos(a) * 26, E.y + Math.sin(a) * 26), { dog: true, hp: 1, mode: 'recover', t: 1.2 + i * 0.3, a, v: SHARK.swim, spotted: true })); } }
 function hitEye(n, x, y) {   // a shot to the open eye: double damage, the eye snaps shut, and out comes a dogfish
   const E = kraken.eye; damageKraken(E, n * KRAKEN.eyeMult, x, y);
   if (kraken.dead) return;
   E.phase = 'close'; E.t = 0; sfx.squidRage();
   toast(`Right in the eye: ${n * KRAKEN.eyeMult} damage! But a dogfish slips out…`);
-  sharks.push(Object.assign(makeShark(E.x + (rand() - 0.5) * 40, E.y + (rand() - 0.5) * 40), { dog: true, hp: 1, mode: 'recover', t: 1.5, spotted: true }));
+  eyeDogfish(E, 1);
 }
 function scareDogfish(x, y) { scareSharks(x, y, 80, k => k.dog); }   // a cannonball landing near a dogfish sends it off for good
 function scareSharks(x, y, r, which) {   // the scared ones head straight for the nearest edge and never come back
@@ -1855,7 +2186,8 @@ function updateKraken(dt) {
   K.attacks = K.attacks.filter(at => !(at.phase === 'sink' && at.t >= KRAKEN.sink));
   if (K.eye) {   // surfacing -> open -> closing
     const E = K.eye; E.t += dt;
-    if (E.phase === 'surface' && E.t >= KRAKEN.eyeSurface) { E.phase = 'open'; E.t = 0; sfx.rumble(); if (!K.eyeTold) { K.eyeTold = true; toast("The Kraken's eye is open! Hit it for double damage."); } }
+    if (E.phase === 'surface' && E.t >= KRAKEN.eyeSurface) { E.phase = 'open'; E.t = 0; sfx.rumble(); if (!K.eyeTold && !K.dogBurst) { K.eyeTold = true; toast("The Kraken's eye is open! Hit it for double damage."); } }
+    if (K.dogBurst && E.phase !== 'surface') { K.dogBurst = false; eyeDogfish(E, 3); sfx.squidRage(); toast('The Kraken is wounded: three dogfish pour out of its eye!'); }
     else if (E.phase === 'open' && E.t >= KRAKEN.eyeOpen) { E.phase = 'close'; E.t = 0; }
     else if (E.phase === 'close' && E.t >= 0.5) { K.eye = null; K.eyeCd = KRAKEN.eyeEvery[0] + rand() * (KRAKEN.eyeEvery[1] - KRAKEN.eyeEvery[0]); }
   }
@@ -1863,7 +2195,7 @@ function updateKraken(dt) {
   const frac = K.hp / KRAKEN.hp;
   if (!K.eye) { K.eyeCd -= dt; if (K.eyeCd <= 0) {   // surface somewhere near you, clear of land
     let x = 0, y = 0; for (let t = 0; t < 40; t++) {   // on screen (clear of the health bar), a fair way from you, clear of land
-      x = cam.x + 110 + rand() * (VW - 220); y = cam.y + 170 + rand() * (VH - 250); const d = hyp(x - player.x, y - player.y);
+      const v = viewOf(player); x = v.x + 110 + rand() * (VW - 220); y = v.y + 170 + rand() * (VH - 250); const d = hyp(x - player.x, y - player.y);
       if (d > 170 && d < 340 && !OBS.some(o => hyp(o.x - x, o.y - y) < o.r + 50)) break; }
     K.eye = { x, y, phase: 'surface', t: 0, flash: 0 }; K.bx = x; K.by = y;
   } }
@@ -1877,7 +2209,8 @@ function updateKraken(dt) {
   K.sharkCd -= dt;
   if (K.sharkCd <= 0) { K.sharkCd = KRAKEN.sharkEvery; if (sharks.filter(k => k.alive && !k.hammer && !k.dog).length < KRAKEN.maxSharks) { spawnFromEdge(false); toast('The Kraken calls a shark to its side!'); } }
   while (K.scrapAt.length && frac <= K.scrapAt[0]) { K.scrapAt.shift(); spawnScrap(); }   // wreckage at 75%, 50% and 25% health
-  if (!K.hammerDone && frac <= 0.5) { K.hammerDone = true; spawnFromEdge(true); toast('The Kraken is wounded and furious: a hammerhead answers its call!'); }
+  if (!K.hammerDone && frac <= 0.5) { K.hammerDone = true; spawnFromEdge(true); toast('The Kraken is wounded and furious: a hammerhead answers its call!');
+    K.dogBurst = true; if (!K.eye) K.eyeCd = 0; }   // and the eye surfaces to let out three dogfish
 }
 function drawKrakenWater() {   // its vast shadow, its eye, and the dark spots where tentacles will rise
   const K = kraken; if (!K) return;
@@ -2006,8 +2339,9 @@ function enrageSquids(x, y) {   // a cannonball just landed at x, y
     q.cd = time + SQUID.rest; q.t = 0;
   }
 }
-function updateSquids(dt) {
-  for (const q of LEVEL.squids) {
+function updateSquids(dt) { for (const q of LEVEL.squids) withTarget(q, () => updateSquid(q, dt)); }
+function updateSquid(q, dt) {
+  {
     q.rage = Math.max(0, (q.rage || 0) - dt);
     const inside = player.alive && hyp(player.x - q.x, player.y - q.y) < q.r;
     if (inside && !LEVEL.squidTold) { LEVEL.squidTold = true; toast('Giant squid below! Don\'t linger over the dark water.'); }
@@ -2027,7 +2361,7 @@ function updateSquids(dt) {
       }
     }
     q.slaps = q.slaps.filter(sl => sl.t <= sl.warn + 0.7);
-    if (q.slaps.length) continue;
+    if (q.slaps.length) return;
     q.t = inside ? q.t + dt : Math.max(0, q.t - dt * 2);
     if (inside && q.t >= SQUID.linger && time > q.cd) { squidStrike(q, player, SQUID.warn, false); sfx.squidRise(); q.cd = time + SQUID.warn + 0.7 + SQUID.rest; q.t = 0; }
   }
@@ -2185,10 +2519,11 @@ function hullPath() {   // pointing +x: bow at the front, square-ish stern
   ctx.quadraticCurveTo(L - 6, -B - 1, -L * 0.45, -B); ctx.lineTo(-L + 2, -B + 2); ctx.quadraticCurveTo(-L - 2, 0, -L + 2, B - 2); ctx.lineTo(-L * 0.45, B);
   ctx.quadraticCurveTo(L - 6, B + 1, L + 4, 0); ctx.closePath();
 }
+function mixHex(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 function drawShip(s) {
   const k = s.sink ? Math.min(1, s.sink / 2) : 0;
   const steel = (s === player && upgrades.steel) || s.steel;
-  const hull = s.war ? (s.steel ? '#56606b' : '#3a3e46') : s.foe ? '#a8392f' : steel ? '#5d6873' : '#24599a', trim = s.war ? '#c9a227' : s.foe ? '#e2b04a' : steel ? '#c9d2d8' : '#f4d35e', sail = s.war ? '#2b2b30' : s.foe ? '#efe2c8' : '#ffffff', stripe = s.war ? '#b8321f' : s.foe ? '#a8392f' : '#3b82d6';
+  const hull = s.war ? (s.steel ? '#56606b' : '#3a3e46') : s.foe ? '#a8392f' : s.color ? (steel ? mixHex(s.color, '#5d6873', 0.5) : s.color) : steel ? '#5d6873' : '#24599a', trim = s.war ? '#c9a227' : s.foe ? '#e2b04a' : steel ? '#c9d2d8' : '#f4d35e', sail = s.war ? '#2b2b30' : s.foe ? '#efe2c8' : '#ffffff', stripe = s.war ? '#b8321f' : s.foe ? '#a8392f' : '#3b82d6';
   ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a + Math.sin(s.bob * 1.6) * 0.025 + k * 0.5);
   const sc = (1 - k * 0.25) * s.size; ctx.scale(sc, sc); ctx.globalAlpha = 1 - k;
   ctx.save(); ctx.translate(4, 6); ctx.fillStyle = 'rgba(8,70,70,.28)'; hullPath(); ctx.fill(); ctx.restore();   // shadow on the water
@@ -2261,16 +2596,16 @@ function draw() {
   drawCaustics();
   drawParts(false);
   for (const k of sharks) drawSharkBody(k);
-  drawHarpoon();
+  if (mpOn()) for (const c of crews) withCrew(c, drawHarpoon); else drawHarpoon();
   drawSquidWater();
   drawKrakenWater();
   drawHazards();
   drawWalls();
   drawExit();
   drawLand();
-  for (const s of ships) drawShip(s);
+  for (const s of ships) { const c = s.pid && mpOn() ? crews.find(q => q.ship === s) : null; if (c) withCrew(c, () => drawShip(s)); else drawShip(s); }
   for (const w of warShots) drawWarShot(w);
-  drawWhalerShots();
+  if (mpOn()) { for (const c of crews) withCrew(c, drawWhalerShots); drawNames(); } else drawWhalerShots();
   for (const s of ships) drawBell(s);
   for (const k of sharks) drawSharkFin(k);
   drawAlerts();
@@ -2284,7 +2619,7 @@ function draw() {
   for (const b of balls) drawBall(b);
   drawAim();
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);   // screen space from here on
-  drawStick(); drawLootBanner(); drawMinimap(); drawBossBar(); drawExitArrow();
+  drawStick(); drawLootBanner(); drawMinimap(); drawBossBar(); drawExitArrow(); drawMpBanner();
 }
 function drawMinimap() {   // only on maps bigger than the view: land, foes, gold and the part you can see
   if (W <= VW && H <= VH) return;
@@ -2296,7 +2631,7 @@ function drawMinimap() {   // only on maps bigger than the view: land, foes, gol
   for (const o of OBS) { ctx.fillStyle = o.sharp ? '#2f3438' : o.tall && !LEVEL.islands.some(i => i.x === o.x) ? '#6c737a' : '#e6cf92'; ctx.beginPath(); ctx.arc(x0 + o.x * k, y0 + o.y * k, Math.max(1.5, o.r * k), 0, 6.283); ctx.fill(); }
   ctx.fillStyle = 'rgba(6,18,40,.6)'; for (const q of LEVEL.squids) { ctx.beginPath(); ctx.arc(x0 + q.x * k, y0 + q.y * k, q.r * k, 0, 6.283); ctx.fill(); }
   ctx.fillStyle = '#f5cd3c'; for (const c of coins) ctx.fillRect(x0 + c.x * k - 1, y0 + c.y * k - 1, 2, 2);
-  for (const s of ships) if (s.alive) { ctx.fillStyle = s.foe ? '#c8463a' : '#ffffff'; ctx.beginPath(); ctx.arc(x0 + s.x * k, y0 + s.y * k, s.foe ? 3 : 3.5, 0, 6.283); ctx.fill(); }
+  for (const s of ships) if (s.alive) { ctx.fillStyle = s.foe ? '#c8463a' : s.color && s !== player ? s.color : '#ffffff'; ctx.beginPath(); ctx.arc(x0 + s.x * k, y0 + s.y * k, s.foe ? 3 : 3.5, 0, 6.283); ctx.fill(); }
   ctx.fillStyle = '#c98f4a'; for (const sc of scraps) ctx.fillRect(x0 + sc.x * k - 3, y0 + sc.y * k - 2, 6, 4);
   if (kraken && kraken.eye) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x0 + kraken.eye.x * k, y0 + kraken.eye.y * k, 4, 0, 6.283); ctx.fill(); }
   if (kraken) for (const at of kraken.attacks) { ctx.fillStyle = 'rgba(122,44,98,.9)'; ctx.beginPath(); ctx.arc(x0 + at.sx * k, y0 + at.sy * k, 3, 0, 6.283); ctx.fill(); }
@@ -2331,20 +2666,518 @@ function hud() {
   $('harpoonFill').style.width = Math.max(0, hf) * 100 + '%'; $('harpoonFill').style.background = charge ? '#2f7f9a' : '#d4a72c';
   $('hullNum').textContent = `${hp}/${maxHull()}`; $('hullFill').style.width = hp / maxHull() * 100 + '%';
   $('hullFill').style.backgroundColor = hp > maxHull() * 0.6 ? '#6fa53a' : hp > maxHull() * 0.3 ? '#d4a72c' : '#b8321f';
-  $('enemyNum').textContent = foes; $('goldNum').textContent = gold; $('cannonFill').style.width = (1 - rl / SHIP.reload) * 100 + '%';
+  $('enemyNum').textContent = mpBattle() ? crews.filter(c => c.ship && c.ship.alive && c !== localCrew).length : foes; $('goldNum').textContent = gold; $('cannonFill').style.width = (1 - rl / SHIP.reload) * 100 + '%';
 }
+
+// ---------- Multiplayer ----------
+// 2-4 players, one of them hosting (no game server), like Me Tanks. Two modes:
+//   Battle : last ship afloat in a rocky arena (with a few sharks), best of 3 rounds.
+//   Co-op  : the campaign together. Gold is shared; the host does the shopping for the whole fleet.
+// The host's game is the real one. Each player's ship has its own "crew" (its harpoon, war-shot timer, whaler and
+// aim), swapped into the game's usual globals while that ship has its turn, so the single-player code runs as is.
+// Enemies go after whichever player is nearest. The host sends a snapshot TW_MP.snapHz times a second (with the
+// effects and sounds it made); everyone else sends their inputs and steers their own ship ahead of the snapshots.
+// Connections, tried in order: this same browser (BroadcastChannel: two windows, for testing), PeerJS (browser to
+// browser over the internet), then the Me Tanks relay server (only reachable from the GitHub Pages site).
+const TW_MP = { version: 1, max: 4, snapHz: 20, inputHz: 30, colors: ['#2f86e0', '#d9433b', '#3fae4f', '#e0a91c'], colorNames: ['Blue', 'Red', 'Green', 'Gold'],
+  peerPrefix: 'tidewake-v1-', peerjs: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', codeAbc: 'ABCDEFGHJKMNPQRSTUVWXYZ', bestOf: 3 };
+const TW_RELAY = (() => {   // the Me Tanks relay (see relay/README.md); ?relay=ws://localhost:8787 overrides it for testing
+  let u = ''; try { u = new URLSearchParams(location.search).get('relay') || ''; } catch (e) {}
+  u = (u || 'wss://ricochet-relay.metank.workers.dev').trim().replace(/^http(s?):\/\//i, 'ws$1://').replace(/\/+$/, '');
+  return /^wss?:\/\/\S+$/i.test(u) ? u : '';
+})();
+const mp = { active: false, role: null, phase: 'off', code: '', mode: 'battle', startLevel: 0, players: [], localPid: 0, nextPid: 1, conn: null, local: null, peer: null, relay: null,
+  rec: false, fx: [], toastQ: new Map(), inp: { mx: 0, my: 0, ax: 0, ay: 0, h: 0, f: 0, r: 0, rx: 0, ry: 0, w: 0, k: 0, u: 0 }, snapAcc: 0, inputAcc: 0, lastSnapAt: 0, snapDt: 0.05,
+  shipById: new Map(), sharkById: new Map(), wins: {}, round: 0, banner: '', bannerT: 0, over: null, level: 0, coopHp: {}, levelHp: {}, saved: null, note: '' };
+let crews = [], localCrew = null, toastTo = null;
+const mpOn = () => mp.active && mp.phase === 'game', mpHost = () => mpOn() && mp.role === 'host', mpClient = () => mpOn() && mp.role === 'client';
+const mpBattle = () => mpOn() && mp.mode === 'battle';
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 14) || 'Sailor';
+const mpPlayer = pid => mp.players.find(p => p.pid === pid);
+function mpSend(c, o) { if (!c) return; try { c.send(o); } catch (e) {} }
+function mpBroadcast(o) { for (const p of mp.players) if (p.conn) mpSend(p.conn, o); }
+function mpQueueToast(pid, msg) { for (const p of mp.players) if (p.conn && (!pid || p.pid === pid)) { const q = mp.toastQ.get(p.pid) || []; if (q.length < 6) q.push(msg); mp.toastQ.set(p.pid, q); } }
+
+// ---- crews: one per player ship ----
+function crewSave(c) { c.harpoon = harpoon; c.charge = charge; c.whaler = whaler; c.whalerShots = whalerShots; c.warCd = warCd; c.mouse = mouse; c.mouseIn = mouseIn; c.touchAim = touchAim; }
+function crewLoad(c) { player = c.ship; harpoon = c.harpoon; charge = c.charge; whaler = c.whaler; whalerShots = c.whalerShots; warCd = c.warCd; mouse = c.mouse; mouseIn = c.mouseIn; touchAim = c.touchAim; }
+function withCrew(c, fn) {   // run fn as if c's ship were "the player"
+  if (!c || !c.ship) return;
+  const t0 = toastTo;
+  if (c === localCrew) { toastTo = mp.localPid; try { fn(); } finally { toastTo = t0; } return; }
+  crewSave(localCrew); crewLoad(c); toastTo = c.pid;
+  try { fn(); } finally { crewSave(c); crewLoad(localCrew); toastTo = t0; }
+}
+function withTarget(o, fn, everyone = false) {   // run an enemy's turn with "the player" being the ship it's after
+  if (!mpHost()) { fn(); return; }
+  const live = crews.map(c => c.ship).filter(s => s.alive), p0 = player, t0 = toastTo;
+  let T = live[0] || localCrew.ship;
+  if (o === kraken) {   // the Kraken picks on one captain at a time, and switches every so often
+    o.mpT = (o.mpT || 0) - 1 / 60; const cur = live.find(s => s.id === o.mpTid);
+    T = cur && o.mpT > 0 ? cur : live.length ? live[Math.floor(rand() * live.length)] : T; if (T !== cur) { o.mpTid = T.id; o.mpT = 8; }
+  } else { let bd = Infinity; for (const s of live) { const d = hyp(s.x - o.x, s.y - o.y) * (o.mpTid === s.id ? 0.75 : 1); if (d < bd) { bd = d; T = s; } } o.mpTid = T.id; }
+  player = T; toastTo = everyone ? null : T.pid;
+  try { fn(); } finally { player = p0; toastTo = t0; }
+}
+function makeCrew(p, x, y, a, hp) {
+  const ship = Object.assign(makeShip(x, y, a, false, hp), { pid: p.pid, color: TW_MP.colors[p.slot] || '#999', name: p.name });
+  ship.maxHp = maxHull(); ship.hp = Math.min(hp, ship.maxHp); ship.speed = SHIP.speed * (upgrades.whaler ? WHALER.speedK : 1);
+  for (let i = 0; i < 4; i++) collide(ship);   // nudged clear of rocks
+  return { pid: p.pid, ship, harpoon: null, charge: null, whaler: { ammo: WHALER.ammo, craftT: 0, cd: 0, auto: false, restT: 0, retryT: 0, last: null, throwT: 0 }, whalerShots: [], warCd: 0,
+    mouse: { x: x + Math.cos(a) * 120, y: y + Math.sin(a) * 120 }, mouseIn: false, touchAim: false, done: null, held: false };
+}
+function crewStep(c, dt) {   // one player's ship for one frame (runs inside withCrew)
+  warCd = Math.max(0, warCd - dt);
+  const s = c.ship, I = c === localCrew ? null : (mpPlayer(c.pid) || {}).in;
+  if (I) { mouse = { x: I.ax, y: I.ay }; mouseIn = true; touchAim = false; if (!c.done) c.done = { f: I.f, r: I.r, w: I.w, k: I.k, u: I.u }; }
+  if (s.alive) {
+    if (s.brace) updateBrace(s, dt, () => mouseIn || touchAim ? Math.atan2(mouse.y - s.y, mouse.x - s.x) : s.a);
+    else { const [mx, my] = I ? [clamp(+I.mx || 0, -1, 1), clamp(+I.my || 0, -1, 1)] : playerInput(); drive(s, mx, my, dt); }
+  }
+  if (!I || !s.alive) return;
+  const D = c.done;
+  if (I.f > D.f) { D.f = I.f; fireCannon(s, I.ax, I.ay); }
+  if (I.h && !c.held && !harpoon) { c.held = true; startCharge(); } if (!I.h) c.held = false;
+  if (I.r > D.r) { D.r = I.r; releaseCharge(I.rx, I.ry); }
+  if (I.w > D.w) { D.w = I.w; useWarShot(); }
+  if (I.k > D.k) { D.k = I.k; useWhaler(); }
+  if (I.u > D.u) { D.u = I.u; toggleWhalerAuto(); }
+}
+
+// ---- levels: the battle arena, and loading a level on every screen ----
+function mpArena(seed) {
+  const L = genCustom({ area: 'Atoll', seed, god: false, n: { raiders: 0, warships: 0, ironclads: 0, sharks: 2, hammers: 0, dogfish: 2, islands: 3, rocks: 3, stacks: 5, reefs: 4, corals: 2, squids: 1 } }).L;
+  const spawns = mpSpawns(L);
+  const clear = o => spawns.every(([x, y]) => hyp(o.x - x, o.y - y) > (o.r || 16) + 130);
+  for (const k of ['islands', 'rocks', 'stacks', 'reefs', 'corals', 'squids', 'sharks']) L[k] = L[k].filter(clear);
+  Object.assign(L, { name: 'Battle', area: 'Atoll', goal: 'Last ship afloat wins the round!', noFoes: true, mp: true });
+  return L;
+}
+const mpSpawns = L => [[170, 170, 0.6], [L.w - 170, L.h - 170, Math.PI + 0.6], [L.w - 170, 170, Math.PI - 0.6], [170, L.h - 170, -0.6]];
+function mpLoad(spec) {   // everyone: put the level on screen, no single-player ship
+  voyage.gold = gold;   // the fleet's purse carries on (loading a level resets gold from the voyage)
+  if (spec.k === 'battle') { customLevel = mpArena(spec.seed); loadLevel('custom'); } else loadLevel(spec.i);
+  balls = []; warShots = []; parts = []; coins = []; scraps = []; lootT = null; endT = 0;
+  if (mp.role === 'client') { ships = []; sharks = []; kraken = null; mp.shipById.clear(); mp.sharkById.clear(); }
+  else ships = ships.filter(s => s.foe);
+  $('levelNum').textContent = spec.k === 'battle' ? mp.round : LEVEL.name; $('areaName').textContent = spec.k === 'battle' ? 'Round' : LEVEL.area === 'Cove' ? 'Cove' : LEVEL.area;
+  for (const id of ['titleCard', 'endCard', 'shop', 'builder', 'keysPanel', 'almanac', 'mpPanel', 'mpWait']) $(id).hidden = true;
+  $('goalNotice').hidden = !(LEVEL.exit && LEVEL === LEVELS.find(L => L.exit));
+  state = 'play'; mp.phase = 'game'; audio(); stopMusic(); pickSong(); startMusic();
+  toast(spec.k === 'battle' ? `Round ${mp.round}: last ship afloat wins!` : `${LEVEL.area === 'Cove' ? "Pirate's Cove" : LEVEL.area} ${LEVEL.name}${LEVEL.title ? ', ' + LEVEL.title : ''}: ${LEVEL.goal}`); toastT = 4;
+}
+function mpStartLevel(spec) {   // host: load it, man the ships, tell everyone
+  mpLoad(spec); mp.spec = spec; mp.over = null; mp.banner = ''; mp.bannerT = 0;
+  if (spec.k !== 'battle') { warNews = false; if (LEVEL.area !== 'Lagoon') warUnlocked = true; }
+  const list = [...mp.players].sort((a, b) => a.slot - b.slot), sp = mpSpawns(LEVEL);
+  crews = list.map((p, i) => {
+    if (spec.k === 'battle') { const [x, y, a] = sp[p.slot % 4]; return makeCrew(p, x, y, a, SHIP.hp); }
+    const a = LEVEL.player.a, side = [0, 1, -1, 2][i] * 62, back = i ? -30 : 0;   // the fleet sails in a little line abreast
+    const hp = mp.coopHp[p.pid] !== undefined ? mp.coopHp[p.pid] : maxHull();
+    return makeCrew(p, LEVEL.player.x + Math.cos(a) * back - Math.sin(a) * side, LEVEL.player.y + Math.sin(a) * back + Math.cos(a) * side, a, hp);
+  });
+  for (const c of crews) mp.levelHp[c.pid] = c.ship.hp;
+  localCrew = crews.find(c => c.pid === mp.localPid); ships.unshift(...crews.map(c => c.ship)); crewLoad(localCrew); updateCam(true);
+  mpBroadcast({ t: 'start', spec, mode: mp.mode, round: mp.round, players: mpLobbyList() });
+}
+
+// ---- host: deciding rounds and levels ----
+function mpCheckEnd(dt) {
+  if (mp.bannerT > 0) mp.bannerT -= dt;
+  const live = crews.filter(c => c.ship.alive);
+  if (mp.over) { mp.over.t -= dt; if (mp.over.t <= 0) { const o = mp.over; mp.over = null; o.next(); } return; }
+  const say = (text, t, next) => { mp.banner = text; mp.bannerT = t; mp.over = { t, next }; };
+  if (mp.mode === 'battle') {
+    if (live.length > 1) return;
+    const w = live[0]; if (w) mp.wins[w.pid] = (mp.wins[w.pid] || 0) + 1;
+    const champ = mp.players.find(p => (mp.wins[p.pid] || 0) >= Math.ceil(TW_MP.bestOf / 2));
+    const score = mp.players.map(p => `${p.name} ${mp.wins[p.pid] || 0}`).join(' · ');
+    if (champ) say(`${champ.name} wins the battle!   ${score}`, 4, () => mpBackToLobby(`${champ.name} won the battle! (${score})`));
+    else say(`${w ? w.ship.name + ' wins round ' + mp.round : 'Round ' + mp.round + ': no ship left afloat'}   ${score}`, 3.5, () => { mp.round++; mpStartLevel({ k: 'battle', seed: 1 + Math.floor(rand() * 99999) }); });
+    return;
+  }
+  if (!live.length) { say('The whole fleet is sunk! Back to the start of this level…', 3.5, () => { mp.coopHp = { ...mp.levelHp }; mpStartLevel(mp.spec); }); return; }
+  let won = false;
+  if (LEVEL.exit) won = live.some(c => hyp(c.ship.x - LEVEL.exit.x, c.ship.y - LEVEL.exit.y) < LEVEL.exit.r);
+  else {
+    const foes = kraken ? (kraken.dead ? 0 : 1) : ships.filter(s => s.foe && s.alive).length + sharks.filter(k => k.alive).length;
+    if (!foes) { if (lootT === null) lootT = coins.length ? LOOT.time : 0; lootT -= dt; won = lootT <= 0 || !coins.length; }
+  }
+  if (!won) return;
+  for (const c of crews) mp.coopHp[c.pid] = c.ship.alive ? c.ship.hp : Math.round(maxHull() * 0.5);   // the sunk are fished out, half patched
+  const last = mp.spec.i >= LEVELS.length - 1, shop = LEVEL.shop;
+  say(last ? 'The voyage is complete! Every sea is yours.' : `${LEVEL.area === 'Cove' ? "Pirate's Cove" : LEVEL.area} ${LEVEL.name} cleared!${shop ? ' Your captain heads ashore…' : ''}`, 3, () => {
+    if (last) return mpBackToLobby('Your fleet finished the whole voyage. Well sailed!');
+    nextLevel = mp.spec.i + 1;
+    if (shop) { mp.phase = 'shop'; voyage.hp = Math.min(...crews.map(c => mp.coopHp[c.pid])); mpBroadcast({ t: 'wait', m: `${mpPlayer(mp.localPid).name} is ashore at the shop, buying for the whole fleet…` }); openShop(shop); }
+    else mpStartLevel({ k: 'lvl', i: nextLevel });
+  });
+}
+function mpFleet(what) {   // the host's purchases fit out every ship
+  if (!mp.active) return;
+  for (const p of mp.players) mp.coopHp[p.pid] = what === 'repair' ? maxHull() : Math.min(maxHull(), (mp.coopHp[p.pid] || 0) + STEEL.hp);
+}
+function mpShopDone() { mp.phase = 'game'; mpStartLevel({ k: 'lvl', i: nextLevel }); }
+function mpBackToLobby(note) {
+  mp.phase = 'lobby'; state = 'title'; stopMusic(); crews = []; localCrew = null; mp.note = note || '';
+  mpBroadcast({ t: 'lobby', ...mpLobbyMsg(), note: mp.note, back: 1 });
+  mpShowLobby();
+}
+
+// ---- host: snapshots ----
+const SHARK_MODES = ['circle', 'recover', 'tell', 'charge', 'dazed', 'flee', 'scared'];
+function mpSnapshot() {
+  crewSave(localCrew);
+  let fx = mp.fx; mp.fx = [];
+  if (fx.length > 90) fx = [...fx.filter(f => f[0] === 's' || (f[3] !== 'bubble' && f[3] !== 'foam')), ...fx.filter(f => f[0] === 'p' && (f[3] === 'bubble' || f[3] === 'foam'))].slice(0, 90);
+  return { t: 's',
+    sh: ships.map(s => [s.id, r1(s.x), r1(s.y), r2(s.a), Math.round(s.hp), s.maxHp, (s.alive ? 1 : 0) | (s.foe ? 2 : 0) | (s.war ? 4 : 0) | (s.steel ? 8 : 0) | (s.brace ? 16 : 0), r2(s.sink), s.pid || 0, r2(s.flash), r1(s.reload), r2(s.alertT || 0)]),
+    k: sharks.map(k => [k.id, r1(k.x), r1(k.y), r2(k.a), (k.alive ? 1 : 0) | (k.dog ? 2 : 0) | (k.hammer ? 4 : 0) | (k.captain ? 8 : 0) | (k.scars ? 16 : 0), SHARK_MODES.indexOf(k.mode), r2(k.dead), Math.round(k.v), r2(k.alertT || 0)]),
+    b: balls.map(b => [r1(b.sx), r1(b.sy), r3(b.a), r1(b.dist), r3(b.t), r1(b.arc), b.speed, b.size, b.owner.foe ? 1 : 0]),
+    w: warShots.map(w => [r1(w.x), r1(w.y), r3(w.a), w.speed, w.owner.foe ? 1 : 0]),
+    c: crews.map(c => [c.pid, c.ship.id, c.harpoon ? [r1(c.harpoon.x), r1(c.harpoon.y), r2(c.harpoon.a), c.harpoon.phase === 'out' ? 1 : 0] : 0, c.whalerShots.map(q => [r1(q.x), r1(q.y), r2(q.a)]),
+      c.whaler ? [c.whaler.ammo, r1(c.whaler.craftT), c.whaler.auto ? 1 : 0, r2(c.whaler.throwT)] : 0, r1(c.warCd)]),
+    co: coins.map(c => [r1(c.x), r1(c.y)]), sc: scraps.map(q => [r1(q.x), r1(q.y), r2(q.a), r2(q.bob), q.hooked ? 1 : 0]),
+    kr: kraken ? { ...kraken, mpT: 0 } : 0,
+    sq: LEVEL.squids.map(q => [r2(q.t), r2(q.rage || 0), q.slaps.map(sl => [r2(sl.t), sl.warn, r1(sl.x), r1(sl.y), sl.hit ? 1 : 0, r2(sl.a), sl.rage ? 1 : 0])]),
+    g: gold, lt: lootT === null ? -1 : r1(lootT), wu: warUnlocked ? 1 : 0, up: upgrades, bn: mp.bannerT > 0 ? mp.banner : '', fx };
+}
+
+// ---- client: applying snapshots, and its own frame ----
+function mpEnsure(map, id, make) { let o = map.get(id); if (!o) { o = make(); o.id = id; map.set(id, o); } return o; }
+const setTarget = (o, x, y, a) => { if (o.tx === undefined) { o.x = x; o.y = y; o.a = a; } o.fx = o.x; o.fy = o.y; o.fa = o.a; o.tx = x; o.ty = y; o.ta = a; o.lt = 0; };
+function mpApply(S) {
+  const now = performance.now() / 1000; mp.snapDt = clamp(now - mp.lastSnapAt, 0.03, 0.25); mp.lastSnapAt = now;
+  const shipIds = new Set(), hpWas = player ? player.hp : 0;
+  ships = S.sh.map(a => {
+    const s = mpEnsure(mp.shipById, a[0], () => makeShip(a[1], a[2], a[3], !!(a[6] & 2), a[4], !!(a[6] & 4)));
+    shipIds.add(a[0]); if (s !== player || !s.alive || !(a[6] & 1) || s.brace) setTarget(s, a[1], a[2], a[3]); else { s.tx = a[1]; s.ty = a[2]; s.ta = a[3]; }
+    Object.assign(s, { hp: a[4], maxHp: a[5], alive: !!(a[6] & 1), foe: !!(a[6] & 2), war: !!(a[6] & 4), steel: !!(a[6] & 8), brace: a[6] & 16 ? (s.brace || { t: 1 }) : null, sink: a[7], pid: a[8], flash: a[9], reload: a[10], alertT: a[11] });
+    if (s.pid) { const p = mpPlayer(s.pid); s.color = p ? TW_MP.colors[p.slot] : '#999'; s.name = p ? p.name : ''; s.speed = SHIP.speed * (upgrades.whaler ? WHALER.speedK : 1); }
+    return s;
+  });
+  for (const id of [...mp.shipById.keys()]) if (!shipIds.has(id)) mp.shipById.delete(id);
+  const sharkIds = new Set();
+  sharks = S.k.map(a => {
+    const k = mpEnsure(mp.sharkById, a[0], () => makeShark(a[1], a[2])); sharkIds.add(a[0]); setTarget(k, a[1], a[2], a[3]);
+    Object.assign(k, { alive: !!(a[4] & 1), dog: !!(a[4] & 2), hammer: !!(a[4] & 4), captain: !!(a[4] & 8), scars: !!(a[4] & 16), mode: SHARK_MODES[a[5]] || 'circle', dead: a[6], v: a[7], alertT: a[8] });
+    return k;
+  });
+  for (const id of [...mp.sharkById.keys()]) if (!sharkIds.has(id)) mp.sharkById.delete(id);
+  balls = S.b.map(a => ({ sx: a[0], sy: a[1], a: a[2], dist: a[3], t: a[4], arc: a[5], speed: a[6], size: a[7], owner: { foe: !!a[8] }, x: a[0], y: a[1], h: 0 }));
+  warShots = S.w.map(a => ({ x: a[0], y: a[1], a: a[2], speed: a[3], owner: { foe: !!a[4] } }));
+  crews = S.c.map(([pid, sid, h, ws, wh, wcd]) => {
+    const c = crews.find(q => q.pid === pid) || { pid, mouse: { x: 0, y: 0 }, mouseIn: false, touchAim: false, charge: null };
+    c.ship = mp.shipById.get(sid) || c.ship; c.harpoon = h ? { x: h[0], y: h[1], a: h[2], phase: h[3] ? 'out' : 'reel', len: 1 } : null;
+    c.whalerShots = ws.map(([x, y, a]) => ({ x, y, a })); c.whaler = wh ? { ammo: wh[0], craftT: wh[1], auto: !!wh[2], throwT: wh[3] } : null; c.warCd = wcd;
+    return c;
+  });
+  localCrew = crews.find(c => c.pid === mp.localPid) || null;
+  if (localCrew && localCrew.ship) { Object.assign(localCrew, { charge: localCrew.harpoon ? null : charge, mouse, mouseIn, touchAim }); crewLoad(localCrew); }
+  coins = S.co.map(([x, y], i) => ({ x, y, bob: (coins[i] && coins[i].bob) || rand() * 6 }));
+  scraps = S.sc.map(([x, y, a, bob, hk]) => ({ x, y, a, bob, hooked: !!hk }));
+  kraken = S.kr || null;
+  LEVEL.squids.forEach((q, i) => { const d = S.sq[i]; if (!d) return; q.t = d[0]; q.rage = d[1]; q.slaps = d[2].map(a => ({ t: a[0], warn: a[1], x: a[2], y: a[3], hit: !!a[4], a: a[5], rage: !!a[6] })); });
+  gold = S.g; lootT = S.lt < 0 ? null : S.lt; warUnlocked = !!S.wu; Object.assign(upgrades, S.up || {}); mp.banner = S.bn || ''; mp.bannerT = S.bn ? 1 : 0;
+  for (const f of S.fx || []) { if (f[0] === 'p') puff(f[1], f[2], f[3], f[4] || {}); else if (f[0] === 's' && sfx[f[1]]) sfx[f[1]](...(f[2] || [])); }
+  for (const m of S.ts || []) toast(m);
+  if (player && player.hp < hpWas) shake = Math.max(shake, 7);
+}
+function clientUpdate(dt) {
+  time += dt;
+  for (const s of ships) { s.bob += dt; s.flash = Math.max(0, s.flash - dt); }
+  const step = (o, k) => { if (o.tx === undefined) return; o.lt = Math.min(1, o.lt + dt / mp.snapDt); o.x = o.fx + (o.tx - o.fx) * o.lt; o.y = o.fy + (o.ty - o.fy) * o.lt; o.a = o.fa + angDiff(o.ta, o.fa) * o.lt;
+    if (k) { o.vx = (o.tx - o.fx) / mp.snapDt; o.vy = (o.ty - o.fy) / mp.snapDt; } };
+  for (const s of ships) {
+    if (s === player && s.alive && !s.brace && state === 'play') {   // your own ship answers your helm at once; the host's word wins if they drift apart
+      const [mx, my] = playerInput(); drive(s, mx, my, dt);
+      const ex = s.tx - s.x, ey = s.ty - s.y, err = hyp(ex, ey);
+      if (err > 110) { s.x = s.tx; s.y = s.ty; } else if (err > 22) { const k = (1 - 22 / err) * Math.min(1, dt * 5); s.x += ex * k; s.y += ey * k; }
+    } else step(s, true);
+  }
+  for (const k of sharks) { step(k); k.tail += dt * (4 + k.v * 0.05); if (!k.alive) k.dead += dt; }
+  for (const b of balls) { b.t += b.speed * dt / b.dist; const t = Math.min(1, b.t); b.x = b.sx + Math.cos(b.a) * b.dist * t; b.y = b.sy + Math.sin(b.a) * b.dist * t; b.h = Math.sin(Math.PI * t) * b.arc; }
+  balls = balls.filter(b => b.t < 1);
+  for (const w of warShots) { w.x += Math.cos(w.a) * w.speed * dt; w.y += Math.sin(w.a) * w.speed * dt; }
+  for (const c of coins) c.bob += dt;
+  if (charge) charge.t += dt;
+  if (kraken) { kraken.flash = Math.max(0, (kraken.flash || 0) - dt); for (const at of kraken.attacks) at.t += dt; }
+  if (state === 'play') { for (const o of [...ships.filter(s => s.foe), ...sharks]) if (o.alive && onCam(o)) markSeen(foeKind(o)); if (kraken) markSeen('kraken'); if (LEVEL.squids.some(q => onCam(q))) markSeen('squid'); }
+  shipFx(dt); updateParts(dt); shake = Math.max(0, shake - dt * 20);
+  if (player) updateCam(false);
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+}
+function mpTick(dt) {   // after each frame: the host sends snapshots, the others send their helm and triggers
+  if (!mp.active) return;
+  if (mp.role === 'host' && mpOn() && state === 'play') {
+    mp.snapAcc += dt; if (mp.snapAcc < 1 / TW_MP.snapHz) return; mp.snapAcc = 0;
+    const S = mpSnapshot();
+    for (const p of mp.players) if (p.conn) { const ts = mp.toastQ.get(p.pid); mp.toastQ.delete(p.pid); mpSend(p.conn, ts && ts.length ? { ...S, ts } : S); }
+  } else if (mp.role === 'client' && mpOn()) {
+    mp.inputAcc += dt; if (mp.inputAcc < 1 / TW_MP.inputHz) return; mp.inputAcc = 0;
+    const [mx, my] = state === 'play' ? playerInput() : [0, 0], I = mp.inp;
+    I.mx = r2(mx); I.my = r2(my); if (mouseIn || touchAim) { I.ax = r1(mouse.x); I.ay = r1(mouse.y); }
+    mpSend(mp.conn, { t: 'in', ...I });
+  }
+}
+function drawNames() {   // each shipmate's name over their ship
+  ctx.save(); ctx.font = "400 17px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,15,5,.7)';
+  for (const c of crews) { const s = c.ship; if (!s || !s.alive || c === localCrew) continue; ctx.fillStyle = s.color || '#fff'; ctx.strokeText(s.name || '', s.x, s.y - 26); ctx.fillText(s.name || '', s.x, s.y - 26); }
+  ctx.restore();
+}
+function drawMpBanner() {
+  if (!mpOn()) return;
+  if (!player.alive && state === 'play' && !(mp.banner && mp.bannerT > 0)) { ctx.save(); ctx.font = "400 24px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,5,.75)'; ctx.fillStyle = '#f6dc8a'; const m = mp.mode === 'battle' ? 'Sunk! Watching the rest of the battle…' : 'Sunk! Your shipmates sail on: you\'ll be back next level'; ctx.strokeText(m, VW / 2, VH - 26); ctx.fillText(m, VW / 2, VH - 26); ctx.restore(); }
+  if (!(mp.banner && mp.bannerT > 0)) return;
+  ctx.save(); ctx.fillStyle = 'rgba(20,10,4,.55)'; ctx.fillRect(0, VH / 2 - 44, VW, 70); ctx.font = "400 34px 'Pirata One', serif"; ctx.textAlign = 'center'; ctx.fillStyle = '#f6dc8a';
+  ctx.fillText(mp.banner, VW / 2, VH / 2 + 2); ctx.restore();
+}
+
+// ---- connections (adapted from Me Tanks) ----
+function mpNewCode() { let s = ''; for (let i = 0; i < 4; i++) s += TW_MP.codeAbc[Math.floor(rand() * TW_MP.codeAbc.length)]; return s; }
+function localHost(code, onConn) {   // same browser: BroadcastChannel
+  const bc = new BroadcastChannel('tidewake-net-' + code), conns = new Map();
+  bc.onmessage = e => {
+    const m = e.data; if (!m || m.to !== 'host' || typeof m.from !== 'string') return; const d = m.d || {};
+    if (d.t === '__probe') { bc.postMessage({ from: 'host', to: m.from, d: { t: '__probe_ok' } }); return; }
+    if (d.t === '__open') { if (conns.has(m.from)) return; const c = { send: o => bc.postMessage({ from: 'host', to: m.from, d: o }), close: () => { try { bc.postMessage({ from: 'host', to: m.from, d: { t: '__close' } }); } catch (e) {} conns.delete(m.from); }, onmessage: null, onclose: null }; conns.set(m.from, c); onConn(c); return; }
+    const c = conns.get(m.from); if (!c) return;
+    if (d.t === '__close') { conns.delete(m.from); if (c.onclose) c.onclose(); return; }
+    if (c.onmessage) c.onmessage(d);
+  };
+  return { close() { for (const c of [...conns.values()]) c.close(); try { bc.close(); } catch (e) {} } };
+}
+function localJoin(code, ms = 450) {
+  return new Promise(res => {
+    let bc; try { bc = new BroadcastChannel('tidewake-net-' + code); } catch (e) { res(null); return; }
+    const cid = 'c' + Math.random().toString(36).slice(2, 10); let done = false;
+    const conn = { send: o => bc.postMessage({ from: cid, to: 'host', d: o }), close() { try { bc.postMessage({ from: cid, to: 'host', d: { t: '__close' } }); bc.close(); } catch (e) {} }, onmessage: null, onclose: null };
+    bc.onmessage = e => { const m = e.data; if (!m || m.to !== cid) return; const d = m.d || {};
+      if (d.t === '__probe_ok') { if (!done) { done = true; bc.postMessage({ from: cid, to: 'host', d: { t: '__open' } }); res(conn); } return; }
+      if (d.t === '__close') { try { bc.close(); } catch (e) {} if (conn.onclose) conn.onclose(); return; }
+      if (conn.onmessage) conn.onmessage(d); };
+    bc.postMessage({ from: cid, to: 'host', d: { t: '__probe' } });
+    setTimeout(() => { if (!done) { done = true; try { bc.close(); } catch (e) {} res(null); } }, ms);
+  });
+}
+let peerLoad = null;
+function loadPeerJS() {
+  if (window.Peer) return Promise.resolve(true); if (peerLoad) return peerLoad;
+  peerLoad = new Promise(res => { const s = document.createElement('script'); s.src = TW_MP.peerjs; s.async = true; s.onload = () => res(!!window.Peer); s.onerror = () => { peerLoad = null; res(false); }; document.head.appendChild(s); setTimeout(() => res(!!window.Peer), 8000); });
+  return peerLoad;
+}
+const peerOpts = () => ({ debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } });
+function wrapPeer(dc) {
+  const c = { send: o => { if (dc.open) dc.send(o); }, close: () => { try { dc.close(); } catch (e) {} }, onmessage: null, onclose: null }; let closed = false;
+  const fire = () => { if (closed) return; closed = true; if (c.onclose) c.onclose(); };
+  dc.on('data', d => { if (c.onmessage) c.onmessage(d); }); dc.on('close', fire); dc.on('error', fire); return c;
+}
+async function peerHost(code, onConn) {
+  if (!await loadPeerJS()) throw { type: 'no-lib' };
+  return new Promise((res, rej) => {
+    const peer = new window.Peer(TW_MP.peerPrefix + code, peerOpts()); let opened = false;
+    peer.on('open', () => { opened = true; res({ close() { try { peer.destroy(); } catch (e) {} } }); });
+    peer.on('connection', dc => dc.on('open', () => onConn(wrapPeer(dc))));
+    peer.on('error', err => { if (!opened) { try { peer.destroy(); } catch (e) {} rej(err); } });
+    peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
+    setTimeout(() => { if (!opened) { try { peer.destroy(); } catch (e) {} rej({ type: 'timeout' }); } }, 10000);
+  });
+}
+async function peerJoin(code) {
+  if (!await loadPeerJS()) throw { type: 'no-lib' };
+  return new Promise((res, rej) => {
+    const peer = new window.Peer(peerOpts()); let settled = false;
+    const fail = e => { if (settled) return; settled = true; try { peer.destroy(); } catch (_) {} rej(e); };
+    peer.on('error', fail);
+    peer.on('open', () => { const dc = peer.connect(TW_MP.peerPrefix + code, { reliable: true, serialization: 'json' });
+      dc.on('open', () => { if (settled) return; settled = true; const c = wrapPeer(dc), cl = c.close; c.close = () => { cl(); setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 200); }; res(c); });
+      dc.on('error', () => fail({ type: 'ice-failed' })); });
+    setTimeout(() => fail({ type: 'timeout' }), 12000);
+  });
+}
+const relayUrl = (code, role) => `${TW_RELAY}/room/${code}?role=${role}`;
+function relayHost(code, onConn) {
+  return new Promise((res, rej) => {
+    if (!TW_RELAY) { rej({ type: 'relay-off' }); return; }
+    let ws; try { ws = new WebSocket(relayUrl(code, 'host')); } catch (e) { rej({ type: 'relay-down' }); return; }
+    const clients = new Map(); let ready = false;
+    const timer = setTimeout(() => { if (!ready) { try { ws.close(); } catch (e) {} rej({ type: 'relay-timeout' }); } }, 8000);
+    const out = o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || typeof m !== 'object') return;
+      if (m.relay === 'ready') { ready = true; clearTimeout(timer); res({ close() { try { ws.close(1000); } catch (e) {} } }); return; }
+      if (m.relay === 'error') { if (!ready) { clearTimeout(timer); rej({ type: m.code || 'relay-error' }); } return; }
+      if (m.relay === 'join' && typeof m.id === 'string') { const id = m.id; const c = { send: o => out({ to: id, data: o }), close: () => { clients.delete(id); out({ to: id, kick: true }); }, onmessage: null, onclose: null }; clients.set(id, c); onConn(c); return; }
+      if (m.relay === 'leave') { const c = clients.get(m.id); if (c) { clients.delete(m.id); if (c.onclose) c.onclose(); } return; }
+      if (m.relay === 'msg') { const c = clients.get(m.from); if (c && c.onmessage) c.onmessage(m.data); } };
+    ws.onerror = () => {}; ws.onclose = () => { clearTimeout(timer); if (!ready) rej({ type: 'relay-down' }); for (const c of [...clients.values()]) if (c.onclose) c.onclose(); clients.clear(); };
+  });
+}
+function relayJoin(code) {
+  return new Promise((res, rej) => {
+    if (!TW_RELAY) { rej({ type: 'relay-off' }); return; }
+    let ws; try { ws = new WebSocket(relayUrl(code, 'client')); } catch (e) { rej({ type: 'relay-down' }); return; }
+    let settled = false; const c = { send: o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }, close: () => { try { ws.close(1000); } catch (e) {} }, onmessage: null, onclose: null };
+    const fail = e => { if (settled) return; settled = true; clearTimeout(timer); try { ws.close(); } catch (_) {} rej(e); };
+    const timer = setTimeout(() => fail({ type: 'relay-timeout' }), 8000);
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || typeof m !== 'object') return;
+      if (m.relay === 'ready') { if (!settled) { settled = true; clearTimeout(timer); res(c); } return; }
+      if (m.relay === 'error') { fail({ type: m.code === 'no-host' ? 'peer-unavailable' : m.code || 'relay-error' }); return; }
+      if (m.relay === 'host-left') { if (c.onmessage) c.onmessage({ t: 'bye', m: 'The host left the game.' }); return; }
+      if (m.relay) return; if (c.onmessage) c.onmessage(m); };
+    ws.onerror = () => {}; ws.onclose = () => { if (!settled) fail({ type: 'relay-down' }); else if (c.onclose) c.onclose(); };
+  });
+}
+
+// ---- lobby ----
+function mpLobbyList() { return mp.players.map(p => ({ pid: p.pid, name: p.name, slot: p.slot })); }
+function mpLobbyMsg() { return { players: mpLobbyList(), mode: mp.mode, startLevel: mp.startLevel, code: mp.code }; }
+function mpLobbyChanged() { if (mp.role === 'host') mpBroadcast({ t: 'lobby', ...mpLobbyMsg() }); mpShowLobby(); }
+function mpStatus(msg, bad) { $('mpStatus').textContent = msg || ''; $('mpStatus').classList.toggle('bad', !!bad); }
+const myName = () => cleanName($('mpName').value);
+async function mpHostGame() {
+  mpLeave(true); mpSaveSolo(); mpStatus('Opening a room…');
+  Object.assign(mp, { active: true, role: 'host', phase: 'lobby', localPid: 1, nextPid: 2, wins: {}, note: '' });
+  mp.players = [{ pid: 1, name: myName(), slot: 0, conn: null, in: null }];
+  const onConn = c => { c.onmessage = d => mpHostMsg(c, d); c.onclose = () => mpDropConn(c); };
+  let online = false;
+  for (let tries = 0; tries < 4 && !online; tries++) {
+    mp.code = mpNewCode(); try { if (mp.local) mp.local.close(); } catch (e) {} mp.local = localHost(mp.code, onConn); mpShowLobby();
+    const [pr, rr] = await Promise.allSettled([peerHost(mp.code, onConn), relayHost(mp.code, onConn)]);
+    if (!mp.active || mp.role !== 'host') { for (const r of [pr, rr]) if (r.status === 'fulfilled') r.value.close(); return; }
+    if (pr.status === 'fulfilled') mp.peer = pr.value; if (rr.status === 'fulfilled') mp.relay = rr.value;
+    online = !!(mp.peer || mp.relay);
+    const taken = (pr.status === 'rejected' && pr.reason && pr.reason.type === 'unavailable-id') || (rr.status === 'rejected' && rr.reason && rr.reason.type === 'code-taken');
+    if (!online && !taken) break;
+    if (taken && !online) continue;
+  }
+  mpStatus(online ? `Room open. Friends join with the code ${mp.code}.` : `Room open on this computer only (couldn't reach the internet matchmaker). Another window of this game can join with ${mp.code}.`, !online);
+  mpShowLobby();
+}
+function mpHostMsg(c, d) {
+  if (!d || typeof d !== 'object') return;
+  let p = mp.players.find(q => q.conn === c);
+  if (d.t === 'hello') {
+    if (p) return;
+    if (d.game !== 'tidewake' || d.v !== TW_MP.version) { mpSend(c, { t: 'reject', m: 'You and the host have different versions of Tidewake. Both reload the page.' }); setTimeout(() => c.close(), 300); return; }
+    if (mp.phase !== 'lobby') { mpSend(c, { t: 'reject', m: 'That game has already set sail. Ask the host to go back to the lobby.' }); setTimeout(() => c.close(), 300); return; }
+    if (mp.players.length >= TW_MP.max) { mpSend(c, { t: 'reject', m: 'That crew is full (4 of 4).' }); setTimeout(() => c.close(), 300); return; }
+    const used = new Set(mp.players.map(q => q.slot)); let slot = 0; while (used.has(slot)) slot++;
+    p = { pid: mp.nextPid++, name: cleanName(d.name), slot, conn: c, in: null }; mp.players.push(p);
+    mpSend(c, { t: 'welcome', pid: p.pid }); mpLobbyChanged(); return;
+  }
+  if (!p) return;
+  if (d.t === 'in') p.in = d;
+  else if (d.t === 'bye') mpDropConn(c);
+}
+function mpDropConn(c) {
+  const p = mp.players.find(q => q.conn === c); if (!p) return;
+  mp.players = mp.players.filter(q => q !== p);
+  const cr = crews.find(q => q.pid === p.pid);
+  if (cr) { cr.ship.alive = false; cr.ship.sink = cr.ship.sink || 0.001; crews = crews.filter(q => q !== cr); ships = ships.filter(s => s !== cr.ship); }
+  if (mpOn()) toast(`${p.name} has left the game`); else mpLobbyChanged();
+  if (mpOn() && mp.mode === 'battle' && mp.players.length < 2) mpBackToLobby('Everyone else left the battle.');
+}
+async function mpJoinGame() {
+  const code = $('mpCode').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { mpStatus('Type the 4-letter code from the host\'s screen.', true); return; }
+  mpLeave(true); mpSaveSolo(); audio(); mpStatus(`Looking for ${code}…`); $('mpJoinBtn').disabled = true;
+  let c = await localJoin(code), why = null;
+  if (!c) try { c = await peerJoin(code); } catch (e) { why = e; }
+  if (!c) try { c = await relayJoin(code); } catch (e) { why = why && why.type === 'peer-unavailable' ? why : e; }
+  $('mpJoinBtn').disabled = false;
+  if (!c) { mpRestoreSolo(); mpStatus(why && why.type === 'peer-unavailable' ? `No game found with the code ${code}. Check it, and that the host is in the lobby.` : 'Couldn\'t reach that game. Check the code and your internet connection, and try again.', true); return; }
+  Object.assign(mp, { active: true, role: 'client', phase: 'lobby', code, conn: c, players: [], localPid: 0, note: '' });
+  c.onmessage = mpClientMsg; c.onclose = () => { if (mp.active && mp.role === 'client') mpLost('The connection to the host was lost.'); };
+  mpSend(c, { t: 'hello', game: 'tidewake', v: TW_MP.version, name: myName() });
+  mpStatus('Connected. Waiting for the host…');
+}
+function mpClientMsg(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 's') { if (mp.phase === 'game') mpApply(d); return; }
+  if (d.t === 'welcome') { mp.localPid = d.pid; return; }
+  if (d.t === 'lobby') { mp.players = d.players || []; mp.mode = d.mode; mp.startLevel = d.startLevel; if (d.back) { mp.phase = 'lobby'; state = 'title'; stopMusic(); crews = []; localCrew = null; mp.note = d.note || ''; } mpShowLobby(); return; }
+  if (d.t === 'start') { mp.players = d.players || mp.players; mp.mode = d.mode; mp.round = d.round; crews = []; localCrew = null; mpLoad(d.spec); return; }
+  if (d.t === 'wait') { mp.phase = 'wait'; state = 'wait'; $('mpWaitText').textContent = d.m; $('mpWait').hidden = false; return; }
+  if (d.t === 'toast') { toast(d.m); return; }
+  if (d.t === 'reject' || d.t === 'bye') { mpLost(d.m || 'The host closed the game.'); return; }
+}
+function mpLost(msg) { mpLeave(true); mpRestoreSolo(); mpOpenPanel(); mpStatus(msg, true); }
+function mpLeave(quiet) {   // close everything and drop back to single player
+  if (!mp.active) return;
+  if (mp.role === 'host') { mpBroadcast({ t: 'bye', m: 'The host closed the game.' }); for (const p of mp.players) if (p.conn) { try { p.conn.close(); } catch (e) {} } }
+  else if (mp.conn) { mpSend(mp.conn, { t: 'bye' }); try { mp.conn.close(); } catch (e) {} }
+  for (const k of ['local', 'peer', 'relay']) if (mp[k]) { try { mp[k].close(); } catch (e) {} mp[k] = null; }
+  Object.assign(mp, { active: false, role: null, phase: 'off', conn: null, players: [], fx: [], rec: false }); crews = []; localCrew = null; mp.toastQ.clear();
+  if (!quiet) { mpRestoreSolo(); mpStatus(''); }
+}
+function mpSaveSolo() { if (!mp.saved) mp.saved = { upgrades: { ...upgrades }, voyage: { ...voyage }, gold, warUnlocked, customLevel }; }
+function mpRestoreSolo() {   // back to your own single-player progress and the title screen
+  const S = mp.saved; mp.saved = null; if (S) { upgrades = S.upgrades; voyage = S.voyage; gold = S.gold; warUnlocked = S.warUnlocked; customLevel = S.customLevel; }
+  stopMusic(); state = 'title'; loadLevel(0); player.x = 330; player.y = 330; player.a = -0.3; if (ships[1]) { ships[1].x = 650; ships[1].y = 290; ships[1].a = Math.PI + 0.4; } updateCam(true);
+  for (const id of ['endCard', 'shop', 'mpWait']) $(id).hidden = true;
+}
+function mpOpenPanel() {   // the multiplayer screen: start / lobby / (in game) back to the game or leave
+  $('titleCard').hidden = true; $('mpPanel').hidden = false; mpShowLobby();
+}
+function mpShowLobby() {
+  const inRoom = mp.active, host = mp.role === 'host', inGame = mpOn() || mp.phase === 'wait' || mp.phase === 'shop';
+  if (inRoom && mp.phase === 'lobby') { $('mpPanel').hidden = false; for (const id of ['titleCard', 'endCard', 'mpWait', 'shop']) $(id).hidden = true; }
+  $('mpStart').hidden = inRoom; $('mpLobby').hidden = !inRoom;
+  if (!inRoom) return;
+  $('mpCodeShow').textContent = mp.code || '····';
+  const ul = $('mpList'); ul.innerHTML = '';
+  for (const p of [...mp.players].sort((a, b) => a.slot - b.slot)) {
+    const li = document.createElement('li'), dot = document.createElement('i'); dot.style.background = TW_MP.colors[p.slot]; li.append(dot, p.name + (p.pid === 1 ? ' (host)' : '') + (p.pid === mp.localPid ? ' · you' : ''));
+    if (mp.mode === 'battle' && mp.wins[p.pid]) li.append(` · ${mp.wins[p.pid]} won`); ul.append(li);
+  }
+  for (let i = mp.players.length; i < TW_MP.max; i++) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Waiting for a sailor…'; ul.append(li); }
+  for (const b of $('mpMode').children) { b.classList.toggle('on', b.dataset.mode === mp.mode); b.disabled = !host || inGame; }
+  const sel = $('mpLevel'); if (!sel.options.length) LEVELS.forEach((L, i) => sel.add(new Option(`${L.area === 'Cove' ? "Pirate's Cove" : L.area} ${L.name}${L.title ? ': ' + L.title : ''}`, i)));
+  sel.value = mp.startLevel; sel.disabled = !host || inGame; $('mpLevelRow').hidden = mp.mode !== 'coop';
+  for (const o of sel.options) o.disabled = !completed && +o.value !== 0 && host;   // finish the campaign once to start the fleet further along
+  $('mpModeNote').textContent = mp.mode === 'battle' ? 'Battle: every ship for itself in a rocky arena with a few sharks. Last ship afloat wins the round; best of 3. Everyone has the war-shot.'
+    : 'Co-op: sail the campaign together. Gold is shared, and the host does the shopping for the whole fleet. If every ship sinks, the level starts again.';
+  $('mpNote').textContent = mp.note || ''; $('mpNote').hidden = !mp.note;
+  const need = mp.mode === 'battle' ? 2 : 1;
+  $('mpGo').hidden = !host || inGame; $('mpGo').disabled = mp.players.length < need; $('mpGo').textContent = mp.mode === 'battle' ? 'Start the battle' : 'Set sail together';
+  $('mpBackGame').hidden = !inGame; $('mpLeave').textContent = inGame ? 'Leave the game' : 'Leave';
+  if (!host && !inGame) mpStatus(mp.players.length ? 'In the lobby. The host will start the game.' : 'Connected. Waiting for the host…');
+  else if (host && !inGame && mp.players.length < need) mpStatus(`Waiting for another sailor… Share the code ${mp.code}.`);
+  else if (host && !inGame) mpStatus(`${mp.players.length} of 4 aboard. Ready when you are, Captain.`);
+}
+function mpStartMatch() {
+  if (mp.role !== 'host' || mp.phase !== 'lobby') return;
+  mp.wins = {}; mp.round = 1; mp.note = ''; mp.coopHp = {}; mp.levelHp = {};
+  upgrades = { harpoon: false, cannon: false, whaler: false, steel: false }; gold = 0; voyage = { hp: maxHull(), gold: 0 };
+  if (mp.mode === 'battle') { warUnlocked = true; mpStartLevel({ k: 'battle', seed: 1 + Math.floor(rand() * 99999) }); }
+  else { warUnlocked = false; mpStartLevel({ k: 'lvl', i: completed ? mp.startLevel : 0 }); }
+}
+$('mpBtn').onclick = () => { $('mpName').value = $('mpName').value || (() => { try { return localStorage.getItem('tidewake.name') || ''; } catch (e) { return ''; } })(); mpOpenPanel(); };
+$('mpName').onchange = () => { try { localStorage.setItem('tidewake.name', myName()); } catch (e) {} };
+$('mpHostBtn').onclick = () => { $('mpName').onchange(); audio(); mpHostGame(); };
+$('mpJoinBtn').onclick = () => { $('mpName').onchange(); mpJoinGame(); };
+$('mpCode').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') mpJoinGame(); };
+$('mpName').onkeydown = e => e.stopPropagation();
+$('mpMode').onclick = e => { const b = e.target.closest('button'); if (!b || mp.role !== 'host') return; mp.mode = b.dataset.mode; mpLobbyChanged(); };
+$('mpLevel').onchange = () => { mp.startLevel = +$('mpLevel').value; mpLobbyChanged(); };
+$('mpGo').onclick = mpStartMatch;
+$('mpBackGame').onclick = () => { $('mpPanel').hidden = true; };
+$('mpLeave').onclick = () => { mpLeave(); $('mpPanel').hidden = true; $('titleCard').hidden = false; };
+$('mpBack').onclick = () => { if (mp.active && mp.phase === 'lobby') return; $('mpPanel').hidden = true; $('titleCard').hidden = false; };
+addEventListener('beforeunload', () => mpLeave(true));
 
 // ---------- Main loop ----------
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  update(dt); draw(); hud();
+  update(dt); draw(); hud(); mpTick(dt);
   requestAnimationFrame(frame);
 }
 fit(); buildLevelSelect(); paintWater(); reset();
 player.x = 330; player.y = 330; player.a = -0.3; ships[1].x = 650; ships[1].y = 290; ships[1].a = Math.PI + 0.4;   // posed for the title screen
 requestAnimationFrame(frame);
-window.__tw = { nav: () => NAV, navDir: (g, x, y) => navDir(g, x, y), pathClear: (g, a, b, c, d) => pathClear(g, a, b, c, d), openShopKind: k => { nextLevel = LEVELS.findIndex(L => L.shop === k) + 1; openShop(k); }, get whaler() { return whaler; }, whalerShots: () => whalerShots, setUpgrades: u => Object.assign(upgrades, u), scraps: () => scraps, songInfo: () => ({ name: song.name, boss: !!song.boss, bars: arrange(song).length, verse: song.verse.reduce((a, n) => a + n[1], 0), chorus: song.chorus ? song.chorus.reduce((a, n) => a + n[1], 0) : 0 }), openEye: () => { kraken.eyeCd = 0; }, get kraken() { return kraken; }, krakenAttack: () => krakenAttack(), openBuilder: () => openBuilder(), get customLevel() { return customLevel; }, setCompleted: v => { completed = v; buildLevelSelect(); }, squids: () => LEVEL.squids, get vol() { return vol; }, gains: () => actx ? [Math.round(musicBus.gain.value * 1000) / 1000, Math.round(sfxBus.gain.value * 1000) / 1000] : null, get completed() { return completed; }, get cam() { return cam; }, lineBlocked: (a, b, c, d) => lineBlocked(a, b, c, d), get W() { return W; }, coins: () => coins, get lootT() { return lootT; }, openShop: () => openShop(), get gold() { return gold; }, set gold(v) { gold = v; }, get voyage() { return voyage; }, get upgrades() { return upgrades; }, warShots: () => warShots, unlockWar: () => { warUnlocked = true; }, get warUnlocked() { return warUnlocked; }, start: i => start(i), get song() { return song.name; }, songs: () => SONGS.map(x => ({ name: x.name, verse: x.verse.reduce((a, n) => a + n[1], 0), chorus: x.chorus ? x.chorus.reduce((a, n) => a + n[1], 0) : 0, bars: x.chords.length, cbars: (x.chorusChords || []).length })), get state() { return state; }, music: () => !!music, get muted() { return muted; }, sharks: () => sharks, harpoon: () => harpoon, charge: startCharge, release: releaseCharge, ships: () => ships, player: () => player, balls: () => balls, fire: (x, y) => fireCannon(player, x, y), start };
+window.__tw = { snapBytes: () => JSON.stringify(mpSnapshot()).length, get mp() { return mp; }, crews: () => crews, get localCrew() { return localCrew; }, hurt: (k, h) => hurtShark(k, h), flow: (g, x, y, d) => flowField(g, x, y, d), nav: () => NAV, navDir: (g, x, y) => navDir(g, x, y), pathClear: (g, a, b, c, d) => pathClear(g, a, b, c, d), openShopKind: k => { nextLevel = LEVELS.findIndex(L => L.shop === k) + 1; openShop(k); }, get whaler() { return whaler; }, whalerShots: () => whalerShots, setUpgrades: u => Object.assign(upgrades, u), scraps: () => scraps, songInfo: () => ({ name: song.name, boss: !!song.boss, bars: arrange(song).length, verse: song.verse.reduce((a, n) => a + n[1], 0), chorus: song.chorus ? song.chorus.reduce((a, n) => a + n[1], 0) : 0 }), openEye: () => { kraken.eyeCd = 0; }, get kraken() { return kraken; }, krakenAttack: () => krakenAttack(), openBuilder: () => openBuilder(), get customLevel() { return customLevel; }, setCompleted: v => { completed = v; buildLevelSelect(); }, squids: () => LEVEL.squids, get vol() { return vol; }, gains: () => actx ? [Math.round(musicBus.gain.value * 1000) / 1000, Math.round(sfxBus.gain.value * 1000) / 1000] : null, get completed() { return completed; }, get cam() { return cam; }, lineBlocked: (a, b, c, d) => lineBlocked(a, b, c, d), get W() { return W; }, coins: () => coins, get lootT() { return lootT; }, openShop: () => openShop(), get gold() { return gold; }, set gold(v) { gold = v; }, get voyage() { return voyage; }, get upgrades() { return upgrades; }, warShots: () => warShots, unlockWar: () => { warUnlocked = true; }, get warUnlocked() { return warUnlocked; }, start: i => start(i), get song() { return song.name; }, songs: () => SONGS.map(x => ({ name: x.name, verse: x.verse.reduce((a, n) => a + n[1], 0), chorus: x.chorus ? x.chorus.reduce((a, n) => a + n[1], 0) : 0, bars: x.chords.length, cbars: (x.chorusChords || []).length })), get state() { return state; }, music: () => !!music, get muted() { return muted; }, sharks: () => sharks, harpoon: () => harpoon, charge: startCharge, release: releaseCharge, ships: () => ships, player: () => player, balls: () => balls, fire: (x, y) => fireCannon(player, x, y), start };
 }
 </script>
 </body>
