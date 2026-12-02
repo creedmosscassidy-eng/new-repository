@@ -1905,7 +1905,8 @@ const BOSS = {
   // phase 2: when phase 1's health runs out it doesn't die. It goes invincible while its hatch opens, then refills
   // to hp2 and adds a missile barrage on top of its normal attacks
   hp2: 25,              // phase 2 health
-  script2: ['rev', 'rev', 'steady'],   // phase 2 attack order (it still reverses direction between every attack)
+  script2: ['rev', 'rev', 'rev', 'steady'],   // phase 2 attack order. It reverses direction between every attack; back-to-back
+                        // revs chain straight into each other (no stop), and it halts only before and after a different attack
   revFireFast2: 0.2,    // phase 2: seconds between rev volleys at top speed
   hatchTime: 3,         // seconds of the rage between phases: train whistle, steam, red aura, hatch opening (invincible, no attacks)
   // its death: it shakes with small explosions, the screen goes white while it blows up, the white fades, a big X is left
@@ -1918,11 +1919,11 @@ const BOSS = {
   whistleDrop: 0.75,    // ...to this much of its normal pitch
   whistleTime: 4,       // seconds the backup (synthesized) whistle lasts
   clearHold: 5.5,       // seconds after it blows up before the campaign-complete screen (the X stays in view)
-  barrageEvery: 5,      // seconds between barrages
-  barrageCount: 4,      // missiles per barrage
+  barrageEvery: 2,      // seconds between barrages
+  barrageCount: 1,      // missiles per barrage (1 = a single missile every barrageEvery s)
   barrageGap: 0.3,      // seconds between missiles in a barrage
   missileRise: 0.6,     // seconds a missile takes to climb off the top of the screen (it has no hitbox)
-  missileWarn: 4,       // seconds the impact marker shows before the missile lands
+  missileWarn: 3,       // seconds the impact marker shows before the missile lands
   missileFall: 0.35,    // seconds the missile takes to fall onto the marker
   missileRadius: 40,    // blast radius in pixels (40 = 1 tile, so 2 tiles across; a mine is 66)
   missileSpread: 70,    // pixels: missiles after the first land up to this far from where you were
@@ -1959,9 +1960,16 @@ function bossPhase2(t, dt) {
     }
   }
 }
+function missileXY(m) {   // where a missile is on screen while climbing or falling (null while it waits off screen)
+  if (m.phase === 'rise') { const k = m.t / BOSS.missileRise; return [m.x, m.y - 75 - k * k * (m.y + 200)]; }
+  if (m.phase === 'fall') { const k = m.t / BOSS.missileFall; return [m.tx, m.ty - (1 - k * k) * (m.ty + 200)]; }
+  return null;
+}
 function updateMissiles(dt) {
   for (const m of missiles) {
     m.t += dt;
+    const xy = missileXY(m);   // a smoke trail behind it
+    if (xy && rand() < 0.7) puff(xy[0], xy[1] + (m.phase === 'rise' ? 32 : -32), 1, '#e9e1d4', 15, 0.6, 3, { grow: 6 });
     if (m.phase === 'rise' && m.t >= BOSS.missileRise) { m.phase = 'wait'; m.t = 0; }
     else if (m.phase === 'wait' && m.t >= BOSS.missileWarn) { m.phase = 'fall'; m.t = 0; beep(1400, BOSS.missileFall, 'sine', 0.05, 300); }
     else if (m.phase === 'fall' && m.t >= BOSS.missileFall) { m.dead = true; explode(m.tx, m.ty, m.owner, true, BOSS.missileRadius); }
@@ -1983,21 +1991,27 @@ function drawMissileMarkers() {
     ctx.restore();
   }
 }
+// The boss's missile: the Lancer's rocket scaled up, with fins and a red nose cap. Pointing +x, about 40 px long.
+function drawBossRocket(c) {
+  c.fillStyle = rand() < 0.5 ? '#ffb347' : '#ffe08a'; c.beginPath(); c.moveTo(-15, -4); c.lineTo(-27 - rand() * 8, 0); c.lineTo(-15, 4); c.fill();   // flame
+  c.fillStyle = '#fff6d6'; c.beginPath(); c.moveTo(-15, -2); c.lineTo(-21 - rand() * 3, 0); c.lineTo(-15, 2); c.fill();
+  c.fillStyle = '#5e4129'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-14, s * 4.5); c.lineTo(-5, s * 4.5); c.lineTo(-11, s * 11); c.lineTo(-17, s * 11); c.closePath(); c.fill(); }   // swept fins
+  c.fillStyle = '#7a5a3a'; c.beginPath(); c.moveTo(-16, -7); c.lineTo(-8, -4); c.lineTo(-8, 4); c.lineTo(-16, 7); c.closePath(); c.fill();   // the Lancer's tail
+  const g = c.createLinearGradient(0, -5.5, 0, 5.5); g.addColorStop(0, '#fffaf0'); g.addColorStop(0.5, '#ffd88a'); g.addColorStop(1, '#c08f34');
+  c.lineWidth = 1.3; c.strokeStyle = OUTLINE; c.lineJoin = 'round';
+  rr(c, -15, -5.5, 24, 11, 4); c.fillStyle = g; c.fill(); c.stroke();                                 // body
+  c.fillStyle = '#b0503a'; rr(c, 5, -5.6, 2.2, 11.2, 0.8); c.fill();                                   // band under the cap
+  const n = c.createLinearGradient(0, -5.5, 0, 5.5); n.addColorStop(0, '#e9826a'); n.addColorStop(0.5, '#c0392b'); n.addColorStop(1, '#7d241a');
+  c.beginPath(); c.moveTo(7, -5.5); c.quadraticCurveTo(14, -5, 19, 0); c.quadraticCurveTo(14, 5, 7, 5.5); c.closePath(); c.fillStyle = n; c.fill(); c.stroke();   // nose cap
+  c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, -11, -3.6, 14, 1.8, 0.9); c.fill();                     // gloss
+}
 // the missiles themselves: climbing out of the hatch, and falling onto the marker
 function drawMissiles() {
   for (const m of missiles) {
-    let x, y;
-    if (m.phase === 'rise') { const k = m.t / BOSS.missileRise; x = m.x; y = m.y - 75 - k * k * (m.y + 200); }
-    else if (m.phase === 'fall') { const k = m.t / BOSS.missileFall; x = m.tx; y = m.ty - (1 - k * k) * (m.ty + 200); }
-    else continue;
+    const xy = missileXY(m); if (!xy) continue; const [x, y] = xy;
     const up = m.phase === 'rise';
-    ctx.save(); ctx.translate(x, y); if (!up) ctx.rotate(Math.PI);
-    ctx.fillStyle = rand() < 0.5 ? '#ffb347' : '#ffe08a'; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(0, 17 + rand() * 6); ctx.lineTo(3, 9); ctx.fill();   // flame
-    ctx.fillStyle = '#e8e2d8'; rr(ctx, -3.5, -9, 7, 18, 3); ctx.fill();
-    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(-3.5, -6); ctx.lineTo(0, -13); ctx.lineTo(3.5, -6); ctx.closePath(); ctx.fill();   // nose
-    ctx.fillStyle = '#93402e'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 3.5, 4); ctx.lineTo(s * 7, 10); ctx.lineTo(s * 3.5, 9); ctx.closePath(); ctx.fill(); }   // fins
+    ctx.save(); ctx.globalAlpha = 1; ctx.translate(x, y); ctx.rotate(up ? -Math.PI / 2 : Math.PI / 2); ctx.scale(1.25, 1.25); drawBossRocket(ctx);   // a touch bigger (full opacity: smoke drawn just before can leave it faded)
     ctx.restore();
-    if (rand() < 0.6) puff(x, y + (up ? 14 : -14), 1, '#e9e1d4', 15, 0.6, 3, { grow: 6 });
   }
 }
 // The train whistle when the boss rages: a recorded factory/train whistle (the 2nd of the 4 blasts in
@@ -2095,7 +2109,11 @@ function bossThink(t, dt) {
     const sp = clamp((want - BOSS.revSlow) / Math.max(0.01, BOSS.revFast - BOSS.revSlow), 0, 1), fast = t.phase2 ? BOSS.revFireFast2 : BOSS.revFireFast, gap = BOSS.revFireSlow + (fast - BOSS.revFireSlow) * sp;
     t.fireT = Math.min(t.fireT, gap);   // revving up: don't sit on an old, longer wait
     if (t.fireT <= 0 && player.alive) { t.fireT += gap; bossVolley(t); }
-    if (k >= BOSS.revUp + BOSS.revHold + BOSS.revDown) bossHalt(t);
+    if (k >= BOSS.revUp + BOSS.revHold + BOSS.revDown) {
+      const script = t.phase2 ? BOSS.script2 : BOSS.script, nx = (t.next + 1) % script.length;
+      if (script[nx] === 'rev') { t.next = nx; t.dir = -t.dir; t.atkT = 0; t.fireT = BOSS.revFireSlow; }   // another rev: straight into it, the other way
+      else bossHalt(t);
+    }
   } else if (t.atk === 'steady') {
     want = BOSS.steadySpeed * ease(Math.min(1, t.atkT / BOSS.steadyRamp));
     t.half = (t.half || 0) + Math.abs(t.spin) * dt;                            // how far it's turned since the last volley
@@ -3781,8 +3799,8 @@ function draw() {
     }
   }
   drawBossIntroWorld();
-  drawMissiles();
   drawParticles();
+  drawMissiles();   // over its own smoke
   drawRails();
   drawZaps();
   if (aiOverlay && !$('tdbg').classList.contains('hidden')) drawAIOverlay();
@@ -3856,7 +3874,7 @@ function hud() {
 // =============================================================================
 const MP_VERSION = 8, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2 · 8: boss rage and death
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.94 (1 Dec 2026)';
+const GAME_VERSION = '1.95 (2 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
