@@ -155,6 +155,9 @@ function fillOverStats(cleared) {
 }
 
 // ---------- Sound effects volume (title screen; the music volume sliders are set up with the full-screen buttons) ----------
-$('volSfx').value = Math.round(sfxVol * 100);
-$('volSfx').oninput = e => { sfxVol = e.target.value / 100; store.set('mt_sfx', String(sfxVol)); if (sfxNode) sfxNode.gain.value = sfxVol; };
-$('volSfx').onchange = e => { beep(660, 0.1, 'square', 0.04); e.target.blur(); };   // a sample so you can hear the new level; blur so the arrow keys drive again
+const sfxSliders = [...document.querySelectorAll('.sfxVol input')];   // under the board and in the pause menu, kept in sync
+for (const s of sfxSliders) {
+  s.value = Math.round(sfxVol * 100);
+  s.oninput = e => { sfxVol = e.target.value / 100; store.set('mt_sfx', String(sfxVol)); if (sfxNode) sfxNode.gain.value = sfxVol; for (const o of sfxSliders) if (o !== e.target) o.value = e.target.value; };
+  s.onchange = e => { beep(660, 0.1, 'square', 0.04); e.target.blur(); };
+}   // a sample so you can hear the new level; blur so the arrow keys drive again

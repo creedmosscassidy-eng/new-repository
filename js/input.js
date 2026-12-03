@@ -1,22 +1,36 @@
 'use strict';   // part of the Me Tanks game script; see index.html for the load order
 // ---------- Input ----------
 const keys = {}; let mouse = { x: W / 2, y: H / 2 }, wantFire = false, wantMine = false;
+// Key bindings: two keys per action (a main one and a spare), changed in Pause > Controls and saved on this device.
+// Keys are e.key in lower case ('w', 'arrowup', ' ' for Space). '' is an empty slot.
+const BIND_ACTIONS = [['up', 'Drive up', 'w', 'arrowup'], ['down', 'Drive down', 's', 'arrowdown'], ['left', 'Drive left', 'a', 'arrowleft'],
+  ['right', 'Drive right', 'd', 'arrowright'], ['mine', 'Drop mine', ' ', ''], ['pause', 'Pause', 'p', 'escape'], ['mute', 'Mute music', 'm', ''], ['full', 'Full screen', 'f', '']];
+const BIND_RESERVED = new Set(['`', 'q', 'enter', 'tab', 'f2', 'f3', 'f4', 'escape', 'backspace', 'delete']);   // fixed keys (dev console, quit, debug panels...) and the ones the Controls screen uses
+const bindDefaults = () => Object.fromEntries(BIND_ACTIONS.map(([a, , k1, k2]) => [a, [k1, k2]]));
+let binds = bindDefaults();
+try { const saved = JSON.parse(store.get('mt_keys') || 'null'); if (saved) for (const a in binds) if (Array.isArray(saved[a]) && saved[a].length === 2) binds[a] = saved[a].map(String); } catch (e) {}
+const bound = (act, k) => !!k && binds[act].includes(k);
+const held = act => binds[act].some(k => k && keys[k]);
+const keyName = k => k === ' ' ? 'Space' : k === 'escape' ? 'Esc' : k.startsWith('arrow') ? { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→' }[k] : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1);
+let rebinding = null;   // [action, slot] while the Controls screen waits for a key
 addEventListener('keydown', e => {
   const tg = e.target;   // typing a name or code: let the box have the keys (checkboxes and sliders don't count)
   if (tg && (/^(SELECT|TEXTAREA)$/.test(tg.tagName) || (tg.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(tg.type)))) return;
   const k = e.key.toLowerCase();
+  if (rebinding) { e.preventDefault(); ctlKey(k); return; }
   if (k === '`') { e.preventDefault(); devConsole(); return; }
   if (state === 'brief' && (k === 'enter' || k === ' ')) { e.preventDefault(); if (!e.repeat) beginFight(); return; }
   keys[k] = true;
   if (k === 'f4') { e.preventDefault(); mpShowNetDebug(); }
-  if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
-  if (k === ' ' && !e.repeat) wantMine = true;
-  if (k === 'p' || k === 'escape') {
+  if (k === ' ' || k.startsWith('arrow') || ['up', 'down', 'left', 'right', 'mine'].some(a => bound(a, k))) e.preventDefault();   // no page scrolling
+  if (bound('mine', k) && !e.repeat) wantMine = true;
+  if (bound('pause', k) && !$('ctlPanel').classList.contains('hidden')) { ctlShow(false); return; }   // pause key on the Controls screen: back to the pause menu
+  if (bound('pause', k)) {
     if (mp.active) { if (mp.role === 'host') mpSetPaused(!mp.paused); }   // only the host can pause a multiplayer game
     else if (state === 'play' || state === 'intro') setPaused(!paused);
   }
-  if (k === 'm') { muted = !muted; TankMusic.setMuted(muted); }
-  if (k === 'f' && !e.repeat) toggleFullscreen();
+  if (bound('mute', k)) { muted = !muted; TankMusic.setMuted(muted); }
+  if (bound('full', k) && !e.repeat) toggleFullscreen();
   if (k === 'f2' && devUnlocked) { e.preventDefault(); showDebug(); }
   if (k === 'f3' && devUnlocked) { e.preventDefault(); showTankDebug(); }
   // Q is right next to W and A, so it only quits from the pause screen (or a Level Builder test run)
@@ -92,9 +106,7 @@ const isFullscreen = () => !!(document.fullscreenElement || document.webkitFulls
 const runningAsApp = (() => { try { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })();
 const FULLSCREEN_HELP = 'This browser won\'t go full screen from a web page. On iPhone or iPad: tap Share, then "Add to Home Screen", and open Me Tanks from that icon to play full screen.';
 function showFullscreenHelp() {
-  const h = document.getElementById('fullHint');
-  h.textContent = FULLSCREEN_HELP; h.classList.remove('hidden');
-  showToast(FULLSCREEN_HELP, 7000);   // also visible during play, where the title-screen hint isn't
+  showToast(FULLSCREEN_HELP, 7000);
 }
 let toastTimer = 0;
 function showToast(text, ms = 4000) {
@@ -114,13 +126,11 @@ async function toggleFullscreen() {
 }
 function syncFullscreenButtons() {
   const on = isFullscreen();
-  document.getElementById('fullBtn').textContent = on ? 'Exit full screen' : '⛶ Full screen';
   document.getElementById('tFull').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
   document.getElementById('footFull').textContent = on ? 'Exit full screen (F)' : '⛶ Full screen (F)';
 }
 document.addEventListener('fullscreenchange', syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
-document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
 document.getElementById('tFull').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); });
 document.getElementById('footFull').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
 // ---------- Music volume: sliders on the title card and under the board, kept in sync and remembered ----------
@@ -138,7 +148,6 @@ volSliders.forEach(s => {
 });
 { const saved = store.get('rb_musicVol'); setMusicVolume(saved === null ? 50 : saved, false); }
 // hidden only when already running as a home-screen app (that is already full screen)
-document.getElementById('fullRow').classList.toggle('hidden', runningAsApp);
 document.getElementById('tFull').classList.toggle('hidden', runningAsApp);
 document.getElementById('footFull').classList.toggle('hidden', runningAsApp);
 
@@ -156,8 +165,8 @@ function touchUiTick() {
 
 // Keyboard + mouse -> an input record. Aim is measured from the turret's on-screen position (~18px above ground).
 function localInput(t) {
-  let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-  let my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  let mx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  let my = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
   if (mx && my) { mx *= Math.SQRT1_2; my *= Math.SQRT1_2; }
   if (!mx && !my && (touchMove.x || touchMove.y)) { mx = touchMove.x; my = touchMove.y; }   // on-screen joystick
   return { mx, my, aim: Math.atan2(mouse.y + 18 - t.y, mouse.x - t.x), fire: wantFire, mine: wantMine };
@@ -176,3 +185,34 @@ function updatePlayer(dt) {
   controlTank(player, localInput(player), dt);
   wantFire = wantMine = false;
 }
+// ---------- Controls screen (Pause > Controls): two keys per action ----------
+function ctlRender() {
+  $('ctlTable').innerHTML = BIND_ACTIONS.map(([a, label]) => `<tr><td>${label}</td>` + [0, 1].map(i => {
+    const waiting = rebinding && rebinding[0] === a && rebinding[1] === i, k = binds[a][i];
+    return `<td><button data-a="${a}" data-i="${i}" class="${waiting ? 'wait' : ''}">${waiting ? 'Press a key…' : k ? keyName(k) : '—'}</button></td>`;
+  }).join('') + '</tr>').join('');
+  for (const b of $('ctlTable').querySelectorAll('button')) b.onclick = e => { e.currentTarget.blur(); rebinding = [b.dataset.a, +b.dataset.i]; ctlRender(); };
+}
+function ctlKey(k) {   // the key pressed while a slot waits for one
+  const [a, i] = rebinding; rebinding = null;
+  if (k === 'backspace' || k === 'delete') binds[a][i] = '';
+  else if (k !== 'escape') {
+    if (BIND_RESERVED.has(k) || /^f\d+$/.test(k) && k !== 'f' || ['shift', 'control', 'alt', 'meta', 'capslock'].includes(k)) { showToast(`${keyName(k)} can't be used here: pick another key`, 2500); ctlRender(); return; }
+    for (const o in binds) binds[o] = binds[o].map(x => x === k ? '' : x);   // a key does one job: take it off any other action
+    binds[a][i] = k;
+  }
+  ctlSave(); ctlRender();
+}
+function ctlSave() { store.set('mt_keys', JSON.stringify(binds)); syncKeyHelp(); }
+function ctlShow(on) { rebinding = null; $('pauseMain').classList.toggle('hidden', on); $('ctlPanel').classList.toggle('hidden', !on); if (on) ctlRender(); }
+const keyList = act => binds[act].filter(Boolean).map(keyName).join(' / ') || 'none';
+function syncKeyHelp() {   // the title screen's key list and the pause hint follow the bindings
+  const drive = ['up', 'left', 'down', 'right'].map(a => binds[a][0] ? keyName(binds[a][0]) : '—').join(' '), spare = ['up', 'left', 'down', 'right'].map(a => binds[a][1] ? keyName(binds[a][1]) : '—').join(' ');
+  document.getElementById('kbDrive').textContent = spare === '↑ ← ↓ →' ? `${drive} / Arrows` : `${drive} / ${spare}`;
+  document.getElementById('kbMine').textContent = `${keyList('mine')} / Right-click`;
+  document.getElementById('kbPause').textContent = `${keyList('pause')} / Q · ${keyList('mute')}`;
+}
+document.getElementById('pauseCtl').onclick = () => ctlShow(true);
+document.getElementById('ctlBack').onclick = () => ctlShow(false);
+document.getElementById('ctlReset').onclick = () => { binds = bindDefaults(); ctlSave(); ctlRender(); };
+syncKeyHelp();

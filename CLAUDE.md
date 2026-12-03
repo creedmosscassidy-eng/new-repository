@@ -41,7 +41,7 @@ within about 10 minutes.
 | `specials.js` | Kamikaze and Railgun thinking, blasts and rails |
 | `shots.js` | Explosions, ricochets, `updateBullets`, `updateMines` |
 | `ai.js` | Movement, collisions and the enemy AI (`updateEnemy`, path finding, threat checks) |
-| `input.js` | Keyboard, touch controls, full screen, music volume, player control |
+| `input.js` | Keyboard, key bindings (`binds`, saved as `mt_keys`) and the Pause > Controls screen, touch controls, full screen, music volume, player control |
 | `flow.js` | Starting modes (`begin`), level select, mission briefing, game over stats, SFX volume |
 | `devtools.js` | Pause, music and tank debug panels, dev console |
 | `update.js` | The per-frame `update`, campaign end, game over |

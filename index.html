@@ -35,20 +35,11 @@
     <h1>ME <span>TANKS</span></h1>
     <p>Clear each mission by knocking out every enemy toy tank. Shots bounce off blocks, mines blast through them, and one hit ends any tank &mdash; including yours.</p>
     <div class="keys">
-      <kbd>W A S D / Arrows</kbd><span>Drive</span>
+      <kbd id="kbDrive">W A S D / Arrows</kbd><span>Drive</span>
       <kbd>Mouse</kbd><span>Aim turret</span>
       <kbd>Click</kbd><span>Fire (5 shots out, 1 bounce)</span>
-      <kbd>Space / Right-click</kbd><span>Drop mine (2 max)</span>
-      <kbd>P / Esc / Q &middot; M</kbd><span>Pause menu &middot; Mute</span>
-    </div>
-    <div id="roster"></div>
-    <div id="fullRow" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px">
-      <button id="fullBtn" class="ghostBtn" style="font-size:15px;padding:7px 18px">&#x26F6; Full screen</button>
-      <p id="fullHint" class="muted hidden" style="max-width:420px;text-align:center"></p>
-    </div>
-    <div class="soundRow">
-      <label class="musicVol">&#9835; Music volume <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
-      <label>Effects <input type="range" id="volSfx" min="0" max="100" step="5" aria-label="Sound effects volume"></label>
+      <kbd id="kbMine">Space / Right-click</kbd><span>Drop mine (2 max)</span>
+      <kbd id="kbPause">P / Esc / Q &middot; M</kbd><span>Pause menu &middot; Mute</span>
     </div>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
     <div class="menuGroups">
@@ -74,11 +65,24 @@
   </div></div>
   <div id="pauseMenu" class="overlay hidden"><div class="card">
     <h1>PAUSED</h1>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-      <button id="pauseGo">Continue</button>
+    <div id="pauseMain" class="pauseCol">
+      <div class="pauseVol">
+        <label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
+        <label class="sfxVol">Effects <input type="range" min="0" max="100" step="5" aria-label="Sound effects volume"></label>
+      </div>
+      <button id="pauseGo">Resume</button>
       <button id="pauseQuit" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
+      <button id="pauseCtl" style="background:#2f86e0;color:#fff;box-shadow:0 5px 0 #1b5a9e">Controls</button>
+      <span id="pauseHint" class="muted">P, Esc or Q to continue</span>
     </div>
-    <span id="pauseHint" class="muted">P, Esc or Q to continue</span>
+    <div id="ctlPanel" class="pauseCol hidden">
+      <table id="ctlTable" class="ctlTable"></table>
+      <span id="ctlHint" class="muted">Click a key, then press the new one. Esc cancels, Backspace clears.</span>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+        <button id="ctlReset" class="ghostBtn">Reset to defaults</button>
+        <button id="ctlBack">Back</button>
+      </div>
+    </div>
   </div></div>
   <div id="over" class="overlay hidden"><div class="card">
     <h1 id="overTitle">GAME OVER</h1>
@@ -247,7 +251,7 @@
   <div class="muted" style="font-size:12px">Saved automatically in this browser. When you host, your friends get the level from you.</div>
 </div>
 <div id="lbSide" class="hidden"><div class="lbCard" id="lbSideCard"></div></div>
-<div id="foot"><label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label><button id="footFull">&#x26F6; Full screen (F)</button></div>
+<div id="foot"><label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label><label class="sfxVol">Effects <input type="range" min="0" max="100" step="5" aria-label="Sound effects volume"></label><button id="footFull">&#x26F6; Full screen (F)</button></div>
 <div id="mdbg" class="hidden">
   <div class="mhead"><b>&#9835; Music debug</b><span id="mClock"></span><button id="mClose" title="Close">&times;</button></div>
   <div id="mTotal"></div>

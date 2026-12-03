@@ -20,9 +20,6 @@ p{margin:0;line-height:1.45;color:#6b5440}
 button{font:inherit;font-weight:700;font-size:20px;padding:10px 34px;border:0;border-radius:14px;background:#e8b23a;color:#4a2f0c;cursor:pointer;box-shadow:0 5px 0 #a8761a;transition:transform .08s}
 button:hover{filter:brightness(1.06)}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #a8761a}
-#roster{display:flex;gap:8px 12px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440}
-#roster div{display:flex;align-items:center;gap:5px}
-#roster i{width:14px;height:14px;border-radius:4px;display:inline-block;box-shadow:inset 0 -3px 0 #0003}
 #title .card{max-width:700px}
 .menuGroups{display:flex;gap:22px;align-items:stretch;justify-content:center;flex-wrap:wrap}
 .menuGroup{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -166,9 +163,9 @@ body.touchPlay #hud .lbOpen,body.touchPlay #mpHud .lbOpen{display:none!important
 #tLb svg{width:24px;height:24px}
 /* narrow upright phones: four round buttons leave no room for the driving hint, so it goes (it fades after the first touch anyway) */
 @media (max-width:520px){body.touchPlay .touchBtns{gap:8px}body.touchPlay #tLb{height:42px}body.touchPlay #tLb svg{width:20px;height:20px}body.touchPlay #touchHint{display:none}}
-.musicVol{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#6b5440}
-#foot .musicVol{color:var(--muted);font-size:13px}
-.musicVol input{width:120px;accent-color:#e8b23a;cursor:pointer}
+.musicVol,.sfxVol{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#6b5440}
+#foot .musicVol,#foot .sfxVol{color:var(--muted);font-size:13px}
+.musicVol input,.sfxVol input{width:120px;accent-color:#e8b23a;cursor:pointer}
 #foot button,#mdbg button{font-size:13px;padding:3px 10px;border-radius:8px;box-shadow:0 2px 0 #a8761a}
 #mdbg{position:fixed;top:12px;right:12px;width:330px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--card);color:var(--cardInk);border-radius:16px;padding:12px 14px;box-shadow:0 6px 0 #b99b74,0 18px 40px #0009;font-size:13px;z-index:50;display:flex;flex-direction:column;gap:6px}
 #mdbg .mhead{display:flex;align-items:center;gap:8px}
@@ -298,9 +295,6 @@ body:not(.devOn) .devOnly{display:none!important}
 .overStats b{color:var(--cardInk)}
 .overStats .kills{flex-basis:100%;display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:center}
 .overStats i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:4px;box-shadow:inset 0 -2px 0 #0003}
-.soundRow{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#6b5440;font-weight:600}
-.soundRow label{display:flex;align-items:center;gap:6px}
-.soundRow input{width:110px;accent-color:#c0392b}
 /* sideways phones: a compact briefing so the Start button fits */
 @media (max-height:520px){
   .briefCard{padding:12px 18px;gap:6px}
@@ -312,3 +306,11 @@ body:not(.devOn) .devOnly{display:none!important}
   #briefList li.new .tip{display:block}
   .briefCard button{padding:6px 28px;font-size:17px}
 }
+/* pause menu: volume first, then the buttons in a column; the Controls panel swaps in for them */
+.pauseCol{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pauseCol>button{min-width:200px}
+.pauseVol{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center}
+.ctlTable{border-collapse:separate;border-spacing:8px 6px;font-size:15px;color:#6b5440}
+.ctlTable td:first-child{text-align:right;font-weight:600;padding-right:6px}
+.ctlTable button{min-width:96px;font-size:14px;padding:5px 10px;border-radius:9px;background:#fff4df;color:var(--cardInk);box-shadow:0 3px 0 #b99b74}
+.ctlTable button.wait{background:#e8b23a;color:#fff}

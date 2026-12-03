@@ -4,7 +4,7 @@
 function setPaused(v, menu = true) {
   paused = v; Game.emit(v ? 'paused' : 'resumed');
   $('pauseMenu').classList.toggle('hidden', !(v && menu && !mp.active));
-  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : 'P, Esc or Q to continue'; }
+  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} or Q to continue`; ctlShow(false); }
 }
 $('pauseGo').onclick = () => setPaused(false);
 $('pauseQuit').onclick = () => returnToMenu();
@@ -107,7 +107,6 @@ function debugSpawn(k) {
 }
 function debugDestroy(k) { const t = tanks.find(t => t.alive && !t.isPlayer && t.cfg === TYPES[k]); if (t) killTank(t); }
 
-$('roster').innerHTML = DIFFICULTY_ORDER.map(k => TYPES[k]).map(t => `<div><i style="background:${t.color}"></i>${t.name}</div>`).join('');
 
 // ---------- Dev console: ` (or tap the version number 5 times) opens it; a code unlocks the dev tools ----------
 // Only a hash of the unlock code is kept here, so reading the page doesn't give it away. To change the code,
