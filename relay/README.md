@@ -27,7 +27,7 @@ npx wrangler deploy
 ```
 
 Wrangler prints the address, e.g. `https://ricochet-relay.<your-subdomain>.workers.dev`.
-Put it in `RELAY_URL` near the top of the multiplayer code in `../index.html`, with `wss://` instead of `https://`:
+Put it in `RELAY_URL` in `../js/mp-core.js`, with `wss://` instead of `https://`:
 
 ```js
 const RELAY_URL_DEFAULT = 'wss://ricochet-relay.<your-subdomain>.workers.dev';
