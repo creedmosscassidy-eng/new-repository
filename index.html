@@ -1091,6 +1091,12 @@ const TYPES = {
   // Davinci: the mission 20 boss. 4x size, never moves, takes 25 hits (mines count 3). No main barrel: ten cannons on a
   // turning ring, running scripted attacks (see bossThink): a rev-up spin, and steady half-step volleys. Cannonballs
   // don't bounce: they break on walls.
+  // Cannon: a standard-size black tank with the DaVinci's cannon barrel, firing cannonballs. Held back for later.
+  C: { name: 'Cannon', archetype: 'Cannonball tank',        unlock: 97, noGen: true,
+       color: '#2b2b2e', barrel: '#3a3a3e', muzzle: '#151517', score: 300,
+       speed: 50, move: 'defensive', rethink: 2.5,
+       weapon: 'bullet', cannon: true, bulletSpeed: 150, bounces: 0, maxBullets: 2, fireRate: 2.2,
+       turret: 1.6, aim: 0.6, rays: 0, spread: 0.06 },
   D: { name: 'Davinci', archetype: 'Boss tank',             unlock: 20, noGen: true, boss: true,
        title: 'DaVinci', color: '#b0503a', barrel: '#93402e', muzzle: '#6a2a1e', score: 2000, r: 68, scale: 4, hp: 25,   // hp: see BOSS.hp
          // brick; cannons a darker brick; muzzles darker still
@@ -1103,7 +1109,7 @@ const TYPE_DEFAULTS = JSON.parse(JSON.stringify(TYPES));   // for the debug pane
 const typeKey = k => isNaN(k) ? String(k) : +k;   // tank keys are numbers, except the lettered ones (K, R)
 const DIFFICULTY_ORDER = Object.keys(TYPES).map(typeKey).sort((a, b) => TYPES[a].unlock - TYPES[b].unlock);
 // Soundtrack role for each tank (see music.js ROLES), matched to its behaviour slot.
-const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow', D: 'black' };   // new tanks share a role with a similar one
+const MUSIC_ROLE = { 1: 'brown', 2: 'grey', 3: 'teal', 4: 'yellow', 5: 'red', 8: 'green', 9: 'purple', 6: 'white', 7: 'black', K: 'red', R: 'green', T: 'yellow', D: 'black', C: 'brown' };   // (C: Cannon)   // new tanks share a role with a similar one
 for (const k in TYPES) TYPES[k].music = MUSIC_ROLE[k];
 
 // ---------- Missions (original layouts) ----------
@@ -1716,10 +1722,10 @@ function fire(t) {
   t.reveal = 1; t.recoil = 1;
   if (t.isPlayer && !mp.active) runShots++;
   if (bulletSolid(mx, my)) { puff(mx, my, 6, '#e8e0d0', 40, 0.3, 4, { z: 14, grow: 6 }); beep(140, 0.08, 'triangle', 0.04); return; }
-  bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * shotSpeed(c), vy: Math.sin(a) * shotSpeed(c), bounces: c.bounces, owner: t, rocket: !!c.rocket, age: 0, dead: false });
+  bullets.push({ id: ++entitySeq, x: mx, y: my, vx: Math.cos(a) * shotSpeed(c), vy: Math.sin(a) * shotSpeed(c), bounces: c.bounces, owner: t, rocket: !!c.rocket, cannon: !!c.cannon, age: 0, dead: false });   // cannon: an iron cannonball
   puff(mx, my, 5, '#fff0b0', 80, 0.15, 3, { z: 15, glow: true });
   puff(mx, my, 4, '#f4efe6', 25, 0.45, 4, { z: 15, grow: 10 });
-  if (c.rocket) beep(900, 0.18, 'sawtooth', 0.035, 200); else beep(t.isPlayer ? 520 : 380, 0.07, 'square', 0.035, 180);
+  if (c.rocket) beep(900, 0.18, 'sawtooth', 0.035, 200); else if (c.cannon) { boom(0.14, 0.3); beep(110, 0.16, 'square', 0.045, 55); } else beep(t.isPlayer ? 520 : 380, 0.07, 'square', 0.035, 180);
 }
 
 function layMine(t) {
@@ -3206,6 +3212,7 @@ const TANK_TIPS = {
   5: 'Charges in firing bursts of shots, and sidesteps most of yours.',
   8: 'A turret that fires rockets that bounce twice. Stay out of its sight lines.',
   9: 'Fast and aggressive, and shoots your bullets out of the air. Try mines or bank shots.',
+  C: 'Fires heavy cannonballs that don\'t bounce and plough through your shots. Only mines and Kamikaze blasts stop them, so dodge.',
   D: 'The boss: ten cannons on a turning ring. It alternates a spin that revs up and winds down, firing spirals, with a steady turn firing in alternating lanes, reversing direction in between. Takes 25 hits (a mine counts as 3), and starts over if you lose a tank.',
   T: 'Harmless, but its beam halves your speed for 3 seconds at a time, and it leaves a slowing patch where it dies. Shoot it before it gets close.',
   K: 'Can\'t shoot: it chases you down and explodes like a mine, even when it\'s shot. Hit it from a distance or mine its path.',
@@ -3516,6 +3523,7 @@ function drawTank(t) {
     if (c.weapon === 'none') return;   // Kamikaze: no gun
     if (c.rocket) { drawLauncher(); return; }
     if (c.weapon === 'taser') { drawProngs(); return; }
+    if (c.cannon) { drawTankCannon(); return; }
     for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => {   // the barrel's shaded underside (a stack of layers under the top)
       ctx.fillStyle = shade(col, -0.55); rr(ctx, 4 - rec, -3.3, bl, 6.6, 3.3); ctx.fill();
       if (c.weapon === 'rail' && t.heat > 0) { ctx.fillStyle = `rgba(170,70,20,${0.6 * t.heat})`; rr(ctx, bl - rec, -3.3, 4, 6.6, 2); ctx.fill(); }   // railgun overheat: a slight, shaded glow under the hot tip
@@ -3608,6 +3616,22 @@ function drawTank(t) {
       }
       // shine along the top edge, starting past the base rim so the two don't overlap
       ctx.strokeStyle = `rgba(255,255,255,${0.35 * (0.4 + 0.6 * Math.abs(f))})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 2.9, (sd > 0 ? -1 : 1) * (w0 - 1.2)); ctx.lineTo(x1 - 2, (sd > 0 ? -1 : 1) * (w1 - 0.9)); ctx.stroke();
+    });
+  };
+  // Cannon tank: the DaVinci's barrel at tank size: a straight tube with a rim at its base and a darker muzzle
+  const drawTankCannon = () => {
+    const P = { BR: '#3a3a3e', MZ: '#151517', RIM: '#151517', w: 4.8, x0: 6, x1: 19, rw: 6 };   // short and stout, all black
+    const x0 = P.x0, x1 = P.x1 - rec, w = P.w;
+    const tube = () => { ctx.beginPath(); ctx.rect(x0, -w, x1 + 2 - x0, w * 2); };
+    for (let z = 14; z < 18; z += 1) layer(X, Y, z, T, () => { ctx.fillStyle = shade(P.BR, -0.45); tube(); ctx.fill(); ctx.fillStyle = shade(P.MZ, -0.2); rr(ctx, x1 - 1, -w - 1, 3.4, w * 2 + 2, 1); ctx.fill(); });
+    layer(X, Y, 18, T, () => {
+      const f = Math.sin(T) * LIGHT_X - Math.cos(T) * LIGHT_Y, sd = f >= 0 ? 1 : -1;
+      const g = ctx.createLinearGradient(0, -w * sd, 0, w * sd); g.addColorStop(0, shade(P.BR, 0.35)); g.addColorStop(1, shade(P.BR, -0.25));
+      ctx.fillStyle = g; tube(); ctx.fill();
+      ctx.fillStyle = P.RIM; rr(ctx, x0 - 0.5, -P.rw, 3, P.rw * 2, 1); ctx.fill();                                // base rim
+      ctx.fillStyle = P.MZ; rr(ctx, x1 - 1, -w - 1, 3.4, w * 2 + 2, 1); ctx.fill();                                // muzzle
+      if (Math.sin(T) > 0.02) { ctx.fillStyle = 'rgba(10,8,8,.9)'; ctx.beginPath(); ctx.ellipse(x1 + 2.3, 0, 0.4 + 1.2 * Math.sin(T), w - 0.6, 0, 0, 6.283); ctx.fill(); }   // bore, facing you
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 3.5, sd > 0 ? -w + 1 : w - 1); ctx.lineTo(x1 - 2, sd > 0 ? -w + 1 : w - 1); ctx.stroke();
     });
   };
   // Taser: two short electrode prongs instead of a barrel, their tips glowing while it zaps
@@ -3872,9 +3896,9 @@ function hud() {
 //   Clients   : send inputs, draw interpolated snapshots, predict their own tank's movement.
 //   Modes     : MP_MODES. Only 'lts' (Last Tank Standing) is enabled; add Team DM, KotH... there.
 // =============================================================================
-const MP_VERSION = 8, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2 · 8: boss rage and death
+const MP_VERSION = 9, MP_MAX = 4;   // 3: players choose their own colour and cosmetics · 4: Kamikaze and Railgun · 5: Taser · 6: boss · 7: boss phase 2 · 8: boss rage and death · 9: Cannon tank
 // Shown on the title screen so players can tell if they have the latest copy. Bump it with each release.
-const GAME_VERSION = '1.95 (2 Dec 2026)';
+const GAME_VERSION = '1.96 (2 Dec 2026)';
 $('versionTag').textContent = `Version ${GAME_VERSION}`;
 // Co-op campaign: the team shares redos instead of spare tanks
 const COOP_START_REDOS = 3, COOP_MAX_REDOS = 3;
@@ -5386,7 +5410,7 @@ loadMission(1, true); state = 'title';
 // Dev tools > Level Builder: paint bricks, sandcastles, holes, the player start and enemy tanks on the board, tweak each
 // tank type for this level only, then test it solo or host it (co-op or battle). Levels live in this browser's storage;
 // the host sends the layout and tweaks to everyone, so friends don't need a copy.
-const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRTD';   // K, R, T, D: the lettered tanks
+const BLD_MAX_TANKS = 20, LEVEL_CHARS = '.#xoP123456789KRTDC';   // K, R, T, D, C: the lettered tanks
 const BLD_TILES = [['.', 'Erase', '#e8cb93'], ['#', 'Lego brick', '#e0574f'], ['x', 'Sandcastle', '#d29a5c'], ['o', 'Hole', '#6b5440'], ['P', 'Your start', PLAYER.color]];
 const cleanLevelName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) || 'Untitled level';
 function cleanLevelRows(rows) {   // exactly ROWS x COLS of known characters, at most one start
@@ -5482,7 +5506,7 @@ function bldPaintAt(c, r, tool) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
   const cells = bldLevel.rows.map(row => row.split('')), cur = cells[r][c];
   if (cur === tool || (cur === 'P' && tool !== 'P')) return;   // the start can be moved, never erased
-  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
+  if (isTankTool(tool) && !isTankTool(cur) && bldLevel.rows.join('').replace(/[^1-9KRTDC]/g, '').length >= BLD_MAX_TANKS) { showToast(`A level can have up to ${BLD_MAX_TANKS} enemy tanks`, 2500); return; }
   if (tool === 'P') for (const row of cells) { const i = row.indexOf('P'); if (i >= 0) row[i] = '.'; }
   cells[r][c] = tool;
   bldLevel.rows = cells.map(a => a.join('')); bldApply(); bldSave(); bldRenderCount();
@@ -5518,7 +5542,7 @@ function bldRenderPick() {
   $('bPick').value = bldLevel.id;
   if (document.activeElement !== $('bName')) $('bName').value = bldLevel.name;
 }
-function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRTD]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
+function bldRenderCount() { const n = bldLevel.rows.join('').replace(/[^1-9KRTDC]/g, '').length; $('bCount').textContent = `${n}/${BLD_MAX_TANKS} placed`; }
 function bldRenderTools() {
   $('bTools').innerHTML = BLD_TILES.map(([t, name, col]) => `<button data-t="${t}" class="${bldTool === t ? 'on' : ''}"><i style="background:${col}"></i>${name}</button>`).join('');
   $('bTanks').innerHTML = DIFFICULTY_ORDER.map(k => `<button data-t="${k}" class="${bldTool === String(k) ? 'on' : ''}" title="${TYPES[k].archetype}"><i style="background:${TYPES[k].color}"></i>${TYPES[k].name}${bldLevel.tweaks[k] ? '<em class="tw" title="Tweaked in this level">&#9998;</em>' : ''}</button>`).join('');
