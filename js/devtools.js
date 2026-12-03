@@ -4,7 +4,7 @@
 function setPaused(v, menu = true) {
   paused = v; Game.emit(v ? 'paused' : 'resumed');
   $('pauseMenu').classList.toggle('hidden', !(v && menu && !mp.active));
-  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} or Q to continue`; ctlShow(false); }
+  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} to continue`; ctlShow(false); }
 }
 $('pauseGo').onclick = () => setPaused(false);
 $('pauseQuit').onclick = () => returnToMenu();

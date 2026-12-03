@@ -4,8 +4,8 @@ const keys = {}; let mouse = { x: W / 2, y: H / 2 }, wantFire = false, wantMine 
 // Key bindings: two keys per action (a main one and a spare), changed in Pause > Controls and saved on this device.
 // Keys are e.key in lower case ('w', 'arrowup', ' ' for Space). '' is an empty slot.
 const BIND_ACTIONS = [['up', 'Drive up', 'w', 'arrowup'], ['down', 'Drive down', 's', 'arrowdown'], ['left', 'Drive left', 'a', 'arrowleft'],
-  ['right', 'Drive right', 'd', 'arrowright'], ['mine', 'Drop mine', ' ', ''], ['pause', 'Pause', 'p', 'escape'], ['mute', 'Mute music', 'm', ''], ['full', 'Full screen', 'f', '']];
-const BIND_RESERVED = new Set(['`', 'q', 'enter', 'tab', 'f2', 'f3', 'f4', 'escape', 'backspace', 'delete']);   // fixed keys (dev console, quit, debug panels...) and the ones the Controls screen uses
+  ['right', 'Drive right', 'd', 'arrowright'], ['mine', 'Drop mine', ' ', ''], ['pause', 'Pause', 'escape', 'q'], ['mute', 'Mute music', 'm', ''], ['full', 'Full screen', 'f', '']];
+const BIND_RESERVED = new Set(['`', 'enter', 'tab', 'f2', 'f3', 'f4', 'backspace', 'delete']);   // fixed keys (dev console, quit, debug panels...) and the ones the Controls screen uses
 const bindDefaults = () => Object.fromEntries(BIND_ACTIONS.map(([a, , k1, k2]) => [a, [k1, k2]]));
 let binds = bindDefaults();
 try { const saved = JSON.parse(store.get('mt_keys') || 'null'); if (saved) for (const a in binds) if (Array.isArray(saved[a]) && saved[a].length === 2) binds[a] = saved[a].map(String); } catch (e) {}
@@ -20,6 +20,7 @@ addEventListener('keydown', e => {
   if (rebinding) { e.preventDefault(); ctlKey(k); return; }
   if (k === '`') { e.preventDefault(); devConsole(); return; }
   if (state === 'brief' && (k === 'enter' || k === ' ')) { e.preventDefault(); if (!e.repeat) beginFight(); return; }
+  if (k === 'q' && customMode && !paused && !mp.active && gameStarted) { returnToMenu(); return; }   // Level Builder test run: Q goes straight back to the builder
   keys[k] = true;
   if (k === 'f4') { e.preventDefault(); mpShowNetDebug(); }
   if (k === ' ' || k.startsWith('arrow') || ['up', 'down', 'left', 'right', 'mine'].some(a => bound(a, k))) e.preventDefault();   // no page scrolling
@@ -33,8 +34,6 @@ addEventListener('keydown', e => {
   if (bound('full', k) && !e.repeat) toggleFullscreen();
   if (k === 'f2' && devUnlocked) { e.preventDefault(); showDebug(); }
   if (k === 'f3' && devUnlocked) { e.preventDefault(); showTankDebug(); }
-  // Q is right next to W and A, so it only quits from the pause screen (or a Level Builder test run)
-  if (k === 'q' && !mp.active && gameStarted) { if (customMode && !paused) returnToMenu(); else if (state === 'play' || state === 'intro') setPaused(!paused); }   // Q: same pause menu as P/Esc
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // leaving the window/tab pauses: single-player, or a multiplayer game you're hosting (for everyone)
@@ -191,28 +190,21 @@ function ctlRender() {
     const waiting = rebinding && rebinding[0] === a && rebinding[1] === i, k = binds[a][i];
     return `<td><button data-a="${a}" data-i="${i}" class="${waiting ? 'wait' : ''}">${waiting ? 'Press a key…' : k ? keyName(k) : '—'}</button></td>`;
   }).join('') + '</tr>').join('');
-  for (const b of $('ctlTable').querySelectorAll('button')) b.onclick = e => { e.currentTarget.blur(); rebinding = [b.dataset.a, +b.dataset.i]; ctlRender(); };
+  for (const b of $('ctlTable').querySelectorAll('button')) b.onclick = e => { e.currentTarget.blur(); const same = rebinding && rebinding[0] === b.dataset.a && rebinding[1] === +b.dataset.i; rebinding = same ? null : [b.dataset.a, +b.dataset.i]; ctlRender(); };   // click it again to cancel
 }
 function ctlKey(k) {   // the key pressed while a slot waits for one
   const [a, i] = rebinding; rebinding = null;
   if (k === 'backspace' || k === 'delete') binds[a][i] = '';
-  else if (k !== 'escape') {
+  else {
     if (BIND_RESERVED.has(k) || /^f\d+$/.test(k) && k !== 'f' || ['shift', 'control', 'alt', 'meta', 'capslock'].includes(k)) { showToast(`${keyName(k)} can't be used here: pick another key`, 2500); ctlRender(); return; }
     for (const o in binds) binds[o] = binds[o].map(x => x === k ? '' : x);   // a key does one job: take it off any other action
     binds[a][i] = k;
   }
   ctlSave(); ctlRender();
 }
-function ctlSave() { store.set('mt_keys', JSON.stringify(binds)); syncKeyHelp(); }
+function ctlSave() { store.set('mt_keys', JSON.stringify(binds)); }
 function ctlShow(on) { rebinding = null; $('pauseMain').classList.toggle('hidden', on); $('ctlPanel').classList.toggle('hidden', !on); if (on) ctlRender(); }
 const keyList = act => binds[act].filter(Boolean).map(keyName).join(' / ') || 'none';
-function syncKeyHelp() {   // the title screen's key list and the pause hint follow the bindings
-  const drive = ['up', 'left', 'down', 'right'].map(a => binds[a][0] ? keyName(binds[a][0]) : '—').join(' '), spare = ['up', 'left', 'down', 'right'].map(a => binds[a][1] ? keyName(binds[a][1]) : '—').join(' ');
-  document.getElementById('kbDrive').textContent = spare === '↑ ← ↓ →' ? `${drive} / Arrows` : `${drive} / ${spare}`;
-  document.getElementById('kbMine').textContent = `${keyList('mine')} / Right-click`;
-  document.getElementById('kbPause').textContent = `${keyList('pause')} / Q · ${keyList('mute')}`;
-}
 document.getElementById('pauseCtl').onclick = () => ctlShow(true);
 document.getElementById('ctlBack').onclick = () => ctlShow(false);
 document.getElementById('ctlReset').onclick = () => { binds = bindDefaults(); ctlSave(); ctlRender(); };
-syncKeyHelp();

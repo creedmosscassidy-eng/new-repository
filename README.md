@@ -13,7 +13,7 @@ Open `index.html` in Chrome, Edge or Firefox. No install and no build step: the 
 | Mouse | Aim |
 | Click | Fire (5 shots out at once, 1 bounce each) |
 | Space / right-click | Drop a mine (2 at once) |
-| P / Esc | Pause |
+| Esc / Q | Pause (change keys in Pause > Controls) |
 | M | Mute |
 
 **Title screen**
