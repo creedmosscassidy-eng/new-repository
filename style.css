@@ -312,3 +312,6 @@ body:not(.devOn) .devOnly{display:none!important}
 .ctlTable td:first-child{text-align:right;font-weight:600;padding-right:6px}
 .ctlTable button{min-width:96px;font-size:14px;padding:5px 10px;border-radius:9px;background:#fff4df;color:var(--cardInk);box-shadow:0 3px 0 #b99b74}
 .ctlTable button.wait{background:#e8b23a;color:#fff}
+/* title screen: a small gear in the card's corner opens Settings (the pause menu without Resume and Main menu) */
+#title .card{position:relative}
+button.gearBtn{position:absolute;top:12px;right:12px;width:42px;height:42px;padding:0;border-radius:50%;font-size:24px;line-height:42px;background:#e3d2b6;color:#5c4f42;box-shadow:0 4px 0 #b99b74}

@@ -26,6 +26,7 @@ addEventListener('keydown', e => {
   if (k === ' ' || k.startsWith('arrow') || ['up', 'down', 'left', 'right', 'mine'].some(a => bound(a, k))) e.preventDefault();   // no page scrolling
   if (bound('mine', k) && !e.repeat) wantMine = true;
   if (bound('pause', k) && !$('ctlPanel').classList.contains('hidden')) { ctlShow(false); return; }   // pause key on the Controls screen: back to the pause menu
+  if (bound('pause', k) && (settingsOpen || titleShowing())) { showSettings(!settingsOpen); return; }   // title screen: the pause key opens Settings
   if (bound('pause', k)) {
     if (mp.active) { if (mp.role === 'host') mpSetPaused(!mp.paused); }   // only the host can pause a multiplayer game
     else if (state === 'play' || state === 'intro') setPaused(!paused);

@@ -4,8 +4,23 @@
 function setPaused(v, menu = true) {
   paused = v; Game.emit(v ? 'paused' : 'resumed');
   $('pauseMenu').classList.toggle('hidden', !(v && menu && !mp.active));
-  if (v && menu && !mp.active) { $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} to continue`; ctlShow(false); }
+  if (v && menu && !mp.active) { pauseLook(false); $('pauseQuit').textContent = customMode ? 'Back to builder' : 'Main menu'; $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} to continue`; ctlShow(false); }
 }
+// Settings: the same card opened from the title screen, with only the volume sliders and Controls
+let settingsOpen = false;
+function pauseLook(settings) {
+  $('pauseTitle').textContent = settings ? 'SETTINGS' : 'PAUSED';
+  for (const id of ['pauseGo', 'pauseQuit']) $(id).classList.toggle('hidden', settings);
+  $('pauseClose').classList.toggle('hidden', !settings);
+}
+function showSettings(on) {
+  settingsOpen = on; pauseLook(on); ctlShow(false);
+  $('pauseMenu').classList.toggle('hidden', !on);
+  $('pauseHint').textContent = isTouch ? '' : `${keyList('pause')} to close`;
+}
+const titleShowing = () => state === 'title' && !$('title').classList.contains('hidden');
+$('setBtn').onclick = e => { e.currentTarget.blur(); showSettings(true); };
+$('pauseClose').onclick = () => showSettings(false);
 $('pauseGo').onclick = () => setPaused(false);
 $('pauseQuit').onclick = () => returnToMenu();
 const DEBUG_ORDER = Object.keys(TYPES).sort((a, b) => Object.keys(TankMusic.ROLES).indexOf(TYPES[a].music) - Object.keys(TankMusic.ROLES).indexOf(TYPES[b].music));

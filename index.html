@@ -32,6 +32,7 @@
 <div id="wrap">
   <canvas id="game"></canvas>
   <div id="title" class="overlay"><div class="card">
+    <button id="setBtn" class="gearBtn" title="Settings: volume and controls" aria-label="Settings">&#9881;</button>
     <h1>ME <span>TANKS</span></h1>
     <p>Clear each mission by knocking out every enemy toy tank. Shots bounce off blocks, mines blast through them, and one hit ends any tank &mdash; including yours.</p>
     <div id="versionTag" class="muted" style="font-size:12px"></div>
@@ -57,7 +58,7 @@
     </div>
   </div></div>
   <div id="pauseMenu" class="overlay hidden"><div class="card">
-    <h1>PAUSED</h1>
+    <h1 id="pauseTitle">PAUSED</h1>
     <div id="pauseMain" class="pauseCol">
       <div class="pauseVol">
         <label class="musicVol">&#9835; Music <input type="range" min="0" max="100" step="5" aria-label="Music volume"></label>
@@ -66,6 +67,7 @@
       <button id="pauseGo">Resume</button>
       <button id="pauseQuit" style="background:#8a7a68;color:#fff4df;box-shadow:0 5px 0 #5c4f42">Main menu</button>
       <button id="pauseCtl" style="background:#2f86e0;color:#fff;box-shadow:0 5px 0 #1b5a9e">Controls</button>
+      <button id="pauseClose" class="hidden">Close</button>
       <span id="pauseHint" class="muted">Esc or Q to continue</span>
     </div>
     <div id="ctlPanel" class="pauseCol hidden">
